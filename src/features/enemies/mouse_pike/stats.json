@@ -1,0 +1,12 @@
+{
+  "id": "mouse_pike",
+  "displayName": "Mouse Pike",
+  "maxHp": 34,
+  "speed": 124,
+  "damage": 11,
+  "attackInterval": 0.95,
+  "radius": 12,
+  "spriteScale": 0.125,
+  "hoverHeight": 0,
+  "goldReward": 10
+}

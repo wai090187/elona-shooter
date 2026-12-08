@@ -1,0 +1,14 @@
+{
+  "id": "slime_boss",
+  "displayName": "Slime Boss",
+  "maxHp": 560,
+  "speed": 18,
+  "damage": 42,
+  "attackInterval": 1.9,
+  "radius": 42,
+  "hitboxOffsetY": 22,
+  "hitboxHeight": 24,
+  "spriteScale": 0.34,
+  "hoverHeight": 8,
+  "goldReward": 65
+}

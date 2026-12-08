@@ -1,0 +1,14 @@
+{
+  "id": "white_bear",
+  "displayName": "White Bear",
+  "maxHp": 220,
+  "speed": 28,
+  "damage": 28,
+  "attackInterval": 1.75,
+  "radius": 26,
+  "hitboxOffsetY": 20,
+  "hitboxHeight": 16,
+  "spriteScale": 0.25,
+  "hoverHeight": 0,
+  "goldReward": 28
+}

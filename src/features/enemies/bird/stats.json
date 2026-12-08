@@ -1,0 +1,12 @@
+{
+  "id": "bird",
+  "displayName": "Sky Hawk",
+  "maxHp": 64,
+  "speed": 108,
+  "damage": 16,
+  "attackInterval": 1.3,
+  "radius": 22,
+  "spriteScale": 0.2,
+  "hoverHeight": 125,
+  "goldReward": 16
+}

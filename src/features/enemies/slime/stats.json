@@ -1,0 +1,11 @@
+{
+  "id": "slime",
+  "displayName": "Slime",
+  "maxHp": 105,
+  "speed": 40,
+  "damage": 22,
+  "attackInterval": 2.0,
+  "radius": 22,
+  "spriteScale": 1.45,
+  "goldReward": 18
+}

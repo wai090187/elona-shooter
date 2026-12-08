@@ -1,0 +1,132 @@
+{
+  "move": {
+    "fps": 7,
+    "loop": true,
+    "frames": [
+      {
+        "file": "move_00.png",
+        "width": 319,
+        "height": 204,
+        "anchorX": 160,
+        "anchorY": 204
+      },
+      {
+        "file": "move_01.png",
+        "width": 366,
+        "height": 193,
+        "anchorX": 183,
+        "anchorY": 193
+      },
+      {
+        "file": "move_02.png",
+        "width": 385,
+        "height": 210,
+        "anchorX": 193,
+        "anchorY": 210
+      },
+      {
+        "file": "move_03.png",
+        "width": 425,
+        "height": 215,
+        "anchorX": 213,
+        "anchorY": 215
+      }
+    ]
+  },
+  "attack": {
+    "fps": 6,
+    "loop": false,
+    "releaseFrame": 2,
+    "frames": [
+      {
+        "file": "attack_00.png",
+        "width": 301,
+        "height": 190,
+        "anchorX": 151,
+        "anchorY": 190
+      },
+      {
+        "file": "attack_01.png",
+        "width": 312,
+        "height": 197,
+        "anchorX": 156,
+        "anchorY": 197
+      },
+      {
+        "file": "attack_02.png",
+        "width": 306,
+        "height": 197,
+        "anchorX": 153,
+        "anchorY": 197
+      }
+    ]
+  },
+  "hurt": {
+    "fps": 9,
+    "loop": false,
+    "frames": [
+      {
+        "file": "hurt_00.png",
+        "width": 321,
+        "height": 210,
+        "anchorX": 161,
+        "anchorY": 210
+      },
+      {
+        "file": "hurt_01.png",
+        "width": 322,
+        "height": 242,
+        "anchorX": 161,
+        "anchorY": 242
+      },
+      {
+        "file": "hurt_02.png",
+        "width": 329,
+        "height": 211,
+        "anchorX": 165,
+        "anchorY": 211
+      },
+      {
+        "file": "hurt_03.png",
+        "width": 330,
+        "height": 213,
+        "anchorX": 165,
+        "anchorY": 213
+      }
+    ]
+  },
+  "death": {
+    "fps": 6,
+    "loop": false,
+    "frames": [
+      {
+        "file": "death_00.png",
+        "width": 319,
+        "height": 203,
+        "anchorX": 160,
+        "anchorY": 203
+      },
+      {
+        "file": "death_01.png",
+        "width": 319,
+        "height": 207,
+        "anchorX": 160,
+        "anchorY": 207
+      },
+      {
+        "file": "death_02.png",
+        "width": 382,
+        "height": 144,
+        "anchorX": 191,
+        "anchorY": 144
+      },
+      {
+        "file": "death_03.png",
+        "width": 348,
+        "height": 83,
+        "anchorX": 174,
+        "anchorY": 83
+      }
+    ]
+  }
+}

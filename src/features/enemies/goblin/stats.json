@@ -1,0 +1,11 @@
+{
+  "id": "goblin",
+  "displayName": "Goblin",
+  "maxHp": 48,
+  "speed": 96,
+  "damage": 14,
+  "attackInterval": 1.15,
+  "radius": 20,
+  "spriteScale": 1.45,
+  "goldReward": 12
+}

@@ -1,0 +1,187 @@
+{
+  "move": {
+    "fps": 9,
+    "loop": true,
+    "frames": [
+      {
+        "file": "move_00.png",
+        "width": 274,
+        "height": 211,
+        "anchorX": 137,
+        "anchorY": 211
+      },
+      {
+        "file": "move_01.png",
+        "width": 274,
+        "height": 211,
+        "anchorX": 137,
+        "anchorY": 211
+      },
+      {
+        "file": "move_02.png",
+        "width": 265,
+        "height": 211,
+        "anchorX": 133,
+        "anchorY": 211
+      },
+      {
+        "file": "move_03.png",
+        "width": 265,
+        "height": 211,
+        "anchorX": 133,
+        "anchorY": 211
+      },
+      {
+        "file": "move_04.png",
+        "width": 276,
+        "height": 211,
+        "anchorX": 138,
+        "anchorY": 211
+      },
+      {
+        "file": "move_05.png",
+        "width": 266,
+        "height": 211,
+        "anchorX": 133,
+        "anchorY": 211
+      },
+      {
+        "file": "move_06.png",
+        "width": 265,
+        "height": 210,
+        "anchorX": 133,
+        "anchorY": 210
+      },
+      {
+        "file": "move_07.png",
+        "width": 265,
+        "height": 209,
+        "anchorX": 133,
+        "anchorY": 209
+      }
+    ]
+  },
+  "attack": {
+    "fps": 8,
+    "loop": false,
+    "frames": [
+      {
+        "file": "attack_00.png",
+        "width": 293,
+        "height": 357,
+        "anchorX": 147,
+        "anchorY": 357
+      },
+      {
+        "file": "attack_01.png",
+        "width": 257,
+        "height": 348,
+        "anchorX": 129,
+        "anchorY": 348
+      },
+      {
+        "file": "attack_02.png",
+        "width": 329,
+        "height": 293,
+        "anchorX": 165,
+        "anchorY": 293
+      },
+      {
+        "file": "attack_03.png",
+        "width": 320,
+        "height": 284,
+        "anchorX": 160,
+        "anchorY": 284
+      },
+      {
+        "file": "attack_04.png",
+        "width": 330,
+        "height": 247,
+        "anchorX": 165,
+        "anchorY": 247
+      },
+      {
+        "file": "attack_05.png",
+        "width": 274,
+        "height": 211,
+        "anchorX": 137,
+        "anchorY": 211
+      }
+    ]
+  },
+  "hurt": {
+    "fps": 9,
+    "loop": false,
+    "frames": [
+      {
+        "file": "hurt_00.png",
+        "width": 239,
+        "height": 366,
+        "anchorX": 120,
+        "anchorY": 366
+      },
+      {
+        "file": "hurt_01.png",
+        "width": 312,
+        "height": 320,
+        "anchorX": 156,
+        "anchorY": 320
+      },
+      {
+        "file": "hurt_02.png",
+        "width": 284,
+        "height": 348,
+        "anchorX": 142,
+        "anchorY": 348
+      },
+      {
+        "file": "hurt_03.png",
+        "width": 311,
+        "height": 220,
+        "anchorX": 156,
+        "anchorY": 220
+      }
+    ]
+  },
+  "death": {
+    "fps": 7,
+    "loop": false,
+    "frames": [
+      {
+        "file": "death_00.png",
+        "width": 321,
+        "height": 320,
+        "anchorX": 161,
+        "anchorY": 320
+      },
+      {
+        "file": "death_01.png",
+        "width": 348,
+        "height": 302,
+        "anchorX": 174,
+        "anchorY": 302
+      },
+      {
+        "file": "death_02.png",
+        "width": 384,
+        "height": 229,
+        "anchorX": 192,
+        "anchorY": 229
+      },
+      {
+        "file": "death_03.png",
+        "width": 412,
+        "height": 174,
+        "anchorX": 206,
+        "anchorY": 174
+      },
+      {
+        "file": "death_04.png",
+        "width": 421,
+        "height": 147,
+        "anchorX": 211,
+        "anchorY": 147
+      }
+    ]
+  }
+}

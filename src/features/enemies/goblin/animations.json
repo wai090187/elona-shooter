@@ -1,0 +1,17 @@
+{
+  "move": {
+    "fps": 10,
+    "loop": true,
+    "frames": ["move_00.png", "move_01.png", "move_02.png", "move_03.png"]
+  },
+  "attack": {
+    "fps": 7,
+    "loop": false,
+    "frames": ["attack_00.png", "attack_01.png"]
+  },
+  "hurt": {
+    "fps": 8,
+    "loop": false,
+    "frames": ["hurt_00.png"]
+  }
+}

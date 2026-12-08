@@ -1,0 +1,53 @@
+{
+  "projectiles": {
+    "arrow": {
+      "speed": 760,
+      "damage": 40,
+      "pierce": 2,
+      "hitRadius": 14,
+      "lifetime": 2.2,
+      "kind": "linear"
+    },
+    "ice_pierce": {
+      "speed": 840,
+      "damage": 95,
+      "pierce": 99,
+      "hitRadius": 22,
+      "lifetime": 2.0,
+      "kind": "linear"
+    },
+    "ice_rain": {
+      "speed": 420,
+      "damage": 120,
+      "pierce": 99,
+      "hitRadius": 52,
+      "lifetime": 1.15,
+      "kind": "sky_drop"
+    },
+    "fire_phoenix": {
+      "speed": 640,
+      "damage": 165,
+      "pierce": 1,
+      "hitRadius": 26,
+      "splashRadius": 64,
+      "lifetime": 2.4,
+      "kind": "linear"
+    },
+    "wind_volley": {
+      "speed": 790,
+      "damage": 110,
+      "pierce": 3,
+      "hitRadius": 24,
+      "lifetime": 2.0,
+      "kind": "linear"
+    },
+    "light_beam": {
+      "speed": 0,
+      "damage": 240,
+      "pierce": 99,
+      "hitRadius": 52,
+      "lifetime": 0.95,
+      "kind": "beam"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "stageName": "Grand Bastion Corridor",
+  "width": 1120,
+  "height": 540,
+  "laneTopY": 286,
+  "laneBottomY": 520,
+  "groundY": 406,
+  "playerSpawnX": 965,
+  "playerSpawnY": 406,
+  "barricadeX": 872,
+  "spawnX": -36,
+  "targetDummy": {
+    "maxHp": 180,
+    "moveSpeed": 54,
+    "spawnInterval": 1.45,
+    "maxActive": 9,
+    "stopX": 840,
+    "attackInterval": 1.8,
+    "contactDamage": 18
+  }
+}

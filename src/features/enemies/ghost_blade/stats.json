@@ -1,0 +1,14 @@
+{
+  "id": "ghost_blade",
+  "displayName": "Ghost Blade Boss",
+  "maxHp": 640,
+  "speed": 18,
+  "damage": 56,
+  "attackInterval": 1.85,
+  "radius": 30,
+  "hitboxOffsetY": 22,
+  "hitboxHeight": 56,
+  "spriteScale": 0.44,
+  "hoverHeight": 0,
+  "goldReward": 80
+}
