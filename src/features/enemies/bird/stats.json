@@ -1,12 +1,16 @@
 {
   "id": "bird",
   "displayName": "Sky Hawk",
-  "maxHp": 64,
+  "maxHp": 12,
   "speed": 108,
-  "damage": 16,
+  "damage": 1,
   "attackInterval": 1.3,
   "radius": 22,
   "spriteScale": 0.2,
   "hoverHeight": 125,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 19,
+  "weakSpotOffsetY": 12,
+  "weakSpotRadius": 9,
   "goldReward": 16
 }

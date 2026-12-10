@@ -1,9 +1,9 @@
 {
   "id": "monkey_thrower",
   "displayName": "Stone Monkey",
-  "maxHp": 85,
+  "maxHp": 13,
   "speed": 62,
-  "damage": 15,
+  "damage": 1,
   "attackInterval": 2.3,
   "radius": 15,
   "spriteScale": 0.123,
@@ -11,5 +11,9 @@
   "attackRangeX": 460,
   "throwReleaseFrame": 3,
   "stoneSpeed": 430,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 13,
+  "weakSpotOffsetY": 16,
+  "weakSpotRadius": 8,
   "goldReward": 20
 }

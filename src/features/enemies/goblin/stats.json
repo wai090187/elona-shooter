@@ -1,11 +1,15 @@
 {
   "id": "goblin",
   "displayName": "Goblin",
-  "maxHp": 48,
+  "maxHp": 11,
   "speed": 96,
-  "damage": 14,
+  "damage": 1,
   "attackInterval": 1.15,
   "radius": 20,
   "spriteScale": 1.45,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 16,
+  "weakSpotOffsetY": 22,
+  "weakSpotRadius": 10,
   "goldReward": 12
 }

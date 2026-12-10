@@ -9,11 +9,20 @@
   "playerSpawnY": 406,
   "barricadeX": 872,
   "spawnX": -36,
+  "progression": {
+    "totalMaps": 20,
+    "baseMonsterCount": 20,
+    "mapGrowthPercent": 10,
+    "fixedPhasesPerMap": 3,
+    "phaseBreakSeconds": 3,
+    "bossEveryMaps": 10,
+    "dropChance": 0.05
+  },
   "targetDummy": {
     "maxHp": 180,
     "moveSpeed": 54,
-    "spawnInterval": 1.45,
-    "maxActive": 9,
+    "spawnInterval": 0.95,
+    "maxActive": 14,
     "stopX": 840,
     "attackInterval": 1.8,
     "contactDamage": 18

@@ -1,0 +1,1061 @@
+{
+  "sourceSheet": "art_source/gunner_sheet.png",
+  "sheetWidth": 1752,
+  "sheetHeight": 2336,
+  "defaultFacing": "right",
+  "animations": {
+    "idle": {
+      "fps": 7,
+      "loop": true,
+      "frames": [
+        {
+          "file": "idle_00.png",
+          "width": 114,
+          "height": 111,
+          "anchorX": 43,
+          "anchorY": 110,
+          "sourceBox": {
+            "x": 53,
+            "y": 65,
+            "w": 114,
+            "h": 111
+          }
+        },
+        {
+          "file": "idle_01.png",
+          "width": 112,
+          "height": 110,
+          "anchorX": 40,
+          "anchorY": 109,
+          "sourceBox": {
+            "x": 250,
+            "y": 66,
+            "w": 112,
+            "h": 110
+          }
+        },
+        {
+          "file": "idle_02.png",
+          "width": 114,
+          "height": 111,
+          "anchorX": 42,
+          "anchorY": 110,
+          "sourceBox": {
+            "x": 443,
+            "y": 65,
+            "w": 114,
+            "h": 111
+          }
+        },
+        {
+          "file": "idle_03.png",
+          "width": 113,
+          "height": 110,
+          "anchorX": 41,
+          "anchorY": 109,
+          "sourceBox": {
+            "x": 638,
+            "y": 66,
+            "w": 113,
+            "h": 110
+          }
+        },
+        {
+          "file": "idle_04.png",
+          "width": 113,
+          "height": 111,
+          "anchorX": 41,
+          "anchorY": 110,
+          "sourceBox": {
+            "x": 832,
+            "y": 65,
+            "w": 113,
+            "h": 111
+          }
+        },
+        {
+          "file": "idle_05.png",
+          "width": 113,
+          "height": 111,
+          "anchorX": 42,
+          "anchorY": 110,
+          "sourceBox": {
+            "x": 1026,
+            "y": 65,
+            "w": 113,
+            "h": 111
+          }
+        }
+      ]
+    },
+    "move": {
+      "fps": 11,
+      "loop": true,
+      "frames": [
+        {
+          "file": "move_00.png",
+          "width": 103,
+          "height": 113,
+          "anchorX": 42,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 55,
+            "y": 253,
+            "w": 103,
+            "h": 113
+          }
+        },
+        {
+          "file": "move_01.png",
+          "width": 99,
+          "height": 113,
+          "anchorX": 37,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 254,
+            "y": 253,
+            "w": 99,
+            "h": 113
+          }
+        },
+        {
+          "file": "move_02.png",
+          "width": 99,
+          "height": 113,
+          "anchorX": 37,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 449,
+            "y": 253,
+            "w": 99,
+            "h": 113
+          }
+        },
+        {
+          "file": "move_03.png",
+          "width": 102,
+          "height": 113,
+          "anchorX": 37,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 642,
+            "y": 253,
+            "w": 102,
+            "h": 113
+          }
+        },
+        {
+          "file": "move_04.png",
+          "width": 100,
+          "height": 113,
+          "anchorX": 36,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 837,
+            "y": 253,
+            "w": 100,
+            "h": 113
+          }
+        },
+        {
+          "file": "move_05.png",
+          "width": 101,
+          "height": 113,
+          "anchorX": 38,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 1030,
+            "y": 253,
+            "w": 101,
+            "h": 113
+          }
+        },
+        {
+          "file": "move_06.png",
+          "width": 100,
+          "height": 113,
+          "anchorX": 37,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 1224,
+            "y": 253,
+            "w": 100,
+            "h": 113
+          }
+        },
+        {
+          "file": "move_07.png",
+          "width": 103,
+          "height": 113,
+          "anchorX": 38,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 1418,
+            "y": 253,
+            "w": 103,
+            "h": 113
+          }
+        }
+      ]
+    },
+    "shoot": {
+      "fps": 36,
+      "loop": false,
+      "releaseFrame": 1,
+      "muzzleOffset": {
+        "x": 64,
+        "y": -56
+      },
+      "frames": [
+        {
+          "file": "shoot_00.png",
+          "width": 124,
+          "height": 114,
+          "anchorX": 43,
+          "anchorY": 113,
+          "sourceBox": {
+            "x": 54,
+            "y": 633,
+            "w": 124,
+            "h": 114
+          }
+        },
+        {
+          "file": "shoot_01.png",
+          "width": 141,
+          "height": 114,
+          "anchorX": 42,
+          "anchorY": 113,
+          "sourceBox": {
+            "x": 249,
+            "y": 633,
+            "w": 141,
+            "h": 114
+          }
+        },
+        {
+          "file": "shoot_02.png",
+          "width": 141,
+          "height": 114,
+          "anchorX": 42,
+          "anchorY": 113,
+          "sourceBox": {
+            "x": 444,
+            "y": 633,
+            "w": 141,
+            "h": 114
+          }
+        },
+        {
+          "file": "shoot_03.png",
+          "width": 135,
+          "height": 114,
+          "anchorX": 43,
+          "anchorY": 113,
+          "sourceBox": {
+            "x": 637,
+            "y": 633,
+            "w": 135,
+            "h": 114
+          }
+        },
+        {
+          "file": "shoot_04.png",
+          "width": 141,
+          "height": 114,
+          "anchorX": 43,
+          "anchorY": 113,
+          "sourceBox": {
+            "x": 832,
+            "y": 633,
+            "w": 141,
+            "h": 114
+          }
+        },
+        {
+          "file": "shoot_05.png",
+          "width": 123,
+          "height": 115,
+          "anchorX": 42,
+          "anchorY": 114,
+          "sourceBox": {
+            "x": 1026,
+            "y": 632,
+            "w": 123,
+            "h": 115
+          }
+        }
+      ]
+    },
+    "reload": {
+      "fps": 6,
+      "loop": true,
+      "frames": [
+        {
+          "file": "reload_00.png",
+          "width": 115,
+          "height": 115,
+          "anchorX": 42,
+          "anchorY": 114,
+          "sourceBox": {
+            "x": 55,
+            "y": 826,
+            "w": 115,
+            "h": 115
+          }
+        },
+        {
+          "file": "reload_01.png",
+          "width": 114,
+          "height": 116,
+          "anchorX": 41,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 250,
+            "y": 825,
+            "w": 114,
+            "h": 116
+          }
+        },
+        {
+          "file": "reload_02.png",
+          "width": 114,
+          "height": 116,
+          "anchorX": 42,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 444,
+            "y": 825,
+            "w": 114,
+            "h": 116
+          }
+        },
+        {
+          "file": "reload_03.png",
+          "width": 164,
+          "height": 116,
+          "anchorX": 42,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 638,
+            "y": 825,
+            "w": 164,
+            "h": 116
+          }
+        },
+        {
+          "file": "reload_04.png",
+          "width": 114,
+          "height": 115,
+          "anchorX": 42,
+          "anchorY": 114,
+          "sourceBox": {
+            "x": 833,
+            "y": 826,
+            "w": 114,
+            "h": 115
+          }
+        },
+        {
+          "file": "reload_05.png",
+          "width": 119,
+          "height": 115,
+          "anchorX": 42,
+          "anchorY": 114,
+          "sourceBox": {
+            "x": 1026,
+            "y": 826,
+            "w": 119,
+            "h": 115
+          }
+        },
+        {
+          "file": "reload_06.png",
+          "width": 105,
+          "height": 114,
+          "anchorX": 41,
+          "anchorY": 113,
+          "sourceBox": {
+            "x": 1222,
+            "y": 827,
+            "w": 105,
+            "h": 114
+          }
+        },
+        {
+          "file": "reload_07.png",
+          "width": 103,
+          "height": 114,
+          "anchorX": 42,
+          "anchorY": 113,
+          "sourceBox": {
+            "x": 1416,
+            "y": 827,
+            "w": 103,
+            "h": 114
+          }
+        },
+        {
+          "file": "reload_08.png",
+          "width": 108,
+          "height": 115,
+          "anchorX": 42,
+          "anchorY": 114,
+          "sourceBox": {
+            "x": 1611,
+            "y": 826,
+            "w": 108,
+            "h": 115
+          }
+        }
+      ]
+    },
+    "hurt": {
+      "fps": 11,
+      "loop": false,
+      "frames": [
+        {
+          "file": "hurt_00.png",
+          "width": 95,
+          "height": 116,
+          "anchorX": 51,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 58,
+            "y": 1019,
+            "w": 95,
+            "h": 116
+          }
+        },
+        {
+          "file": "hurt_01.png",
+          "width": 96,
+          "height": 118,
+          "anchorX": 52,
+          "anchorY": 117,
+          "sourceBox": {
+            "x": 250,
+            "y": 1017,
+            "w": 96,
+            "h": 118
+          }
+        },
+        {
+          "file": "hurt_02.png",
+          "width": 93,
+          "height": 118,
+          "anchorX": 52,
+          "anchorY": 117,
+          "sourceBox": {
+            "x": 444,
+            "y": 1017,
+            "w": 93,
+            "h": 118
+          }
+        },
+        {
+          "file": "hurt_03.png",
+          "width": 95,
+          "height": 117,
+          "anchorX": 52,
+          "anchorY": 116,
+          "sourceBox": {
+            "x": 637,
+            "y": 1018,
+            "w": 95,
+            "h": 117
+          }
+        }
+      ]
+    },
+    "death": {
+      "fps": 7,
+      "loop": false,
+      "frames": [
+        {
+          "file": "death_00.png",
+          "width": 130,
+          "height": 86,
+          "anchorX": 51,
+          "anchorY": 85,
+          "sourceBox": {
+            "x": 59,
+            "y": 1214,
+            "w": 130,
+            "h": 86
+          }
+        },
+        {
+          "file": "death_01.png",
+          "width": 130,
+          "height": 86,
+          "anchorX": 51,
+          "anchorY": 85,
+          "sourceBox": {
+            "x": 249,
+            "y": 1214,
+            "w": 130,
+            "h": 86
+          }
+        },
+        {
+          "file": "death_02.png",
+          "width": 138,
+          "height": 75,
+          "anchorX": 77,
+          "anchorY": 72,
+          "sourceBox": {
+            "x": 436,
+            "y": 1232,
+            "w": 138,
+            "h": 75
+          }
+        },
+        {
+          "file": "death_03.png",
+          "width": 122,
+          "height": 60,
+          "anchorX": 58,
+          "anchorY": 59,
+          "sourceBox": {
+            "x": 626,
+            "y": 1240,
+            "w": 122,
+            "h": 60
+          }
+        }
+      ]
+    },
+    "gun_pierce_recoil": {
+      "fps": 13,
+      "loop": false,
+      "releaseFrame": 3,
+      "muzzleOffset": {
+        "x": 76,
+        "y": -56
+      },
+      "frames": [
+        {
+          "file": "gun_pierce_recoil_00.png",
+          "width": 115,
+          "height": 119,
+          "anchorX": 42,
+          "anchorY": 118,
+          "sourceBox": {
+            "x": 55,
+            "y": 1388,
+            "w": 115,
+            "h": 119
+          }
+        },
+        {
+          "file": "gun_pierce_recoil_01.png",
+          "width": 127,
+          "height": 119,
+          "anchorX": 42,
+          "anchorY": 118,
+          "sourceBox": {
+            "x": 249,
+            "y": 1388,
+            "w": 127,
+            "h": 119
+          }
+        },
+        {
+          "file": "gun_pierce_recoil_02.png",
+          "width": 116,
+          "height": 119,
+          "anchorX": 43,
+          "anchorY": 118,
+          "sourceBox": {
+            "x": 443,
+            "y": 1388,
+            "w": 116,
+            "h": 119
+          }
+        },
+        {
+          "file": "gun_pierce_recoil_03.png",
+          "width": 177,
+          "height": 120,
+          "anchorX": 42,
+          "anchorY": 119,
+          "sourceBox": {
+            "x": 637,
+            "y": 1387,
+            "w": 177,
+            "h": 120
+          }
+        },
+        {
+          "file": "gun_pierce_recoil_04.png",
+          "width": 242,
+          "height": 136,
+          "anchorX": 42,
+          "anchorY": 135,
+          "sourceBox": {
+            "x": 830,
+            "y": 1371,
+            "w": 242,
+            "h": 136
+          }
+        }
+      ]
+    },
+    "gun_bazooka": {
+      "fps": 8,
+      "loop": false,
+      "releaseFrame": 1,
+      "muzzleOffset": {
+        "x": 64,
+        "y": -74
+      },
+      "frames": [
+        {
+          "file": "gun_bazooka_00.png",
+          "width": 131,
+          "height": 140,
+          "anchorX": 44,
+          "anchorY": 139,
+          "sourceBox": {
+            "x": 53,
+            "y": 1562,
+            "w": 131,
+            "h": 140
+          }
+        },
+        {
+          "file": "gun_bazooka_01.png",
+          "width": 153,
+          "height": 143,
+          "anchorX": 45,
+          "anchorY": 142,
+          "sourceBox": {
+            "x": 243,
+            "y": 1559,
+            "w": 153,
+            "h": 143
+          }
+        }
+      ]
+    },
+    "gun_shotgun": {
+      "fps": 14,
+      "loop": false,
+      "releaseFrame": 2,
+      "muzzleOffset": {
+        "x": 70,
+        "y": -54
+      },
+      "frames": [
+        {
+          "file": "gun_shotgun_00.png",
+          "width": 117,
+          "height": 105,
+          "anchorX": 43,
+          "anchorY": 104,
+          "sourceBox": {
+            "x": 54,
+            "y": 1789,
+            "w": 117,
+            "h": 105
+          }
+        },
+        {
+          "file": "gun_shotgun_01.png",
+          "width": 147,
+          "height": 104,
+          "anchorX": 43,
+          "anchorY": 103,
+          "sourceBox": {
+            "x": 246,
+            "y": 1790,
+            "w": 147,
+            "h": 104
+          }
+        },
+        {
+          "file": "gun_shotgun_02.png",
+          "width": 215,
+          "height": 119,
+          "anchorX": 42,
+          "anchorY": 118,
+          "sourceBox": {
+            "x": 401,
+            "y": 1775,
+            "w": 215,
+            "h": 119
+          }
+        },
+        {
+          "file": "gun_shotgun_03.png",
+          "width": 174,
+          "height": 130,
+          "anchorX": 55,
+          "anchorY": 129,
+          "sourceBox": {
+            "x": 625,
+            "y": 1764,
+            "w": 174,
+            "h": 130
+          }
+        },
+        {
+          "file": "gun_shotgun_04.png",
+          "width": 116,
+          "height": 123,
+          "anchorX": 43,
+          "anchorY": 122,
+          "sourceBox": {
+            "x": 826,
+            "y": 1771,
+            "w": 116,
+            "h": 123
+          }
+        },
+        {
+          "file": "gun_shotgun_05.png",
+          "width": 142,
+          "height": 122,
+          "anchorX": 59,
+          "anchorY": 121,
+          "sourceBox": {
+            "x": 996,
+            "y": 1772,
+            "w": 142,
+            "h": 122
+          }
+        },
+        {
+          "file": "gun_shotgun_06.png",
+          "width": 129,
+          "height": 121,
+          "anchorX": 52,
+          "anchorY": 120,
+          "sourceBox": {
+            "x": 1203,
+            "y": 1773,
+            "w": 129,
+            "h": 121
+          }
+        },
+        {
+          "file": "gun_shotgun_07.png",
+          "width": 126,
+          "height": 116,
+          "anchorX": 43,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 1407,
+            "y": 1778,
+            "w": 126,
+            "h": 116
+          }
+        }
+      ]
+    },
+    "gun_flamethrower": {
+      "fps": 13,
+      "loop": false,
+      "releaseFrame": 2,
+      "muzzleOffset": {
+        "x": 78,
+        "y": -54
+      },
+      "frames": [
+        {
+          "file": "gun_flamethrower_00.png",
+          "width": 143,
+          "height": 120,
+          "anchorX": 43,
+          "anchorY": 119,
+          "sourceBox": {
+            "x": 54,
+            "y": 1970,
+            "w": 143,
+            "h": 120
+          }
+        },
+        {
+          "file": "gun_flamethrower_01.png",
+          "width": 176,
+          "height": 120,
+          "anchorX": 42,
+          "anchorY": 119,
+          "sourceBox": {
+            "x": 247,
+            "y": 1970,
+            "w": 176,
+            "h": 120
+          }
+        },
+        {
+          "file": "gun_flamethrower_02.png",
+          "width": 159,
+          "height": 120,
+          "anchorX": 42,
+          "anchorY": 119,
+          "sourceBox": {
+            "x": 440,
+            "y": 1970,
+            "w": 159,
+            "h": 120
+          }
+        },
+        {
+          "file": "gun_flamethrower_03.png",
+          "width": 153,
+          "height": 125,
+          "anchorX": 42,
+          "anchorY": 124,
+          "sourceBox": {
+            "x": 633,
+            "y": 1965,
+            "w": 153,
+            "h": 125
+          }
+        },
+        {
+          "file": "gun_flamethrower_04.png",
+          "width": 155,
+          "height": 129,
+          "anchorX": 43,
+          "anchorY": 128,
+          "sourceBox": {
+            "x": 825,
+            "y": 1961,
+            "w": 155,
+            "h": 129
+          }
+        },
+        {
+          "file": "gun_flamethrower_05.png",
+          "width": 150,
+          "height": 134,
+          "anchorX": 43,
+          "anchorY": 133,
+          "sourceBox": {
+            "x": 1019,
+            "y": 1956,
+            "w": 150,
+            "h": 134
+          }
+        },
+        {
+          "file": "gun_flamethrower_06.png",
+          "width": 129,
+          "height": 122,
+          "anchorX": 43,
+          "anchorY": 121,
+          "sourceBox": {
+            "x": 1213,
+            "y": 1968,
+            "w": 129,
+            "h": 122
+          }
+        }
+      ]
+    },
+    "gun_grenade_trio": {
+      "fps": 9,
+      "loop": false,
+      "releaseFrame": 2,
+      "muzzleOffset": {
+        "x": 52,
+        "y": -64
+      },
+      "frames": [
+        {
+          "file": "gun_grenade_trio_00.png",
+          "width": 76,
+          "height": 117,
+          "anchorX": 41,
+          "anchorY": 117,
+          "sourceBox": {
+            "x": 54,
+            "y": 2167,
+            "w": 76,
+            "h": 117
+          }
+        },
+        {
+          "file": "gun_grenade_trio_01.png",
+          "width": 110,
+          "height": 120,
+          "anchorX": 65,
+          "anchorY": 119,
+          "sourceBox": {
+            "x": 225,
+            "y": 2165,
+            "w": 110,
+            "h": 120
+          }
+        },
+        {
+          "file": "gun_grenade_trio_02.png",
+          "width": 125,
+          "height": 127,
+          "anchorX": 50,
+          "anchorY": 126,
+          "sourceBox": {
+            "x": 421,
+            "y": 2158,
+            "w": 125,
+            "h": 127
+          }
+        }
+      ]
+    }
+  },
+  "projectiles": {
+    "gun_pierce_small": {
+      "fps": 12,
+      "frames": [
+        {
+          "file": "projectile_gun_pierce_00.png",
+          "width": 151,
+          "height": 71,
+          "anchorX": 76,
+          "anchorY": 36,
+          "sourceBox": {
+            "x": 1156,
+            "y": 1399,
+            "w": 151,
+            "h": 71
+          }
+        }
+      ]
+    },
+    "bazooka_rocket": {
+      "fps": 10,
+      "frames": [
+        {
+          "file": "projectile_bazooka_00.png",
+          "width": 151,
+          "height": 47,
+          "anchorX": 76,
+          "anchorY": 24,
+          "sourceBox": {
+            "x": 439,
+            "y": 1534,
+            "w": 151,
+            "h": 47
+          }
+        }
+      ],
+      "impactFrames": [
+        {
+          "file": "effect_bazooka_explosion_00.png",
+          "width": 178,
+          "height": 128,
+          "anchorX": 89,
+          "anchorY": 64,
+          "sourceBox": {
+            "x": 784,
+            "y": 1576,
+            "w": 178,
+            "h": 128
+          }
+        },
+        {
+          "file": "effect_bazooka_explosion_01.png",
+          "width": 313,
+          "height": 195,
+          "anchorX": 157,
+          "anchorY": 98,
+          "sourceBox": {
+            "x": 973,
+            "y": 1523,
+            "w": 313,
+            "h": 195
+          }
+        },
+        {
+          "file": "effect_bazooka_explosion_02.png",
+          "width": 317,
+          "height": 139,
+          "anchorX": 159,
+          "anchorY": 70,
+          "sourceBox": {
+            "x": 1302,
+            "y": 1580,
+            "w": 317,
+            "h": 139
+          }
+        }
+      ]
+    },
+    "grenade": {
+      "fps": 10,
+      "frames": [
+        {
+          "file": "projectile_grenade_00.png",
+          "width": 31,
+          "height": 25,
+          "anchorX": 16,
+          "anchorY": 13,
+          "sourceBox": {
+            "x": 593,
+            "y": 2175,
+            "w": 31,
+            "h": 25
+          }
+        }
+      ],
+      "impactFrames": [
+        {
+          "file": "effect_grenade_explosion_00.png",
+          "width": 178,
+          "height": 128,
+          "anchorX": 89,
+          "anchorY": 64,
+          "sourceBox": {
+            "x": 982,
+            "y": 2158,
+            "w": 178,
+            "h": 128
+          }
+        },
+        {
+          "file": "effect_grenade_explosion_01.png",
+          "width": 187,
+          "height": 142,
+          "anchorX": 94,
+          "anchorY": 71,
+          "sourceBox": {
+            "x": 1179,
+            "y": 2147,
+            "w": 187,
+            "h": 142
+          }
+        },
+        {
+          "file": "effect_grenade_explosion_02.png",
+          "width": 162,
+          "height": 74,
+          "anchorX": 81,
+          "anchorY": 37,
+          "sourceBox": {
+            "x": 1369,
+            "y": 2213,
+            "w": 162,
+            "h": 74
+          }
+        },
+        {
+          "file": "effect_grenade_explosion_03.png",
+          "width": 48,
+          "height": 48,
+          "anchorX": 24,
+          "anchorY": 24,
+          "sourceBox": {
+            "x": 1608,
+            "y": 2192,
+            "w": 48,
+            "h": 48
+          }
+        }
+      ]
+    }
+  }
+}

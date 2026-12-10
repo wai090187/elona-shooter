@@ -5,7 +5,8 @@ import type { PlayerSnapshot } from './player';
 export function renderArcherPlayer(
   ctx: CanvasRenderingContext2D,
   atlas: LoadedSpriteAtlas,
-  player: PlayerSnapshot
+  player: PlayerSnapshot,
+  isSelected = false
 ): void {
   const clip = atlas.getClip(player.state);
   const frame = clip.frames[Math.min(player.frameIndex, clip.frames.length - 1)];
@@ -19,6 +20,14 @@ export function renderArcherPlayer(
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(player.x), Math.round(player.y));
+
+  if (isSelected) {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.88)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 22, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   // Ground shadow directly below archer's stationary center post
   const heightRatio =

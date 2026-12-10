@@ -1,10 +1,12 @@
 import type { EventBus } from '../shared/event_bus';
-import type { PlayerActionState } from '../shared/types';
+import type { HeroClass, PlayerActionState } from '../shared/types';
 
 export class InputController {
   private readonly bus: EventBus;
   private readonly heldKeys = new Set<string>();
   private lastMoveAxis: -1 | 0 | 1 = 0;
+  private activeHeroClass: HeroClass = 'archer';
+  private unsubSquad: (() => void) | null = null;
   private attached = false;
 
   constructor(bus: EventBus) {
@@ -14,6 +16,12 @@ export class InputController {
   attach(): void {
     if (this.attached) return;
     this.attached = true;
+    this.unsubSquad = this.bus.on('squad:updated', ({ heroes, activeHeroId }) => {
+      const focused = heroes.find((h) => h.id === activeHeroId);
+      if (focused) {
+        this.activeHeroClass = focused.heroClass;
+      }
+    });
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
   }
@@ -21,6 +29,8 @@ export class InputController {
   detach(): void {
     if (!this.attached) return;
     this.attached = false;
+    this.unsubSquad?.();
+    this.unsubSquad = null;
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     this.heldKeys.clear();
@@ -32,7 +42,7 @@ export class InputController {
 
   private handleKeyDown = (event: KeyboardEvent): void => {
     const tag = (event.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
     const code = event.code;
     this.heldKeys.add(code);
@@ -40,7 +50,7 @@ export class InputController {
 
     if (event.repeat) return;
 
-    const actionMap: Record<string, PlayerActionState> = {
+    const archerActions: Record<string, PlayerActionState> = {
       KeyJ: 'shoot',
       KeyQ: 'quick_shot',
       Digit1: 'skill_ice_pierce',
@@ -48,6 +58,17 @@ export class InputController {
       Digit3: 'skill_fire_phoenix',
       Digit4: 'skill_wind_volley',
       Digit5: 'skill_light_beam',
+      KeyH: 'hurt',
+      KeyK: 'death',
+    };
+
+    const gunnerActions: Record<string, PlayerActionState> = {
+      KeyJ: 'shoot',
+      Digit1: 'gun_pierce_recoil',
+      Digit2: 'gun_bazooka',
+      Digit3: 'gun_shotgun',
+      Digit4: 'gun_flamethrower',
+      Digit5: 'gun_grenade_trio',
       KeyH: 'hurt',
       KeyK: 'death',
     };
@@ -63,6 +84,7 @@ export class InputController {
       return;
     }
 
+    const actionMap = this.activeHeroClass === 'gunner' ? gunnerActions : archerActions;
     const mapped = actionMap[code];
     if (mapped) {
       event.preventDefault();

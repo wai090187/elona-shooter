@@ -1,0 +1,73 @@
+{
+  "id": "gunner_hero",
+  "displayName": "Tactical Gunner",
+  "maxHp": 100,
+  "baseDamage": 5,
+  "expBase": 100,
+  "expGrowthPercent": 10,
+  "magSize": 30,
+  "reloadTime": 2.0,
+  "facing": -1,
+  "spriteScale": 0.56,
+  "attackCooldown": 0.14,
+  "usesAmmo": true,
+  "skills": {
+    "shoot": {
+      "label": "Rapid Burst",
+      "hotkey": "J",
+      "cooldown": 0.14,
+      "projectileType": "bullet",
+      "damagePercent": 100,
+      "damage": 5,
+      "ammoCost": 1
+    },
+    "gun_pierce_recoil": {
+      "label": "Recoil Piercer",
+      "hotkey": "1",
+      "cooldown": 3.0,
+      "projectileType": "gun_pierce_small",
+      "damagePercent": 180,
+      "damage": 9,
+      "ammoCost": 1
+    },
+    "gun_bazooka": {
+      "label": "Long Bazooka",
+      "hotkey": "2",
+      "cooldown": 5.5,
+      "projectileType": "bazooka_rocket",
+      "damagePercent": 480,
+      "damage": 24
+    },
+    "gun_shotgun": {
+      "label": "Knockback Shotgun",
+      "hotkey": "3",
+      "cooldown": 4.2,
+      "projectileType": "shotgun_pellet",
+      "damagePercent": 140,
+      "damage": 7,
+      "pelletCount": 7,
+      "spreadRad": 0.48,
+      "knockbackX": 68
+    },
+    "gun_flamethrower": {
+      "label": "Flamethrower DOT",
+      "hotkey": "4",
+      "cooldown": 5.0,
+      "projectileType": "flamethrower_flame",
+      "damagePercent": 120,
+      "damage": 6,
+      "dotDps": 8,
+      "dotDuration": 3.0
+    },
+    "gun_grenade_trio": {
+      "label": "3x Timed Grenades",
+      "hotkey": "5",
+      "cooldown": 6.5,
+      "projectileType": "grenade",
+      "damagePercent": 600,
+      "damage": 30,
+      "grenadeCount": 3,
+      "fuseSeconds": 1.0
+    }
+  }
+}

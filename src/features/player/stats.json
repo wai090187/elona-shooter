@@ -1,64 +1,74 @@
 {
   "id": "archer_hero",
   "displayName": "Silver Horn Archer",
-  "maxHp": 500,
+  "maxHp": 100,
+  "baseDamage": 10,
+  "expBase": 100,
+  "expGrowthPercent": 10,
   "moveSpeed": 0,
   "jumpVelocity": 360,
   "gravity": 1100,
   "facing": -1,
   "spriteScale": 0.525,
-  "attackCooldown": 0.65,
-  "quickShotCooldown": 0.45,
+  "attackCooldown": 0.93,
+  "quickShotCooldown": 0.64,
   "stationaryPost": true,
   "skills": {
     "quick_shot": {
       "label": "Quick Shot",
       "hotkey": "Q",
-      "cooldown": 0.45,
+      "cooldown": 0.64,
       "projectileType": "arrow",
-      "damage": 28
+      "damagePercent": 80,
+      "damage": 8
     },
     "shoot": {
       "label": "Aimed Shot",
       "hotkey": "J",
-      "cooldown": 0.65,
+      "cooldown": 0.93,
       "projectileType": "arrow",
-      "damage": 40
+      "damagePercent": 100,
+      "damage": 10
     },
     "skill_ice_pierce": {
       "label": "Frost Lance",
       "hotkey": "1",
       "cooldown": 3.5,
       "projectileType": "ice_pierce",
-      "damage": 95
+      "damagePercent": 240,
+      "damage": 24
     },
     "skill_ice_rain": {
       "label": "Glacial Volley",
       "hotkey": "2",
       "cooldown": 5.0,
       "projectileType": "ice_rain",
-      "damage": 120
+      "damagePercent": 300,
+      "damage": 30
     },
     "skill_fire_phoenix": {
       "label": "Phoenix Arrow",
       "hotkey": "3",
       "cooldown": 6.0,
       "projectileType": "fire_phoenix",
-      "damage": 165
+      "damagePercent": 420,
+      "damage": 42
     },
     "skill_wind_volley": {
       "label": "Gale Tri-Shot",
       "hotkey": "4",
       "cooldown": 4.5,
       "projectileType": "wind_volley",
-      "damage": 110
+      "damagePercent": 280,
+      "damage": 28
     },
     "skill_light_beam": {
       "label": "Solar Judgment",
       "hotkey": "5",
       "cooldown": 8.0,
       "projectileType": "light_beam",
-      "damage": 240
+      "damagePercent": 600,
+      "damage": 60
     }
   }
 }

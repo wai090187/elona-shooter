@@ -177,7 +177,7 @@ fs.writeFileSync(
 // =======================================
 const bossSource = path.join(ROOT, 'art_source', 'slime_boss_sheet.png');
 const bossPng = decodePng(bossSource);
-const bossSpritesDir = path.join(ROOT, 'src', 'features', 'enemies', 'slime_boss', 'sprites');
+const bossSpritesDir = path.join(ROOT, 'src', 'features', 'bosses', 'slime_boss', 'sprites');
 fs.mkdirSync(bossSpritesDir, { recursive: true });
 for (const f of fs.readdirSync(bossSpritesDir)) {
   if (f.endsWith('.png')) fs.unlinkSync(path.join(bossSpritesDir, f));
@@ -201,6 +201,7 @@ const bossAnimations = {
   attack: {
     fps: 6,
     loop: false,
+    releaseFrame: 2,
     frames: [
       [30, 822, 338, 1038],
       [350, 822, 666, 1038],
@@ -238,7 +239,7 @@ const bossAnimations = {
 };
 
 fs.writeFileSync(
-  path.join(ROOT, 'src', 'features', 'enemies', 'slime_boss', 'animations.json'),
+  path.join(ROOT, 'src', 'features', 'bosses', 'slime_boss', 'animations.json'),
   JSON.stringify(bossAnimations, null, 2)
 );
 

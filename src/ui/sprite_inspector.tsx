@@ -1,15 +1,26 @@
-import { getAnimationDefinitions, getProjectileDefinitions, type LoadedSpriteAtlas } from '../features/player/sprite_atlas';
-import type { PlayerActionState } from '../shared/types';
+import {
+  getGunnerAnimationDefinitions,
+  getGunnerProjectileDefinitions,
+  type LoadedGunnerAtlas,
+} from '../features/player/gunner_atlas';
+import {
+  getAnimationDefinitions,
+  getProjectileDefinitions,
+  type LoadedSpriteAtlas,
+} from '../features/player/sprite_atlas';
+import type { HeroClass, PlayerActionState } from '../shared/types';
 
 interface SpriteInspectorProps {
+  heroClass: HeroClass;
   atlas: LoadedSpriteAtlas;
+  gunnerAtlas: LoadedGunnerAtlas;
   selectedClip: PlayerActionState;
   currentFrameIndex: number;
   onSelectClip: (clip: PlayerActionState) => void;
   onSelectFrame: (clip: PlayerActionState, frameIndex: number) => void;
 }
 
-const CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
+const ARCHER_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
   { key: 'idle', label: 'Idle' },
   { key: 'shoot', label: 'Aimed Shot' },
   { key: 'quick_shot', label: 'Quick Shot' },
@@ -24,16 +35,36 @@ const CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
   { key: 'skill_light_beam', label: 'Solar Judgment' },
 ];
 
+const GUNNER_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
+  { key: 'idle', label: 'Idle' },
+  { key: 'shoot', label: 'Rapid Burst' },
+  { key: 'reload', label: 'Reload' },
+  { key: 'move', label: 'Move' },
+  { key: 'hurt', label: 'Hurt' },
+  { key: 'death', label: 'Death' },
+  { key: 'gun_pierce_recoil', label: 'Recoil Piercer' },
+  { key: 'gun_bazooka', label: 'Long Bazooka' },
+  { key: 'gun_shotgun', label: 'Knockback Shotgun' },
+  { key: 'gun_flamethrower', label: 'Flamethrower' },
+  { key: 'gun_grenade_trio', label: '3x Grenades' },
+];
+
 export function SpriteInspector({
+  heroClass,
   atlas,
+  gunnerAtlas,
   selectedClip,
   currentFrameIndex,
   onSelectClip,
   onSelectFrame,
 }: SpriteInspectorProps) {
-  const animations = getAnimationDefinitions();
-  const projectiles = getProjectileDefinitions();
-  const clipMeta = animations[selectedClip];
+  const isGunner = heroClass === 'gunner';
+  const animations = isGunner ? getGunnerAnimationDefinitions() : getAnimationDefinitions();
+  const projectiles = isGunner ? getGunnerProjectileDefinitions() : getProjectileDefinitions();
+  const clipOrder = isGunner ? GUNNER_CLIP_ORDER : ARCHER_CLIP_ORDER;
+  const activeClipKey = animations[selectedClip] ? selectedClip : 'shoot';
+  const clipMeta = animations[activeClipKey] ?? animations.idle;
+  const urlsByFile = isGunner ? gunnerAtlas.urlsByFile : atlas.urlsByFile;
 
   return (
     <section
@@ -43,7 +74,7 @@ export function SpriteInspector({
       <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h2 className="font-display text-xl font-semibold text-slate-100">
-            Extracted Sprite Animation Frames
+            Extracted Sprite Animation Frames ({isGunner ? 'Gunner' : 'Archer'})
           </h2>
           <p className="mt-1 text-sm text-slate-400">
             Lossless pixel crops from the original sheet. Select a sequence or click any frame to lock and inspect it on the stage.
@@ -60,7 +91,7 @@ export function SpriteInspector({
             <>
               <span aria-hidden="true">·</span>
               <span className="font-mono text-amber-300">
-                Arrow release at frame {String(clipMeta.releaseFrame).padStart(2, '0')}
+                Release at frame {String(clipMeta.releaseFrame).padStart(2, '0')}
               </span>
             </>
           )}
@@ -69,9 +100,9 @@ export function SpriteInspector({
 
       {/* Animation clip segmented selector */}
       <div className="mt-4 flex flex-wrap gap-1.5">
-        {CLIP_ORDER.map((item) => {
-          const isSelected = selectedClip === item.key;
-          const count = animations[item.key].frames.length;
+        {clipOrder.map((item) => {
+          const isSelected = activeClipKey === item.key;
+          const count = animations[item.key]?.frames.length ?? 0;
           return (
             <button
               key={item.key}
@@ -95,14 +126,14 @@ export function SpriteInspector({
       {/* Frame-by-frame strip */}
       <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-9">
         {clipMeta.frames.map((frame, index) => {
-          const src = atlas.urlsByFile[frame.file];
+          const src = urlsByFile[frame.file];
           const isCurrent = index === currentFrameIndex;
           const isRelease = clipMeta.releaseFrame === index;
           return (
             <button
               key={frame.file}
               type="button"
-              onClick={() => onSelectFrame(selectedClip, index)}
+              onClick={() => onSelectFrame(activeClipKey, index)}
               className={`group flex flex-col items-center justify-between rounded-md border p-2.5 text-left transition-colors cursor-pointer ${
                 isCurrent
                   ? 'border-amber-400 bg-slate-800'
@@ -142,8 +173,8 @@ export function SpriteInspector({
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
           {Object.entries(projectiles).flatMap(([projKey, projDef]) =>
-            projDef.frames.map((frame, i) => {
-              const src = atlas.urlsByFile[frame.file];
+            [...projDef.frames, ...(projDef.impactFrames ?? [])].map((frame, i) => {
+              const src = urlsByFile[frame.file];
               return (
                 <div
                   key={`${projKey}-${i}`}

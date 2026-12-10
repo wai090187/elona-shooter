@@ -1,12 +1,16 @@
 {
   "id": "mouse_pike",
   "displayName": "Mouse Pike",
-  "maxHp": 34,
+  "maxHp": 10,
   "speed": 124,
-  "damage": 11,
+  "damage": 1,
   "attackInterval": 0.95,
   "radius": 12,
   "spriteScale": 0.125,
   "hoverHeight": 0,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 12,
+  "weakSpotOffsetY": 10,
+  "weakSpotRadius": 7,
   "goldReward": 10
 }

@@ -4,9 +4,12 @@ import type { FacingDirection, ProjectileKind, TargetSnapshot } from '../../shar
 
 export interface ActiveProjectile {
   id: number;
+  attackerId: string;
   type: ProjectileKind;
   x: number;
   y: number;
+  startX: number;
+  startY: number;
   vx: number;
   vy: number;
   angle: number;
@@ -15,11 +18,18 @@ export interface ActiveProjectile {
   pierceLeft: number;
   hitRadius: number;
   splashRadius: number;
+  knockbackX: number;
+  dotDps: number;
+  dotDuration: number;
   age: number;
   lifetime: number;
-  kind: 'linear' | 'sky_drop' | 'beam';
+  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade';
   groundY: number;
+  targetX: number;
   targetY: number;
+  flightDuration: number;
+  fuseTimer: number;
+  landed: boolean;
   hitTargetIds: Set<number>;
   beamTicks: number;
 }
@@ -44,10 +54,15 @@ export interface ActiveEffect {
   type:
     | 'ice_rain_impact'
     | 'fire_explosion'
+    | 'bazooka_explosion'
+    | 'grenade_explosion'
+    | 'muzzle_gun_burst'
+    | 'muzzle_shotgun'
     | 'light_rain'
     | 'light_impact'
     | 'boss_slime_slam'
-    | 'boss_ghost_slash';
+    | 'boss_ghost_slash'
+    | 'weak_spot_crit';
   x: number;
   y: number;
   direction: FacingDirection;
@@ -61,8 +76,12 @@ interface ProjectileStatEntry {
   pierce: number;
   hitRadius: number;
   splashRadius?: number;
+  knockbackX?: number;
+  dotDps?: number;
+  dotDuration?: number;
+  fuseSeconds?: number;
   lifetime: number;
-  kind: 'linear' | 'sky_drop' | 'beam';
+  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade';
 }
 
 function pointToSegmentDistance(
@@ -89,6 +108,14 @@ function getTargetCapsule(target: TargetSnapshot): {
   const bottomY = target.y - target.hoverHeight - target.hitboxOffsetY;
   const topY = bottomY - target.hitboxHeight;
   return { topY, bottomY, centerY: (topY + bottomY) * 0.5 };
+}
+
+function getWeakSpotPoint(target: TargetSnapshot): { x: number; y: number; r: number } {
+  return {
+    x: target.x + target.weakSpotOffsetX,
+    y: target.y - target.hoverHeight - target.weakSpotOffsetY,
+    r: target.weakSpotRadius,
+  };
 }
 
 function segmentToVerticalSegmentDistance(
@@ -127,6 +154,8 @@ export class CombatSystem {
   private projectiles: ActiveProjectile[] = [];
   private enemyProjectiles: EnemyProjectile[] = [];
   private effects: ActiveEffect[] = [];
+  private enemyTargets: TargetSnapshot[] = [];
+  private bossTargets: TargetSnapshot[] = [];
   private targets: TargetSnapshot[] = [];
   private nextId = 1;
   private totalFired = 0;
@@ -152,11 +181,17 @@ export class CombatSystem {
         });
       }),
       this.bus.on('level:reset_enemies', () => {
+        this.projectiles = [];
         this.enemyProjectiles = [];
         this.effects = [];
       }),
       this.bus.on('level:targets_updated', ({ targets }) => {
-        this.targets = targets;
+        this.enemyTargets = targets;
+        this.targets = [...this.enemyTargets, ...this.bossTargets];
+      }),
+      this.bus.on('level:bosses_updated', ({ targets }) => {
+        this.bossTargets = targets;
+        this.targets = [...this.enemyTargets, ...this.bossTargets];
       }),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
@@ -209,6 +244,7 @@ export class CombatSystem {
   }
 
   private spawnProjectile(payload: {
+    attackerId: string;
     projectileType: ProjectileKind;
     x: number;
     y: number;
@@ -218,6 +254,10 @@ export class CombatSystem {
     aimY: number;
     damage: number;
     groundY: number;
+    knockbackX?: number;
+    dotDps?: number;
+    dotDuration?: number;
+    fuseSeconds?: number;
   }): void {
     const stat = (combatStats.projectiles as Record<string, ProjectileStatEntry>)[
       payload.projectileType
@@ -227,14 +267,39 @@ export class CombatSystem {
     this.totalFired++;
     this.bus.emit('combat:projectile_fired_count', { totalFired: this.totalFired });
 
+    if (payload.projectileType === 'bullet' || payload.projectileType === 'gun_pierce_small') {
+      this.effects.push({
+        id: this.nextId++,
+        type: 'muzzle_gun_burst',
+        x: payload.x,
+        y: payload.y,
+        direction: payload.direction,
+        age: 0,
+        lifetime: 0.08,
+      });
+    } else if (payload.projectileType === 'shotgun_pellet') {
+      this.effects.push({
+        id: this.nextId++,
+        type: 'muzzle_shotgun',
+        x: payload.x,
+        y: payload.y,
+        direction: payload.direction,
+        age: 0,
+        lifetime: 0.16,
+      });
+    }
+
     if (stat.kind === 'sky_drop') {
       const dropX = payload.aimX;
       const dropY = payload.aimY;
       this.projectiles.push({
         id: this.nextId++,
+        attackerId: payload.attackerId,
         type: payload.projectileType,
         x: dropX + 75,
         y: dropY - 270,
+        startX: dropX + 75,
+        startY: dropY - 270,
         vx: -120,
         vy: stat.speed,
         angle: Math.PI,
@@ -243,11 +308,18 @@ export class CombatSystem {
         pierceLeft: stat.pierce,
         hitRadius: stat.hitRadius,
         splashRadius: stat.splashRadius ?? 0,
+        knockbackX: payload.knockbackX ?? stat.knockbackX ?? 0,
+        dotDps: payload.dotDps ?? stat.dotDps ?? 0,
+        dotDuration: payload.dotDuration ?? stat.dotDuration ?? 0,
         age: 0,
         lifetime: stat.lifetime,
         kind: 'sky_drop',
         groundY: payload.groundY,
+        targetX: dropX,
         targetY: dropY,
+        flightDuration: 0,
+        fuseTimer: 0,
+        landed: false,
         hitTargetIds: new Set(),
         beamTicks: 0,
       });
@@ -257,9 +329,12 @@ export class CombatSystem {
     if (stat.kind === 'beam') {
       this.projectiles.push({
         id: this.nextId++,
+        attackerId: payload.attackerId,
         type: payload.projectileType,
         x: payload.x,
         y: payload.y,
+        startX: payload.x,
+        startY: payload.y,
         vx: 0,
         vy: 0,
         angle: payload.angle,
@@ -268,11 +343,18 @@ export class CombatSystem {
         pierceLeft: stat.pierce,
         hitRadius: stat.hitRadius,
         splashRadius: 0,
+        knockbackX: 0,
+        dotDps: 0,
+        dotDuration: 0,
         age: 0,
         lifetime: stat.lifetime,
         kind: 'beam',
         groundY: payload.groundY,
+        targetX: payload.aimX,
         targetY: payload.aimY,
+        flightDuration: 0,
+        fuseTimer: 0,
+        landed: false,
         hitTargetIds: new Set(),
         beamTicks: 0,
       });
@@ -300,14 +382,55 @@ export class CombatSystem {
       return;
     }
 
+    if (stat.kind === 'grenade') {
+      const dist = Math.hypot(payload.aimX - payload.x, payload.aimY - payload.y);
+      const flightDuration = Math.max(0.28, Math.min(0.58, dist / Math.max(240, stat.speed)));
+      const fuseSeconds = payload.fuseSeconds ?? stat.fuseSeconds ?? 1.0;
+      this.projectiles.push({
+        id: this.nextId++,
+        attackerId: payload.attackerId,
+        type: payload.projectileType,
+        x: payload.x,
+        y: payload.y,
+        startX: payload.x,
+        startY: payload.y,
+        vx: 0,
+        vy: 0,
+        angle: payload.angle,
+        direction: payload.direction,
+        damage: payload.damage || stat.damage,
+        pierceLeft: stat.pierce,
+        hitRadius: stat.hitRadius,
+        splashRadius: stat.splashRadius ?? 96,
+        knockbackX: 0,
+        dotDps: 0,
+        dotDuration: 0,
+        age: 0,
+        lifetime: flightDuration + fuseSeconds + 0.4,
+        kind: 'grenade',
+        groundY: payload.groundY,
+        targetX: payload.aimX,
+        targetY: payload.aimY,
+        flightDuration,
+        fuseTimer: fuseSeconds,
+        landed: false,
+        hitTargetIds: new Set(),
+        beamTicks: 0,
+      });
+      return;
+    }
+
     const vx = Math.cos(payload.angle) * stat.speed;
     const vy = Math.sin(payload.angle) * stat.speed;
 
     this.projectiles.push({
       id: this.nextId++,
+      attackerId: payload.attackerId,
       type: payload.projectileType,
       x: payload.x,
       y: payload.y,
+      startX: payload.x,
+      startY: payload.y,
       vx,
       vy,
       angle: payload.angle,
@@ -316,14 +439,55 @@ export class CombatSystem {
       pierceLeft: stat.pierce,
       hitRadius: stat.hitRadius,
       splashRadius: stat.splashRadius ?? 0,
+      knockbackX: payload.knockbackX ?? stat.knockbackX ?? 0,
+      dotDps: payload.dotDps ?? stat.dotDps ?? 0,
+      dotDuration: payload.dotDuration ?? stat.dotDuration ?? 0,
       age: 0,
       lifetime: stat.lifetime,
-      kind: 'linear',
+      kind: stat.kind,
       groundY: payload.groundY,
+      targetX: payload.aimX,
       targetY: payload.aimY,
+      flightDuration: 0,
+      fuseTimer: 0,
+      landed: false,
       hitTargetIds: new Set(),
       beamTicks: 0,
     });
+  }
+
+  private detonateArea(
+    proj: ActiveProjectile,
+    centerX: number,
+    centerY: number,
+    effectType: 'fire_explosion' | 'bazooka_explosion' | 'grenade_explosion',
+    splashMultiplier: number,
+    skipTargetId?: number
+  ): void {
+    this.effects.push({
+      id: this.nextId++,
+      type: effectType,
+      x: centerX,
+      y: centerY,
+      direction: proj.direction,
+      age: 0,
+      lifetime: 0.58,
+    });
+    for (const splashTarget of this.targets) {
+      if (!splashTarget.alive || splashTarget.id === skipTargetId) continue;
+      const splashCap = getTargetCapsule(splashTarget);
+      const clampedY = Math.max(splashCap.topY, Math.min(splashCap.bottomY, centerY));
+      if (Math.hypot(splashTarget.x - centerX, clampedY - centerY) <= proj.splashRadius) {
+        this.bus.emit('combat:projectile_hit', {
+          targetId: splashTarget.id,
+          attackerId: proj.attackerId,
+          damage: Math.max(1, Math.round(proj.damage * splashMultiplier)),
+          projectileType: proj.type,
+          x: splashTarget.x,
+          y: splashCap.centerY,
+        });
+      }
+    }
   }
 
   update(dt: number): void {
@@ -335,10 +499,38 @@ export class CombatSystem {
       const prevX = proj.x;
       const prevY = proj.y;
       proj.age += dt;
+
+      if (proj.kind === 'grenade') {
+        if (!proj.landed) {
+          const t = Math.min(1, proj.age / proj.flightDuration);
+          proj.x = proj.startX + (proj.targetX - proj.startX) * t;
+          const linY = proj.startY + (proj.targetY - proj.startY) * t;
+          proj.y = linY - 4 * 62 * t * (1 - t);
+          if (t >= 1) {
+            proj.landed = true;
+            proj.x = proj.targetX;
+            proj.y = proj.targetY;
+          }
+        } else {
+          proj.fuseTimer -= dt;
+          if (proj.fuseTimer <= 0) {
+            this.detonateArea(proj, proj.x, proj.y, 'grenade_explosion', 1.0);
+            proj.pierceLeft = 0;
+          }
+        }
+        if (proj.pierceLeft > 0) {
+          survivingProjectiles.push(proj);
+        }
+        continue;
+      }
+
       proj.x += proj.vx * dt;
       proj.y += proj.vy * dt;
 
-      if (proj.kind === 'linear') {
+      if (proj.kind === 'linear' || proj.kind === 'flame') {
+        const dynamicHitRadius =
+          proj.kind === 'flame' ? proj.hitRadius * (0.65 + (proj.age / proj.lifetime) * 0.85) : proj.hitRadius;
+
         for (const target of this.targets) {
           if (!target.alive || proj.hitTargetIds.has(target.id)) continue;
           const cap = getTargetCapsule(target);
@@ -351,44 +543,45 @@ export class CombatSystem {
             proj.x,
             proj.y
           );
-          if (dist <= proj.hitRadius + target.radius) {
+          if (dist <= dynamicHitRadius + target.radius) {
             proj.hitTargetIds.add(target.id);
             proj.pierceLeft--;
+
+            const weak = getWeakSpotPoint(target);
+            const weakDist = pointToSegmentDistance(weak.x, weak.y, prevX, prevY, proj.x, proj.y);
+            const isWeakSpot =
+              proj.kind !== 'flame' && weakDist <= weak.r + Math.min(8, dynamicHitRadius * 0.5);
+            const finalDamage = isWeakSpot ? Math.round(proj.damage * 1.5) : proj.damage;
+
             this.bus.emit('combat:projectile_hit', {
               targetId: target.id,
-              damage: proj.damage,
+              attackerId: proj.attackerId,
+              damage: finalDamage,
               projectileType: proj.type,
-              x: target.x,
-              y: cap.centerY,
+              x: isWeakSpot ? weak.x : target.x,
+              y: isWeakSpot ? weak.y : cap.centerY,
+              isWeakSpot,
+              knockbackX: proj.knockbackX > 0 ? proj.knockbackX : undefined,
+              dotDps: proj.dotDps > 0 ? proj.dotDps : undefined,
+              dotDuration: proj.dotDuration > 0 ? proj.dotDuration : undefined,
             });
 
-            if (proj.type === 'fire_phoenix') {
+            if (isWeakSpot) {
               this.effects.push({
                 id: this.nextId++,
-                type: 'fire_explosion',
-                x: target.x,
-                y: cap.centerY,
+                type: 'weak_spot_crit',
+                x: weak.x,
+                y: weak.y,
                 direction: proj.direction,
                 age: 0,
-                lifetime: 0.55,
+                lifetime: 0.36,
               });
-              for (const splashTarget of this.targets) {
-                if (!splashTarget.alive || splashTarget.id === target.id) continue;
-                const splashCap = getTargetCapsule(splashTarget);
-                const clampedSplashY = Math.max(
-                  splashCap.topY,
-                  Math.min(splashCap.bottomY, cap.centerY)
-                );
-                if (Math.hypot(splashTarget.x - target.x, clampedSplashY - cap.centerY) <= proj.splashRadius) {
-                  this.bus.emit('combat:projectile_hit', {
-                    targetId: splashTarget.id,
-                    damage: Math.round(proj.damage * 0.65),
-                    projectileType: proj.type,
-                    x: splashTarget.x,
-                    y: splashCap.centerY,
-                  });
-                }
-              }
+            }
+
+            if (proj.type === 'fire_phoenix') {
+              this.detonateArea(proj, target.x, cap.centerY, 'fire_explosion', 0.65, target.id);
+            } else if (proj.type === 'bazooka_rocket') {
+              this.detonateArea(proj, target.x, cap.centerY, 'bazooka_explosion', 0.75, target.id);
             }
 
             if (proj.pierceLeft <= 0) break;
@@ -411,12 +604,18 @@ export class CombatSystem {
             const clampedY = Math.max(cap.topY, Math.min(cap.bottomY, proj.targetY));
             if (Math.hypot(target.x - proj.x, clampedY - proj.targetY) <= proj.hitRadius + target.radius) {
               proj.hitTargetIds.add(target.id);
+              const weak = getWeakSpotPoint(target);
+              const isWeakSpot =
+                Math.hypot(weak.x - proj.x, weak.y - proj.targetY) <= weak.r + proj.hitRadius * 0.55;
+              const finalDamage = isWeakSpot ? Math.round(proj.damage * 1.5) : proj.damage;
               this.bus.emit('combat:projectile_hit', {
                 targetId: target.id,
-                damage: proj.damage,
+                attackerId: proj.attackerId,
+                damage: finalDamage,
                 projectileType: proj.type,
-                x: target.x,
-                y: cap.centerY,
+                x: isWeakSpot ? weak.x : target.x,
+                y: isWeakSpot ? weak.y : cap.centerY,
+                isWeakSpot,
               });
             }
           }
@@ -427,8 +626,8 @@ export class CombatSystem {
         const expectedTicks = Math.floor(proj.age / tickInterval) + 1;
         if (expectedTicks > proj.beamTicks) {
           proj.beamTicks = expectedTicks;
-          const beamEndX = proj.x + Math.cos(proj.angle) * 1100;
-          const beamEndY = proj.y + Math.sin(proj.angle) * 1100;
+          const beamEndX = proj.x + Math.cos(proj.angle) * 1550;
+          const beamEndY = proj.y + Math.sin(proj.angle) * 1550;
           for (const target of this.targets) {
             if (!target.alive) continue;
             const cap = getTargetCapsule(target);
@@ -442,12 +641,26 @@ export class CombatSystem {
               beamEndY
             );
             if (dist <= proj.hitRadius + target.radius) {
+              const weak = getWeakSpotPoint(target);
+              const weakDist = pointToSegmentDistance(
+                weak.x,
+                weak.y,
+                proj.x,
+                proj.y,
+                beamEndX,
+                beamEndY
+              );
+              const isWeakSpot = weakDist <= weak.r + proj.hitRadius * 0.45;
+              const baseTick = Math.round(proj.damage / 3);
+              const finalDamage = isWeakSpot ? Math.round(baseTick * 1.5) : baseTick;
               this.bus.emit('combat:projectile_hit', {
                 targetId: target.id,
-                damage: Math.round(proj.damage / 3),
+                attackerId: proj.attackerId,
+                damage: finalDamage,
                 projectileType: proj.type,
-                x: target.x,
-                y: cap.centerY,
+                x: isWeakSpot ? weak.x : target.x,
+                y: isWeakSpot ? weak.y : cap.centerY,
+                isWeakSpot,
               });
             }
           }
@@ -461,14 +674,13 @@ export class CombatSystem {
       }
     }
 
-    // Update parabolic thrown stones from ranged enemies
     const survivingEnemyProj: EnemyProjectile[] = [];
     for (const ep of this.enemyProjectiles) {
       ep.age += dt;
       const t = Math.min(1, ep.age / ep.duration);
       ep.x = ep.startX + (ep.targetX - ep.startX) * t;
       const linearY = ep.startY + (ep.targetY - ep.startY) * t;
-      const arcOffset = 4 * 58 * t * (1 - t); // smooth parabolic arc
+      const arcOffset = 4 * 58 * t * (1 - t);
       ep.y = linearY - arcOffset;
       ep.rotation += dt * 9;
 

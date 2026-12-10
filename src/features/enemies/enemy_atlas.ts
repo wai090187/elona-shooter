@@ -1,11 +1,9 @@
-import type { EnemyAnimClip, EnemyAnimState, EnemyKind, SpriteFrameMeta } from '../../shared/types';
+import type { EnemyAnimClip, EnemyAnimState, RegularEnemyKind, SpriteFrameMeta } from '../../shared/types';
 import birdAnimations from './bird/animations.json';
-import ghostBladeAnimations from './ghost_blade/animations.json';
 import goblinAnimations from './goblin/animations.json';
 import monkeyAnimations from './monkey_thrower/animations.json';
 import mousePikeAnimations from './mouse_pike/animations.json';
 import slimeAnimations from './slime/animations.json';
-import slimeBossAnimations from './slime_boss/animations.json';
 import whiteBearAnimations from './white_bear/animations.json';
 
 const enemySpriteModules = import.meta.glob('./*/sprites/*.png', {
@@ -19,19 +17,17 @@ export interface LoadedEnemyFrame {
 }
 
 export interface LoadedEnemyAtlas {
-  getFrame: (kind: EnemyKind, state: EnemyAnimState, frameIndex: number) => LoadedEnemyFrame | null;
-  getProjectileImage: (kind: EnemyKind, fileName: string) => HTMLImageElement | null;
+  getFrame: (kind: RegularEnemyKind, state: EnemyAnimState, frameIndex: number) => LoadedEnemyFrame | null;
+  getProjectileImage: (kind: RegularEnemyKind, fileName: string) => HTMLImageElement | null;
 }
 
-const ANIMATIONS_BY_KIND: Record<EnemyKind, Partial<Record<EnemyAnimState, EnemyAnimClip>>> = {
+const ANIMATIONS_BY_KIND: Record<RegularEnemyKind, Partial<Record<EnemyAnimState, EnemyAnimClip>>> = {
   goblin: goblinAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   slime: slimeAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   bird: birdAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   monkey_thrower: monkeyAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   white_bear: whiteBearAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
-  slime_boss: slimeBossAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   mouse_pike: mousePikeAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
-  ghost_blade: ghostBladeAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
 };
 
 export function createEnemyAtlas(): LoadedEnemyAtlas {
@@ -51,7 +47,7 @@ export function createEnemyAtlas(): LoadedEnemyAtlas {
   }
 
   return {
-    getFrame(kind: EnemyKind, state: EnemyAnimState, frameIndex: number) {
+    getFrame(kind: RegularEnemyKind, state: EnemyAnimState, frameIndex: number) {
       const clips = ANIMATIONS_BY_KIND[kind];
       const clip = clips[state] ?? clips.move;
       if (!clip || clip.frames.length === 0) return null;
@@ -62,7 +58,7 @@ export function createEnemyAtlas(): LoadedEnemyAtlas {
       if (!img || !img.complete || img.naturalWidth === 0) return null;
       return { img, meta };
     },
-    getProjectileImage(kind: EnemyKind, fileName: string) {
+    getProjectileImage(kind: RegularEnemyKind, fileName: string) {
       const img = imagesByKey[`${kind}/${fileName}`];
       if (!img || !img.complete || img.naturalWidth === 0) return null;
       return img;

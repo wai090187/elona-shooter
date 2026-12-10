@@ -1,0 +1,105 @@
+{
+  "maxGroundTeammates": 4,
+  "maxTowerTeammates": 1,
+  "startingCopper": 50,
+  "slots": {
+    "tower": {
+      "label": "Tháp canh",
+      "x": 968,
+      "y": 156,
+      "isTower": true
+    },
+    "ground_0": {
+      "label": "Dưới tháp 1",
+      "x": 944,
+      "y": 334,
+      "isTower": false
+    },
+    "ground_1": {
+      "label": "Dưới tháp 2",
+      "x": 1004,
+      "y": 376,
+      "isTower": false
+    },
+    "ground_2": {
+      "label": "Dưới tháp 3",
+      "x": 946,
+      "y": 424,
+      "isTower": false
+    },
+    "ground_3": {
+      "label": "Dưới tháp 4",
+      "x": 1008,
+      "y": 470,
+      "isTower": false
+    }
+  },
+  "groundBounds": {
+    "minX": 904,
+    "maxX": 1076,
+    "minY": 322,
+    "maxY": 502
+  },
+  "teamPassives": {
+    "cook": {
+      "label": "Cook",
+      "description": "+5% EXP nhận được sau mỗi đêm",
+      "stepPercent": 5,
+      "baseCostCopper": 10
+    },
+    "insurance": {
+      "label": "Insurance",
+      "description": "+1 Đồng mỗi khi bị quái đánh",
+      "stepCopper": 1,
+      "baseCostCopper": 10
+    },
+    "rich": {
+      "label": "Rich",
+      "description": "+5% Coin nhận được sau mỗi đêm",
+      "stepPercent": 5,
+      "baseCostCopper": 10
+    },
+    "heal": {
+      "label": "Heal",
+      "description": "Hồi 5% HP tất cả hero sau mỗi phase",
+      "stepPercent": 5,
+      "baseCostCopper": 10
+    },
+    "shield": {
+      "label": "Shield",
+      "description": "Thêm Shield = 5% HP đầu mỗi phase",
+      "stepPercent": 5,
+      "baseCostCopper": 10
+    }
+  },
+  "personalPassives": {
+    "damage": {
+      "label": "Dame",
+      "description": "+5% sát thương",
+      "stepPercent": 5,
+      "baseCostCopper": 10,
+      "ammoOnly": false
+    },
+    "speed": {
+      "label": "Speed",
+      "description": "+5% tốc độ bắn",
+      "stepPercent": 5,
+      "baseCostCopper": 10,
+      "ammoOnly": false
+    },
+    "reloading": {
+      "label": "Reloading",
+      "description": "+10% tốc độ thay đạn (hero dùng đạn)",
+      "stepPercent": 10,
+      "baseCostCopper": 10,
+      "ammoOnly": true
+    },
+    "ammo": {
+      "label": "Ammo",
+      "description": "+10% lượng đạn (hero dùng đạn)",
+      "stepPercent": 10,
+      "baseCostCopper": 10,
+      "ammoOnly": true
+    }
+  }
+}

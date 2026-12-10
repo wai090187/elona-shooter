@@ -75,6 +75,12 @@ export class AudioEngine {
       fire_phoenix: [340, 120, 'sawtooth'],
       wind_volley: [660, 390, 'triangle'],
       light_beam: [520, 880, 'sawtooth'],
+      bullet: [760, 260, 'square'],
+      gun_pierce_small: [1040, 380, 'sawtooth'],
+      bazooka_rocket: [220, 90, 'sawtooth'],
+      shotgun_pellet: [320, 110, 'square'],
+      flamethrower_flame: [260, 180, 'sawtooth'],
+      grenade: [380, 190, 'triangle'],
     };
     const [f0, f1, wave] = freqMap[kind];
     osc.type = wave;

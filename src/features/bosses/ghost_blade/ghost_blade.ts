@@ -1,4 +1,4 @@
-import { createEnemyActorFromData, type EnemyActor } from '../goblin/goblin';
+import { createEnemyActorFromData, type EnemyActor } from '../../../shared/actor_factory';
 import type { EnemyAnimClip, EnemyAnimState, EnemyStats } from '../../../shared/types';
 import ghostAnimations from './animations.json';
 import ghostStats from './stats.json';

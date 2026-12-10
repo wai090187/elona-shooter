@@ -1,4 +1,6 @@
 import type { LoadedEnemyAtlas } from '../enemies/enemy_atlas';
+import type { LoadedGunnerAtlas } from '../player/gunner_atlas';
+import { getGunnerProjectileDefinitions } from '../player/gunner_atlas';
 import type { LoadedSpriteAtlas } from '../player/sprite_atlas';
 import { getProjectileDefinitions } from '../player/sprite_atlas';
 import type { ActiveEffect, ActiveProjectile, EnemyProjectile } from './combat';
@@ -6,6 +8,7 @@ import type { ActiveEffect, ActiveProjectile, EnemyProjectile } from './combat';
 export function renderCombatProjectiles(
   ctx: CanvasRenderingContext2D,
   atlas: LoadedSpriteAtlas,
+  gunnerAtlas: LoadedGunnerAtlas,
   enemyAtlas: LoadedEnemyAtlas,
   projectiles: readonly ActiveProjectile[],
   enemyProjectiles: readonly EnemyProjectile[],
@@ -13,6 +16,7 @@ export function renderCombatProjectiles(
   spriteScale: number
 ): void {
   const defs = getProjectileDefinitions();
+  const gunnerDefs = getGunnerProjectileDefinitions();
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -33,6 +37,124 @@ export function renderCombatProjectiles(
   }
 
   for (const proj of projectiles) {
+    if (proj.type === 'bullet') {
+      ctx.save();
+      ctx.translate(Math.round(proj.x), Math.round(proj.y));
+      ctx.rotate(proj.angle);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.fillRect(-16, -2, 16, 4);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-5, -1.5, 10, 3);
+      ctx.restore();
+      continue;
+    }
+
+    if (proj.type === 'gun_pierce_small') {
+      const pierceDef = gunnerDefs.gun_pierce_small;
+      const frame = pierceDef?.frames?.[0];
+      const img = frame ? gunnerAtlas.getFrameImage(frame.file) : null;
+      if (img && frame) {
+        const pScale = spriteScale * 0.68;
+        ctx.save();
+        ctx.translate(Math.round(proj.x), Math.round(proj.y));
+        ctx.scale(proj.direction, 1);
+        ctx.rotate(Math.PI - proj.angle);
+        const w = frame.width * pScale;
+        const h = frame.height * pScale;
+        ctx.drawImage(img, -w * 0.65, -h * 0.5, w, h);
+        ctx.restore();
+      }
+      continue;
+    }
+
+    if (proj.type === 'shotgun_pellet') {
+      ctx.save();
+      ctx.translate(Math.round(proj.x), Math.round(proj.y));
+      ctx.rotate(proj.angle);
+      ctx.fillStyle = 'rgba(253, 186, 116, 0.55)';
+      ctx.fillRect(-9, -1.5, 9, 3);
+      ctx.fillStyle = '#fff7ed';
+      ctx.fillRect(-2, -1.5, 4, 3);
+      ctx.restore();
+      continue;
+    }
+
+    if (proj.type === 'bazooka_rocket') {
+      const rocketDef = gunnerDefs.bazooka_rocket;
+      const frame = rocketDef?.frames?.[0];
+      const img = frame ? gunnerAtlas.getFrameImage(frame.file) : null;
+      if (img && frame) {
+        const rScale = spriteScale * 0.95;
+        ctx.save();
+        ctx.translate(Math.round(proj.x), Math.round(proj.y));
+        ctx.scale(proj.direction, 1);
+        ctx.rotate(Math.PI - proj.angle);
+        const w = frame.width * rScale;
+        const h = frame.height * rScale;
+        ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
+        ctx.restore();
+      }
+      continue;
+    }
+
+    if (proj.type === 'flamethrower_flame') {
+      const progress = Math.min(1, proj.age / proj.lifetime);
+      const r = 10 + progress * 26;
+      const alpha = Math.max(0.15, 1 - progress * 0.78);
+      ctx.save();
+      ctx.translate(Math.round(proj.x), Math.round(proj.y));
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
+      grad.addColorStop(0, `rgba(254, 240, 138, ${alpha})`);
+      grad.addColorStop(0.45, `rgba(249, 115, 22, ${alpha * 0.85})`);
+      grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      continue;
+    }
+
+    if (proj.type === 'grenade') {
+      const grenadeDef = gunnerDefs.grenade;
+      const frame = grenadeDef?.frames?.[0];
+      const img = frame ? gunnerAtlas.getFrameImage(frame.file) : null;
+
+      ctx.save();
+      ctx.translate(Math.round(proj.x), Math.round(proj.y));
+      if (proj.landed) {
+        const fuseFrac = Math.max(0, proj.fuseTimer);
+        const pulse = Math.sin(proj.age * 24) * 0.5 + 0.5;
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.45 + pulse * 0.45})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 28, 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fecaca';
+        ctx.fillText(`${fuseFrac.toFixed(1)}s`, 0, -14);
+      }
+
+      if (img && frame) {
+        const gScale = spriteScale * 1.15;
+        const w = frame.width * gScale;
+        const h = frame.height * gScale;
+        if (!proj.landed) {
+          ctx.rotate(-proj.age * 11);
+        }
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.fillStyle = '#3f6212';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      continue;
+    }
+
     const def = defs[proj.type];
     if (!def || def.frames.length === 0) continue;
 
@@ -56,8 +178,10 @@ export function renderCombatProjectiles(
 
       const segW = frame.width * spriteScale;
       const segH = frame.height * spriteScale;
-      const stepX = segW * 0.84;
-      for (let i = 0; i < 6; i++) {
+      const stepX = Math.max(12, segW * 0.82);
+      const beamLength = 1550;
+      const segCount = Math.ceil(beamLength / stepX) + 1;
+      for (let i = 0; i < segCount; i++) {
         ctx.drawImage(img, i * stepX, -segH * 0.5, segW, segH);
       }
       ctx.restore();
@@ -80,11 +204,51 @@ export function renderCombatProjectiles(
     const progress = ef.age / ef.lifetime;
     const alpha = progress > 0.65 ? 1 - (progress - 0.65) / 0.35 : 1;
 
+    if (ef.type === 'muzzle_gun_burst' || ef.type === 'muzzle_shotgun') {
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      const coneLen = ef.type === 'muzzle_shotgun' ? 32 : 16;
+      const coneHalf = ef.type === 'muzzle_shotgun' ? 14 : 6;
+      ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-coneLen, -coneHalf);
+      ctx.lineTo(-coneLen * 0.75, 0);
+      ctx.lineTo(-coneLen, coneHalf);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'bazooka_explosion' || ef.type === 'grenade_explosion') {
+      const impactFrames =
+        ef.type === 'bazooka_explosion'
+          ? gunnerDefs.bazooka_rocket?.impactFrames
+          : gunnerDefs.grenade?.impactFrames;
+      if (impactFrames && impactFrames.length > 0) {
+        const fIdx = Math.min(impactFrames.length - 1, Math.floor(progress * impactFrames.length));
+        const frame = impactFrames[fIdx];
+        const img = gunnerAtlas.getFrameImage(frame.file);
+        if (img) {
+          const eScale = spriteScale * (ef.type === 'bazooka_explosion' ? 1.25 : 1.15);
+          const w = frame.width * eScale;
+          const h = frame.height * eScale;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+          ctx.translate(Math.round(ef.x), Math.round(ef.y));
+          ctx.scale(ef.direction, 1);
+          ctx.drawImage(img, -w / 2, -h * 0.62, w, h);
+          ctx.restore();
+        }
+      }
+      continue;
+    }
+
     if (ef.type === 'boss_slime_slam') {
       ctx.save();
       ctx.translate(Math.round(ef.x), Math.round(ef.y));
 
-      // Flash impact burst on contact
       if (progress < 0.35) {
         const flashAlpha = (1 - progress / 0.35) * 0.85;
         const flashGlow = ctx.createRadialGradient(0, -8, 4, 0, -8, 72);
@@ -97,7 +261,6 @@ export function renderCombatProjectiles(
         ctx.fill();
       }
 
-      // Dual 2.5D toxic shockwave rings expanding across the barricade
       const outerRx = 22 + progress * 92;
       const outerRy = 9 + progress * 24;
       ctx.strokeStyle = `rgba(249, 115, 22, ${alpha * 0.95})`;
@@ -114,7 +277,6 @@ export function renderCombatProjectiles(
       ctx.ellipse(0, 0, innerRx, innerRy, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Ground crack fissures
       ctx.strokeStyle = `rgba(251, 146, 60, ${alpha * 0.85})`;
       ctx.lineWidth = 2;
       const crackAngles = [-2.5, -1.8, -0.5, 0.35, 1.2, 2.3];
@@ -127,7 +289,6 @@ export function renderCombatProjectiles(
         ctx.stroke();
       }
 
-      // 10 arcing magma-slime droplets splashing out
       for (let i = 0; i < 10; i++) {
         const dir = i % 2 === 0 ? 1 : -1;
         const speedX = (18 + ((i * 19) % 54)) * dir;
@@ -148,7 +309,6 @@ export function renderCombatProjectiles(
       ctx.save();
       ctx.translate(Math.round(ef.x), Math.round(ef.y));
 
-      // Spectral cyan aura flash
       if (progress < 0.45) {
         const glowAlpha = (1 - progress / 0.45) * 0.78;
         const slashGlow = ctx.createRadialGradient(8, 0, 4, 8, 0, 84);
@@ -161,7 +321,6 @@ export function renderCombatProjectiles(
         ctx.fill();
       }
 
-      // Sweeping giant cyan crescent slash arc
       const sweepScale = 0.8 + progress * 0.55;
       ctx.save();
       ctx.translate(progress * 26, 0);
@@ -186,7 +345,6 @@ export function renderCombatProjectiles(
       ctx.arc(-12, 0, 58, -0.85, 0.85);
       ctx.stroke();
 
-      // Secondary X-cross phantom cut
       ctx.strokeStyle = `rgba(125, 211, 252, ${alpha * 0.85})`;
       ctx.lineWidth = 3 * (1 - progress * 0.4);
       ctx.beginPath();
@@ -197,7 +355,6 @@ export function renderCombatProjectiles(
       ctx.stroke();
       ctx.restore();
 
-      // 3 jagged spectral frost-flame spikes erupting from the floor forward
       const spikeHeights = [44, 62, 36];
       for (let s = 0; s < 3; s++) {
         const sx = 6 + s * 22 + progress * 14;
@@ -222,13 +379,47 @@ export function renderCombatProjectiles(
         }
       }
 
-      // 12 rising cyan soul-sparks
       for (let p = 0; p < 12; p++) {
         const px = -14 + ((p * 13) % 72) + Math.sin(progress * 8 + p) * 6;
         const py = 24 - progress * (52 + ((p * 19) % 48));
         ctx.fillStyle = p % 2 === 0 ? `rgba(224, 242, 254, ${alpha})` : `rgba(34, 211, 238, ${alpha})`;
         ctx.fillRect(Math.round(px), Math.round(py), 3, 3);
       }
+
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'weak_spot_crit') {
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+
+      const ringR = 6 + progress * 18;
+      ctx.strokeStyle = `rgba(253, 224, 71, ${alpha})`;
+      ctx.lineWidth = 2.5 * (1 - progress * 0.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const ray = (1 - progress * 0.4) * 18;
+      ctx.strokeStyle = `rgba(254, 249, 195, ${alpha})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-ray, 0);
+      ctx.lineTo(ray, 0);
+      ctx.moveTo(0, -ray);
+      ctx.lineTo(0, ray);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(244, 63, 94, ${alpha * 0.9})`;
+      ctx.lineWidth = 1.6;
+      const diag = ray * 0.62;
+      ctx.beginPath();
+      ctx.moveTo(-diag, -diag);
+      ctx.lineTo(diag, diag);
+      ctx.moveTo(-diag, diag);
+      ctx.lineTo(diag, -diag);
+      ctx.stroke();
 
       ctx.restore();
       continue;
@@ -249,7 +440,19 @@ export function renderCombatProjectiles(
     const img = atlas.getFrameImage(frameMeta.file);
     if (!img) continue;
 
-    const popScale = ef.type === 'fire_explosion' ? 0.85 + Math.sin(progress * Math.PI) * 0.3 : 1;
+    if (ef.type === 'fire_explosion') {
+      const blastRingR = 24 + progress * 96;
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 146, 60, ${alpha * 0.8})`;
+      ctx.lineWidth = 3.5 * (1 - progress * 0.5);
+      ctx.beginPath();
+      ctx.arc(Math.round(ef.x), Math.round(ef.y), blastRingR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const popScale =
+      ef.type === 'fire_explosion' ? (0.85 + Math.sin(progress * Math.PI) * 0.3) * 1.5 : 1;
 
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));

@@ -177,7 +177,7 @@ fs.writeFileSync(
 // =======================================
 const ghostSource = path.join(ROOT, 'art_source', 'ghost_blade_sheet.png');
 const ghostPng = decodePng(ghostSource);
-const ghostSpritesDir = path.join(ROOT, 'src', 'features', 'enemies', 'ghost_blade', 'sprites');
+const ghostSpritesDir = path.join(ROOT, 'src', 'features', 'bosses', 'ghost_blade', 'sprites');
 fs.mkdirSync(ghostSpritesDir, { recursive: true });
 for (const f of fs.readdirSync(ghostSpritesDir)) {
   if (f.endsWith('.png')) fs.unlinkSync(path.join(ghostSpritesDir, f));
@@ -247,7 +247,7 @@ const ghostAnimations = {
 };
 
 fs.writeFileSync(
-  path.join(ROOT, 'src', 'features', 'enemies', 'ghost_blade', 'animations.json'),
+  path.join(ROOT, 'src', 'features', 'bosses', 'ghost_blade', 'animations.json'),
   JSON.stringify(ghostAnimations, null, 2)
 );
 
