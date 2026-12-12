@@ -3,6 +3,7 @@ import type {
   ProjectileStatConfig,
   RuntimeGameConfig,
 } from '../../../shared/runtime_config';
+import { matchesSearchQuery } from '../settings_filter_bar';
 import { SkillCardSection } from './skill_card_section';
 
 type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
@@ -11,6 +12,7 @@ interface HeroSkillsSectionProps {
   heroKey: HeroKey;
   title: string;
   draft: RuntimeGameConfig;
+  searchQuery?: string;
   onUpdateSkill: (
     heroKey: HeroKey,
     skillKey: string,
@@ -26,11 +28,25 @@ export function HeroSkillsSection({
   heroKey,
   title,
   draft,
+  searchQuery = '',
   onUpdateSkill,
   onUpdateProjectile,
 }: HeroSkillsSectionProps) {
   const hero = draft[heroKey];
-  const entries = Object.entries(hero.skills);
+  const heroMatches = matchesSearchQuery(searchQuery, title, hero.displayName, heroKey);
+  const entries = Object.entries(hero.skills).filter(([skillKey, skill]) => {
+    if (heroMatches) return true;
+    return matchesSearchQuery(
+      searchQuery,
+      skill.label,
+      skillKey,
+      skill.projectileType,
+      skill.hotkey,
+      skill.damageType
+    );
+  });
+
+  if (entries.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-3">

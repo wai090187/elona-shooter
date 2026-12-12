@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
+import { cloneArmorDamageMatrix } from '../shared/damage_matrix';
 import {
   getRuntimeConfigSnapshot,
   hasCustomDefaultConfig,
@@ -11,19 +12,22 @@ import {
   type TeamPassiveConfig,
 } from '../shared/runtime_config';
 import type {
+  ArmorType,
   BossKind,
+  DamageType,
   PersonalPassiveId,
   RegularEnemyKind,
   TeamPassiveId,
 } from '../shared/types';
 import { BossMapTab } from './settings/boss_map_tab';
+import { GameplayTab } from './settings/gameplay_tab';
 import { MainHeroesTab } from './settings/main_heroes_tab';
 import { MonstersTab } from './settings/monsters_tab';
 import { PassivesTab } from './settings/passives_tab';
 import { SettingsFooterSection, type SettingsNotice } from './settings/settings_footer_section';
 import { SkillsTab } from './settings/skills_tab';
 
-type SettingsTab = 'main' | 'skills' | 'passives' | 'monsters' | 'boss';
+type SettingsTab = 'gameplay' | 'main' | 'skills' | 'passives' | 'monsters' | 'boss';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -35,11 +39,12 @@ interface SettingsModalProps {
 }
 
 const TAB_ITEMS: readonly { id: SettingsTab; label: string }[] = [
+  { id: 'gameplay', label: 'Gameplay' },
   { id: 'main', label: 'Main Heroes' },
   { id: 'skills', label: 'Skills & Đạn' },
   { id: 'passives', label: 'Bị động' },
   { id: 'monsters', label: 'Monsters' },
-  { id: 'boss', label: 'Boss & Map' },
+  { id: 'boss', label: 'Boss' },
 ];
 
 export function SettingsModal({
@@ -50,7 +55,7 @@ export function SettingsModal({
   onReset,
   onResetFactory,
 }: SettingsModalProps) {
-  const [tab, setTab] = useState<SettingsTab>('main');
+  const [tab, setTab] = useState<SettingsTab>('gameplay');
   const [draft, setDraft] = useState<RuntimeGameConfig>(() => getRuntimeConfigSnapshot());
   const [customDefaultActive, setCustomDefaultActive] = useState<boolean>(() =>
     hasCustomDefaultConfig()
@@ -241,6 +246,30 @@ export function SettingsModal({
     }));
   };
 
+  const updateArmorMatrixCell = (
+    damageType: DamageType,
+    armorType: ArmorType,
+    multiplier: number
+  ) => {
+    setDraft((prev) => ({
+      ...prev,
+      armorMatrix: {
+        ...prev.armorMatrix,
+        [damageType]: {
+          ...prev.armorMatrix[damageType],
+          [armorType]: multiplier,
+        },
+      },
+    }));
+  };
+
+  const resetArmorMatrix = () => {
+    setDraft((prev) => ({
+      ...prev,
+      armorMatrix: cloneArmorDamageMatrix(),
+    }));
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
@@ -288,11 +317,19 @@ export function SettingsModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">
+          {tab === 'gameplay' && (
+            <GameplayTab
+              draft={draft}
+              onUpdateProgression={updateProgressionField}
+              onUpdateArmorMatrixCell={updateArmorMatrixCell}
+              onResetArmorMatrix={resetArmorMatrix}
+            />
+          )}
+
           {tab === 'main' && (
             <MainHeroesTab
               draft={draft}
               onUpdateHero={updateHeroField}
-              onUpdateProgression={updateProgressionField}
             />
           )}
 
@@ -325,7 +362,6 @@ export function SettingsModal({
               draft={draft}
               onUpdateScaling={setDraft}
               onUpdateBoss={updateBossField}
-              onUpdateProgression={updateProgressionField}
             />
           )}
         </div>

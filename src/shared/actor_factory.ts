@@ -6,6 +6,7 @@ import {
   applyEnemyActorBurn,
   applyEnemyActorHit,
   applyEnemyActorKnockback,
+  applyEnemyActorSlow,
 } from './actor/actor_updater';
 
 export {
@@ -30,6 +31,8 @@ export function createEnemyActorFromData(
   const actor: EnemyActor = {
     id,
     kind: stats.id,
+    armorType: stats.armorType,
+    damageType: stats.damageType,
     x,
     y,
     hoverHeight: baseHoverHeight,
@@ -62,6 +65,8 @@ export function createEnemyActorFromData(
     burnTimer: 0,
     burnTickTimer: 0,
     burnKillerId: undefined,
+    slowPercent: 0,
+    slowTimer: 0,
     update(dt, barricadeStopX, onAttackPlayer, onSpawnProjectile, onBurnTick) {
       advanceEnemyActorUpdate(
         actor,
@@ -81,6 +86,9 @@ export function createEnemyActorFromData(
     },
     applyBurn(dps: number, duration: number, attackerId?: string): void {
       applyEnemyActorBurn(actor, dps, duration, attackerId);
+    },
+    applySlow(percent: number, duration: number): void {
+      applyEnemyActorSlow(actor, percent, duration);
     },
   };
 

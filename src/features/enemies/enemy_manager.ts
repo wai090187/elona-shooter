@@ -3,6 +3,7 @@ import {
   toTargetSnapshot,
   type EnemyActor,
 } from '../../shared/actor_factory';
+import { computeArmorDamage } from '../../shared/damage_matrix';
 import type { EventBus } from '../../shared/event_bus';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { RegularEnemyKind, TargetSnapshot } from '../../shared/types';
@@ -35,8 +36,8 @@ export class EnemyManager {
     this.unsubscribers.push(
       this.bus.on('level:spawn_enemy', ({ kind, x, y }) => this.spawnEnemy(kind, x, y)),
       this.bus.on('level:reset_enemies', () => this.reset()),
-      this.bus.on('combat:projectile_hit', ({ targetId, damage, attackerId, knockbackX, dotDps, dotDuration }) =>
-        this.applyHit(targetId, damage, attackerId, knockbackX, dotDps, dotDuration)
+      this.bus.on('combat:projectile_hit', ({ targetId, damage, attackerId, knockbackX, dotDps, dotDuration, slowPercent, slowDuration }) =>
+        this.applyHit(targetId, damage, attackerId, knockbackX, dotDps, dotDuration, slowPercent, slowDuration)
       ),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
@@ -87,7 +88,9 @@ export class EnemyManager {
     attackerId?: string,
     knockbackX?: number,
     dotDps?: number,
-    dotDuration?: number
+    dotDuration?: number,
+    slowPercent?: number,
+    slowDuration?: number
   ): void {
     const enemy = this.enemies.find((e) => e.id === targetId && e.alive);
     if (!enemy) return;
@@ -97,6 +100,9 @@ export class EnemyManager {
     }
     if (dotDps && dotDuration) {
       enemy.applyBurn(dotDps, dotDuration, attackerId);
+    }
+    if (slowPercent && slowDuration) {
+      enemy.applySlow(slowPercent, slowDuration);
     }
 
     const died = enemy.takeHit(damage);
@@ -153,6 +159,7 @@ export class EnemyManager {
         (damage, actor) => {
           this.bus.emit('level:target_attacked_player', {
             damage,
+            damageType: actor.damageType,
             isFlying: actor.hoverHeight > 20 || actor.kind === 'bird',
             attackerY: actor.y,
             attackerX: actor.x,
@@ -191,15 +198,17 @@ export class EnemyManager {
             targetHeroId: stoneTargetHeroId,
             hitsWall: stoneHitsWall,
             damage: actor.damage,
+            damageType: actor.damageType,
             speed: runtimeConfig.monsters.monkey_thrower.stoneSpeed ?? 430,
           });
         },
         (actor, tickDamage, killerId) => {
-          const died = actor.takeHit(tickDamage);
+          const adjustedBurn = computeArmorDamage(tickDamage, 'magic', actor.armorType);
+          const died = actor.takeHit(adjustedBurn);
           this.bus.emit('combat:dot_tick', {
             x: actor.x,
             y: actor.y - actor.hoverHeight - 28,
-            damage: tickDamage,
+            damage: adjustedBurn,
           });
           if (died) {
             this.totalDefeated++;

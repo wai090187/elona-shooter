@@ -526,11 +526,52 @@ export function renderPopupsAndCrosshair(
   ctx: CanvasRenderingContext2D,
   popups: readonly DamagePopup[],
   aimX: number,
-  aimY: number
+  aimY: number,
+  gunnerRangeGuide?: { originX: number; originY: number; maxRange: number }
 ): void {
+  let reticleX = aimX;
+  let reticleY = aimY;
+  let isOutOfRange = false;
+
+  if (gunnerRangeGuide) {
+    const { originX, originY, maxRange } = gunnerRangeGuide;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.arc(originX, originY, maxRange, Math.PI * 0.58, Math.PI * 1.42);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const dx = aimX - originX;
+    const dy = aimY - originY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxRange && dist > 1e-6) {
+      isOutOfRange = true;
+      const ratio = maxRange / dist;
+      reticleX = originX + dx * ratio;
+      reticleY = originY + dy * ratio;
+
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.36)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(reticleX, reticleY);
+      ctx.lineTo(aimX, aimY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
   ctx.save();
-  ctx.translate(Math.round(aimX), Math.round(aimY));
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+  ctx.translate(Math.round(reticleX), Math.round(reticleY));
+  ctx.strokeStyle = isOutOfRange
+    ? 'rgba(248, 113, 113, 0.9)'
+    : gunnerRangeGuide
+    ? 'rgba(56, 189, 248, 0.92)'
+    : 'rgba(250, 204, 21, 0.85)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(0, 0, 12, 0, Math.PI * 2);
@@ -544,7 +585,7 @@ export function renderPopupsAndCrosshair(
   ctx.lineTo(0, 17);
   ctx.stroke();
 
-  ctx.fillStyle = '#ef4444';
+  ctx.fillStyle = isOutOfRange ? '#f87171' : '#ef4444';
   ctx.beginPath();
   ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
   ctx.fill();

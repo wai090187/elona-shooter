@@ -1,9 +1,12 @@
+import { DAMAGE_LABELS, DAMAGE_TYPES } from '../../../shared/damage_matrix';
 import type {
   HeroSkillConfig,
   ProjectileStatConfig,
   RuntimeGameConfig,
 } from '../../../shared/runtime_config';
-import { NumberInput, TextInput } from '../settings_inputs';
+import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
+
+const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
 
 type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
 
@@ -45,7 +48,11 @@ export function SkillCardSection({
           <span className="text-xs font-semibold text-slate-100">{skill.label}</span>
         </div>
         <span className="font-mono text-[11px] text-emerald-400 tabular-nums">
-          {heroKey === 'monk' ? `PWR: ${effectiveDmg}` : `DMG: ${effectiveDmg}`}
+          {heroKey === 'monk'
+            ? `PWR: ${effectiveDmg}`
+            : typeof skill.comboHits === 'number' && skill.comboHits > 1
+              ? `DMG: ${effectiveDmg} × ${skill.comboHits} = ${effectiveDmg * skill.comboHits}`
+              : `DMG: ${effectiveDmg}`}
         </span>
       </div>
 
@@ -69,6 +76,24 @@ export function SkillCardSection({
           min={1}
           onChange={(val) => onUpdateSkill(heroKey, skillKey, { damagePercent: val })}
         />
+        {heroKey !== 'monk' && (
+          <SelectInput
+            label="Loại sát thương"
+            value={skill.damageType ?? 'slash'}
+            options={DAMAGE_OPTIONS}
+            onChange={(val) => onUpdateSkill(heroKey, skillKey, { damageType: val })}
+          />
+        )}
+        {typeof skill.comboHits === 'number' && (
+          <NumberInput
+            label="Số nhát chém"
+            value={skill.comboHits}
+            min={1}
+            onChange={(val) =>
+              onUpdateSkill(heroKey, skillKey, { comboHits: Math.max(1, Math.round(val)) })
+            }
+          />
+        )}
         {typeof skill.ammoCost === 'number' && (
           <NumberInput
             label="Tiêu hao đạn"
@@ -81,11 +106,22 @@ export function SkillCardSection({
         )}
         {typeof skill.pelletCount === 'number' && (
           <NumberInput
-            label="Số viên đạn"
+            label={heroKey === 'archer' ? 'Số mũi tên' : 'Số viên đạn'}
             value={skill.pelletCount}
             min={1}
             onChange={(val) =>
               onUpdateSkill(heroKey, skillKey, { pelletCount: Math.round(val) })
+            }
+          />
+        )}
+        {typeof skill.dashDistance === 'number' && (
+          <NumberInput
+            label="Chiều dài Dash (px)"
+            value={skill.dashDistance}
+            step={8}
+            min={0}
+            onChange={(val) =>
+              onUpdateSkill(heroKey, skillKey, { dashDistance: Math.max(0, Math.round(val)) })
             }
           />
         )}
@@ -149,6 +185,28 @@ export function SkillCardSection({
             step={0.5}
             min={1}
             onChange={(val) => onUpdateSkill(heroKey, skillKey, { buffDuration: val })}
+          />
+        )}
+        {typeof skill.slowPercent === 'number' && (
+          <NumberInput
+            label="% Làm chậm"
+            value={skill.slowPercent}
+            step={5}
+            min={0}
+            onChange={(val) =>
+              onUpdateSkill(heroKey, skillKey, {
+                slowPercent: Math.max(0, Math.min(90, Math.round(val))),
+              })
+            }
+          />
+        )}
+        {typeof skill.slowDuration === 'number' && (
+          <NumberInput
+            label="Thời gian chậm (s)"
+            value={skill.slowDuration}
+            step={0.5}
+            min={0.5}
+            onChange={(val) => onUpdateSkill(heroKey, skillKey, { slowDuration: val })}
           />
         )}
       </div>

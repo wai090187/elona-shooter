@@ -1,5 +1,6 @@
 import type { PersonalPassiveConfig, RuntimeGameConfig } from '../../../shared/runtime_config';
 import type { PersonalPassiveId } from '../../../shared/types';
+import { matchesSearchQuery } from '../settings_filter_bar';
 import { NumberInput, TextInput } from '../settings_inputs';
 
 const PERSONAL_PASSIVE_ORDER: readonly PersonalPassiveId[] = [
@@ -11,6 +12,7 @@ const PERSONAL_PASSIVE_ORDER: readonly PersonalPassiveId[] = [
 
 interface PersonalPassivesSectionProps {
   personalPassives: RuntimeGameConfig['passives']['personal'];
+  searchQuery?: string;
   onUpdatePersonalPassive: (
     id: PersonalPassiveId,
     patch: Partial<PersonalPassiveConfig>
@@ -19,8 +21,22 @@ interface PersonalPassivesSectionProps {
 
 export function PersonalPassivesSection({
   personalPassives,
+  searchQuery = '',
   onUpdatePersonalPassive,
 }: PersonalPassivesSectionProps) {
+  const sectionMatches = matchesSearchQuery(
+    searchQuery,
+    'Bị động Cá nhân',
+    'Personal Passives'
+  );
+  const visibleIds = PERSONAL_PASSIVE_ORDER.filter((id) => {
+    if (sectionMatches) return true;
+    const item = personalPassives[id];
+    return matchesSearchQuery(searchQuery, item.label, item.description, id);
+  });
+
+  if (visibleIds.length === 0) return null;
+
   return (
     <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
       <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
@@ -30,7 +46,7 @@ export function PersonalPassivesSection({
         <span className="text-[11px] text-slate-400">Nâng cấp riêng cho từng Hero</span>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        {PERSONAL_PASSIVE_ORDER.map((id) => {
+        {visibleIds.map((id) => {
           const item = personalPassives[id];
           return (
             <div

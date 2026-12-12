@@ -1,15 +1,16 @@
+import { useState } from 'react';
 import type { HeroStatsConfig, RuntimeGameConfig } from '../../shared/runtime_config';
 import { HeroBaseSection } from './sections/hero_base_section';
-import { HeroDisplaySection } from './sections/hero_display_section';
 import { HeroProgressionSection } from './sections/hero_progression_section';
-import { HeroReviveSection } from './sections/hero_revive_section';
+import { SettingsFilterBar, matchesSearchQuery } from './settings_filter_bar';
+import type { SelectOption } from './settings_inputs';
 
 type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+type HeroFilter = 'all' | HeroKey;
 
 interface MainHeroesTabProps {
   draft: RuntimeGameConfig;
   onUpdateHero: (heroKey: HeroKey, patch: Partial<HeroStatsConfig>) => void;
-  onUpdateProgression: (patch: Partial<RuntimeGameConfig['progression']>) => void;
 }
 
 const HERO_ITEMS: readonly { key: HeroKey; title: string }[] = [
@@ -19,22 +20,44 @@ const HERO_ITEMS: readonly { key: HeroKey; title: string }[] = [
   { key: 'monk', title: 'Wall Monk (Hỗ trợ)' },
 ];
 
-export function MainHeroesTab({
-  draft,
-  onUpdateHero,
-  onUpdateProgression,
-}: MainHeroesTabProps) {
+const FILTER_OPTIONS: readonly SelectOption<HeroFilter>[] = [
+  { value: 'all', label: 'Tất cả Hero' },
+  { value: 'archer', label: 'Archer' },
+  { value: 'gunner', label: 'Gunner' },
+  { value: 'swordman', label: 'Swordman' },
+  { value: 'monk', label: 'Monk' },
+];
+
+export function MainHeroesTab({ draft, onUpdateHero }: MainHeroesTabProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterValue, setFilterValue] = useState<HeroFilter>('all');
+
+  const visibleHeroes = HERO_ITEMS.filter(({ key, title }) => {
+    if (filterValue !== 'all' && filterValue !== key) return false;
+    const hero = draft[key];
+    return matchesSearchQuery(
+      searchQuery,
+      title,
+      hero.displayName,
+      hero.id,
+      hero.armorType,
+      hero.damageType
+    );
+  });
+
   return (
     <div className="flex flex-col gap-4">
-      <HeroReviveSection
-        progression={draft.progression}
-        onUpdateProgression={onUpdateProgression}
+      <SettingsFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        filterValue={filterValue}
+        onFilterChange={setFilterValue}
+        filterOptions={FILTER_OPTIONS}
+        searchPlaceholder="Tìm hero theo tên, giáp, loại sát thương..."
+        filterLabel="Hero"
       />
-      <HeroDisplaySection
-        progression={draft.progression}
-        onUpdateProgression={onUpdateProgression}
-      />
-      {HERO_ITEMS.map(({ key, title }) => {
+
+      {visibleHeroes.map(({ key, title }) => {
         const hero = draft[key];
         return (
           <div
@@ -52,6 +75,12 @@ export function MainHeroesTab({
           </div>
         );
       })}
+
+      {visibleHeroes.length === 0 && (
+        <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-6 text-center text-xs text-slate-400">
+          Không tìm thấy Hero phù hợp.
+        </div>
+      )}
     </div>
   );
 }

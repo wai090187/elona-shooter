@@ -133,9 +133,9 @@ export function ActionBar({
                   }`}
                 >
                   {isReloadBlocked
-                    ? `Reload ${reloadRemaining.toFixed(1)}s`
+                    ? `Reload ${Math.ceil(reloadRemaining)}s`
                     : cd > 0.05
-                    ? `${cd.toFixed(1)}s`
+                    ? `${Math.ceil(cd)}s`
                     : btn.hotkey}
                 </span>
               </button>

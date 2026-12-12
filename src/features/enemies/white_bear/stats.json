@@ -1,6 +1,8 @@
 {
   "id": "white_bear",
   "displayName": "White Bear",
+  "armorType": "heavy",
+  "damageType": "crush",
   "maxHp": 24,
   "speed": 28,
   "damage": 1,

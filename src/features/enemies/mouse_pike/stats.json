@@ -1,6 +1,8 @@
 {
   "id": "mouse_pike",
   "displayName": "Mouse Pike",
+  "armorType": "light",
+  "damageType": "thrust",
   "maxHp": 10,
   "speed": 124,
   "damage": 1,

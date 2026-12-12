@@ -88,6 +88,23 @@ export function renderBossActor(
     }
   }
 
+  if (boss.alive && boss.slowed) {
+    const t = Date.now() * 0.008;
+    ctx.strokeStyle = 'rgba(45, 212, 191, 0.86)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, shadowRadiusX + 5, 11.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 3; i++) {
+      const ang = t + (i * Math.PI * 2) / 3;
+      const sx = x + Math.cos(ang) * (shadowRadiusX * 0.72);
+      const sy = drawY - 18 + Math.sin(ang) * 6;
+      ctx.fillStyle = 'rgba(153, 246, 228, 0.88)';
+      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 3.5, 3.5);
+    }
+  }
+
   // Boss HP bar
   if (boss.alive) {
     const barW = 68;

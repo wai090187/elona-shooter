@@ -1,4 +1,4 @@
-import type { SpriteFrameMeta } from './hero_types';
+import type { ArmorType, DamageType, SpriteFrameMeta } from './hero_types';
 
 export type RegularEnemyKind =
   | 'goblin'
@@ -17,6 +17,8 @@ export type EnemyAnimState = 'move' | 'attack' | 'hurt' | 'death';
 export interface EnemyStats {
   id: EnemyKind;
   displayName: string;
+  armorType: ArmorType;
+  damageType: DamageType;
   maxHp: number;
   speed: number;
   damage: number;
@@ -46,6 +48,7 @@ export interface EnemyAnimClip {
 export interface TargetSnapshot {
   id: number;
   kind: EnemyKind;
+  armorType: ArmorType;
   x: number;
   y: number;
   hoverHeight: number;
@@ -62,6 +65,7 @@ export interface TargetSnapshot {
   alive: boolean;
   dying: boolean;
   burning: boolean;
+  slowed?: boolean;
   animState: EnemyAnimState;
   frameIndex: number;
   spriteScale: number;

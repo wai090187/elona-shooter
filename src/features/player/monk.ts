@@ -3,6 +3,7 @@ import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type {
   AnimationClipMeta,
+  DamageType,
   FacingDirection,
   HeroClass,
   HeroSlotId,
@@ -66,6 +67,7 @@ export class MonkPlayer {
   private expMultiplier = 1;
 
   private autoFire = true;
+  private noCooldown = false;
   private paused = false;
   private isFocusedHero = false;
   private lockedFrame: number | null = null;
@@ -125,6 +127,15 @@ export class MonkPlayer {
       this.bus.on('input:toggle_auto_fire', ({ enabled }) => {
         this.autoFire = enabled;
       }),
+      this.bus.on('input:toggle_no_cooldown', ({ enabled }) => {
+        this.noCooldown = enabled;
+        if (enabled && this.isFocusedHero) {
+          for (const key of Object.keys(this.cooldowns)) {
+            this.cooldowns[key] = 0;
+          }
+          this.emitStateChanged();
+        }
+      }),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
         if (!paused) this.lockedFrame = null;
@@ -170,6 +181,11 @@ export class MonkPlayer {
   setFocused(focused: boolean): void {
     this.isFocusedHero = focused;
     if (focused) {
+      if (this.noCooldown) {
+        for (const key of Object.keys(this.cooldowns)) {
+          this.cooldowns[key] = 0;
+        }
+      }
       this.emitStateChanged();
     }
   }
@@ -241,7 +257,7 @@ export class MonkPlayer {
   }
 
   // Wall Monk is strictly untargetable and never takes damage from monsters or bosses.
-  takeDamage(_damage: number): void {
+  takeDamage(_damage: number, _damageType?: DamageType): void {
     // Intentional no-op: Monk stands safely atop the Stone Castle Wall.
   }
 
@@ -261,8 +277,9 @@ export class MonkPlayer {
     }
 
     if (!CAST_STATES.has(normalizedAction)) return;
-    if ((this.cooldowns[normalizedAction] ?? 0) > 0.05) return;
-    if (CAST_STATES.has(this.state)) return;
+    const bypassCd = this.noCooldown && this.isFocusedHero;
+    if ((this.cooldowns[normalizedAction] ?? 0) > 0.05 && !bypassCd) return;
+    if (CAST_STATES.has(this.state) && !bypassCd) return;
 
     this.enterState(normalizedAction);
   }
@@ -324,7 +341,8 @@ export class MonkPlayer {
   private fireSupportRelease(skill: MonkSkillId): void {
     const skillCfg = runtimeConfig.monk.skills[skill];
     if (skillCfg) {
-      this.cooldowns[skill] = Math.max(0.2, skillCfg.cooldown);
+      this.cooldowns[skill] =
+        this.noCooldown && this.isFocusedHero ? 0 : Math.max(0.2, skillCfg.cooldown);
     }
     const { power, buffPercent, buffDuration } = this.computeSupportPower(skill);
     const targets = this.supportHandlers.executeSupportSkill({

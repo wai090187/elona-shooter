@@ -139,7 +139,7 @@ export default function App() {
     heroes: [],
     slots: [],
     activeHeroId: '',
-    teamPassives: { cook: 1, insurance: 1, rich: 1, heal: 1, shield: 1 },
+    teamPassives: { cook: 1, insurance: 1, rich: 1, heal: 1, shield: 0 },
     nightsCleared: 0,
     expMultiplier: 1,
     coinMultiplier: 1,
@@ -171,6 +171,7 @@ export default function App() {
   const [isHoveringHero, setIsHoveringHero] = useState(false);
   const [selectedInspectorClip, setSelectedInspectorClip] = useState<PlayerActionState>('shoot');
   const [autoFire, setAutoFire] = useState(true);
+  const [noCooldown, setNoCooldown] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -383,7 +384,15 @@ export default function App() {
         ctx.globalAlpha = 1;
       }
 
-      renderPopupsAndCrosshair(ctx, stage.getPopups(), aimX, aimY);
+      const gunnerRangeGuide =
+        focusedSnap && focusedSnap.heroClass === 'gunner' && focusedSnap.hp > 0 && !focusedSnap.autoFire
+          ? {
+              originX: focusedSnap.x,
+              originY: focusedSnap.y - 30,
+              maxRange: Math.round(levelStats.width * (2 / 3)),
+            }
+          : undefined;
+      renderPopupsAndCrosshair(ctx, stage.getPopups(), aimX, aimY, gunnerRangeGuide);
       ctx.restore();
     });
 
@@ -584,6 +593,12 @@ export default function App() {
     engineRef.current?.bus.emit('input:toggle_auto_fire', { enabled: next });
   };
 
+  const handleToggleNoCooldown = () => {
+    const next = !noCooldown;
+    setNoCooldown(next);
+    engineRef.current?.bus.emit('input:toggle_no_cooldown', { enabled: next });
+  };
+
   const handleTogglePause = () => {
     if (isDefeated) return;
     const next = !paused;
@@ -744,10 +759,12 @@ export default function App() {
             stageProgress={stageProgress}
             currency={currency}
             autoFire={autoFire}
+            noCooldown={noCooldown}
             paused={paused}
             muted={muted}
             onSelectMap={handleSelectMap}
             onToggleAutoFire={handleToggleAutoFire}
+            onToggleNoCooldown={handleToggleNoCooldown}
             onTogglePause={handleTogglePause}
             onToggleMute={handleToggleMute}
             onReviveOrReset={handleReviveOrReset}

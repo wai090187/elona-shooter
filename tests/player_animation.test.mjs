@@ -208,7 +208,8 @@ assert.ok(
   fs.readFileSync(path.join(ROOT, 'src', 'features', 'combat', 'combat.ts'), 'utf8').includes("payload.projectileType === 'wind_volley' ? 1"),
   'CombatSystem must force wind_volley pierceLeft = 1'
 );
-assert.equal(combatStats.projectiles.fire_phoenix.splashRadius, 96, 'Fire phoenix splash radius must be 1.5x (96)');
+assert.equal(combatStats.projectiles.fire_phoenix.hitRadius, 42, 'Fire phoenix hit radius must be enlarged (42)');
+assert.equal(combatStats.projectiles.fire_phoenix.splashRadius, 144, 'Fire phoenix splash radius must be enlarged (144)');
 assert.equal(slimeBossStats.attackRangeX, undefined, 'Slime Boss must be melee-only');
 
 // Archer -30% fire rate check (0.65 / 0.70 = 0.93s)
@@ -660,9 +661,10 @@ assert.equal(swordmanStats.meleeRange, 60, 'Swordman meleeRange must be 60');
 const combatStatsJson = JSON.parse(
   fs.readFileSync(path.join(ROOT, 'src', 'features', 'combat', 'stats.json'), 'utf8')
 );
-for (const k of ['sword_slash', 'sword_fire', 'sword_tornado', 'sword_lightning', 'sword_pillar']) {
+for (const k of ['sword_slash', 'sword_fire', 'sword_lightning', 'sword_pillar']) {
   assert.equal(combatStatsJson.projectiles[k].hitRadius, 60, `${k} hitRadius must be 60`);
 }
+assert.equal(combatStatsJson.projectiles.sword_tornado.hitRadius, 105, 'sword_tornado hitRadius must be enlarged (105)');
 assert.equal(combatStatsJson.projectiles.sword_wave.hitRadius, 30, 'sword_wave hitRadius must match 60px diameter (30)');
 for (const kbSkill of ['sword_tornado', 'sword_lightning', 'sword_wave', 'sword_pillar']) {
   assert.ok(
@@ -914,6 +916,289 @@ assert.ok(
     !monkSkillExecSlice.includes('nonMonk.length > 0 ? nonMonk : alive') &&
     monkSkillExecSlice.includes('this.pickRandomEntry('),
   'Monk must exclude himself from all support skills and randomly choose single buff targets'
+);
+
+// 26. Validate Armor/Damage types & matrix, Swordman 3-hit Skill 4 combo, and 11 Swordman/Archer MP3 audio assets
+const VALID_ARMOR_TYPES = new Set(['light', 'medium', 'heavy']);
+const VALID_DAMAGE_TYPES = new Set(['slash', 'thrust', 'crush', 'magic']);
+
+for (const [heroName, heroJson] of [
+  ['Archer', playerStats],
+  ['Gunner', gunnerStats],
+  ['Swordman', swordmanStats],
+  ['Monk', monkStats],
+]) {
+  assert.ok(VALID_ARMOR_TYPES.has(heroJson.armorType), `${heroName} must define valid armorType`);
+  assert.ok(VALID_DAMAGE_TYPES.has(heroJson.damageType), `${heroName} must define valid damageType`);
+  if (heroName !== 'Monk') {
+    for (const [skillKey, skill] of Object.entries(heroJson.skills)) {
+      assert.ok(
+        VALID_DAMAGE_TYPES.has(skill.damageType),
+        `${heroName} skill ${skillKey} must define valid damageType`
+      );
+    }
+  }
+}
+
+for (const kind of REGULAR_ENEMIES) {
+  const s = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'src', 'features', 'enemies', kind, 'stats.json'), 'utf8')
+  );
+  assert.ok(VALID_ARMOR_TYPES.has(s.armorType), `Monster ${kind} must define valid armorType`);
+  assert.ok(VALID_DAMAGE_TYPES.has(s.damageType), `Monster ${kind} must define valid damageType`);
+}
+
+for (const boss of BOSSES) {
+  const s = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'src', 'features', 'bosses', boss, 'stats.json'), 'utf8')
+  );
+  assert.ok(VALID_ARMOR_TYPES.has(s.armorType), `Boss ${boss} must define valid armorType`);
+  assert.ok(VALID_DAMAGE_TYPES.has(s.damageType), `Boss ${boss} must define valid damageType`);
+}
+
+const damageMatrixSrc = fs.readFileSync(
+  path.join(ROOT, 'src', 'shared', 'damage_matrix.ts'),
+  'utf8'
+);
+assert.ok(
+  damageMatrixSrc.includes('slash: { light: 1.25, medium: 1.0, heavy: 0.75 }') &&
+    damageMatrixSrc.includes('thrust: { light: 1.0, medium: 1.25, heavy: 0.75 }') &&
+    damageMatrixSrc.includes('crush: { light: 0.75, medium: 1.0, heavy: 1.25 }') &&
+    damageMatrixSrc.includes('magic: { light: 1.25, medium: 0.75, heavy: 1.5 }'),
+  'ARMOR_DAMAGE_MULTIPLIERS must match the exact 4x3 interaction table'
+);
+
+assert.equal(swordmanStats.skills.sword_wave.comboHits, 3, 'Swordman Skill 4 must be a 3-hit combo');
+assert.ok(
+  swordmanSrc.includes('comboStepFired') &&
+    swordmanSrc.includes('getComboReleaseFrames') &&
+    swordmanSrc.includes('suppressAudio'),
+  'SwordmanPlayer must execute a 3-step melee combo for Skill 4 and suppress duplicate combo SFX'
+);
+assert.ok(
+  combatSrc.includes('sword_combo_slash') && projRendererSrc.includes('sword_combo_slash'),
+  'Combat and projectile renderer must support 3-hit sword_combo_slash VFX'
+);
+
+for (const mp3File of [
+  'sword-chem_59748b05.mp3',
+  'sword-attack-flame_38aa6bde.mp3',
+  'sword-attack-wind_78374ed8.mp3',
+  'hero-skill-attack-thrust_0ece5920.mp3',
+  'hero-skill-attack-chem3_76b068cf.mp3',
+  'sword-attack-final_13f8ffc5.mp3',
+  'arrow-shot_3d8d01e5.mp3',
+  'arrow-skill1_4839635c.mp3',
+  'arrow-skill2_bae7eef6.mp3',
+  'arrow-skill4_5b3fd4fd.mp3',
+  'arrow-skill5_8357935b.mp3',
+]) {
+  assert.ok(
+    fs.existsSync(path.join(ROOT, 'public', 'assets', 'aistudio', mp3File)),
+    `Missing audio asset ${mp3File}`
+  );
+  assert.ok(audioAssetsSrc.includes(mp3File), `audio_assets.ts must reference ${mp3File}`);
+}
+assert.ok(
+  audioSrc.includes('!payload.suppressAudio') &&
+    audioSrc.includes('SWORDMAN_AUDIO_FILES') &&
+    audioSrc.includes('ARCHER_AUDIO_FILES'),
+  'AudioEngine must wire Swordman & Archer MP3s and respect suppressAudio'
+);
+
+assert.ok(
+  fs.existsSync(path.join(ROOT, 'src', 'ui', 'settings', 'sections', 'armor_matrix_section.tsx')),
+  'Missing ArmorMatrixSection settings component'
+);
+
+// 27. Validate phantom shield fix, Swordman dashDistance & lower volumes, Archer Skill 2 2x width + arrows, and Monk MP3s
+assert.ok(
+  squadMgrSrc.includes('shield: 0') && squadMgrSrc.includes('getTeamPassiveUpgradeCost'),
+  'SquadManager must initialize teamPassives.shield to 0 so heroes never start with a phantom shield'
+);
+assert.equal(
+  squadMgrSrc.includes('shield: 1'),
+  false,
+  'SquadManager must not initialize teamPassives.shield to 1'
+);
+
+assert.equal(
+  swordmanStats.skills.sword_lightning.dashDistance,
+  72,
+  'Swordman Skill 3 must expose configurable dashDistance'
+);
+assert.ok(
+  swordmanSrc.includes('skillConfig.dashDistance') &&
+    fs.readFileSync(path.join(ROOT, 'src', 'ui', 'settings', 'sections', 'skill_card_section.tsx'), 'utf8').includes('Chiều dài Dash (px)'),
+  'SwordmanPlayer and SkillCardSection must wire dashDistance'
+);
+
+assert.equal(combatStatsJson.projectiles.ice_rain.hitRadius, 104, 'Archer Skill 2 hitRadius must be 2x (104)');
+assert.equal(playerStats.skills.skill_ice_rain.pelletCount, 5, 'Archer Skill 2 must spawn 5 arrows');
+assert.ok(
+  archerSrc.includes("this.state === 'skill_ice_rain'") && projRendererSrc.includes("proj.type === 'ice_rain'"),
+  'ArcherPlayer and projectile_renderer must spawn and widen Skill 2 multi-arrows'
+);
+
+for (const monkMp3 of [
+  'holy-healing-spell_80c6fe5e.mp3',
+  'monk-buff-shield_e95f020a.mp3',
+  'monk-buff-atk_cc1b799d.mp3',
+  'monk-buff-heal-all_dbc9764b.mp3',
+]) {
+  assert.ok(
+    fs.existsSync(path.join(ROOT, 'public', 'assets', 'aistudio', monkMp3)),
+    `Missing Monk audio asset ${monkMp3}`
+  );
+  assert.ok(audioAssetsSrc.includes(monkMp3), `audio_assets.ts must reference ${monkMp3}`);
+}
+assert.ok(
+  audioSrc.includes('MONK_AUDIO_FILES') &&
+    audioSrc.includes('SWORDMAN_AUDIO_FILES.swordSkill2, 0.26') &&
+    audioSrc.includes('SWORDMAN_AUDIO_FILES.swordSkill3, 0.26') &&
+    audioSrc.includes('SWORDMAN_AUDIO_FILES.swordSkill4, 0.22'),
+  'AudioEngine must wire Monk MP3s and lowered Swordman Skill 2/3/4 volumes'
+);
+
+// 28. Validate Gameplay tab split, editable armor matrix, Settings filter/search on all tabs,
+// minimal heal-all buff VFX, whole-second skill countdowns, and enlarged Swordman S2 & Archer S3
+assert.ok(
+  fs.existsSync(path.join(ROOT, 'src', 'ui', 'settings', 'gameplay_tab.tsx')) &&
+    fs.existsSync(path.join(ROOT, 'src', 'ui', 'settings', 'settings_filter_bar.tsx')),
+  'Missing GameplayTab or SettingsFilterBar component'
+);
+const updatedSettingsModalSrc = fs.readFileSync(
+  path.join(ROOT, 'src', 'ui', 'settings_modal.tsx'),
+  'utf8'
+);
+assert.ok(
+  updatedSettingsModalSrc.includes("id: 'gameplay'") &&
+    updatedSettingsModalSrc.includes('updateArmorMatrixCell') &&
+    updatedSettingsModalSrc.includes('resetArmorMatrix'),
+  'SettingsModal must expose Gameplay tab and editable armor matrix handlers'
+);
+for (const tabFile of [
+  'gameplay_tab.tsx',
+  'main_heroes_tab.tsx',
+  'skills_tab.tsx',
+  'passives_tab.tsx',
+  'monsters_tab.tsx',
+  'boss_map_tab.tsx',
+]) {
+  const tabSrc = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'settings', tabFile), 'utf8');
+  assert.ok(
+    tabSrc.includes('SettingsFilterBar'),
+    `Settings tab ${tabFile} must include SettingsFilterBar dropdown & search`
+  );
+}
+assert.ok(
+  damageMatrixSrc.includes('setActiveArmorMatrix') &&
+    fs.readFileSync(path.join(ROOT, 'src', 'ui', 'settings', 'sections', 'armor_matrix_section.tsx'), 'utf8').includes('onUpdateCell'),
+  'ArmorMatrixSection and damage_matrix must support editing % multipliers'
+);
+assert.ok(
+  fs.readFileSync(path.join(ROOT, 'src', 'features', 'player', 'monk_renderer.ts'), 'utf8').includes("if (snap.activeVisualBuff === 'monk_heal_all')"),
+  'renderHeroBuffEffects must render minimal low-clutter VFX for monk_heal_all'
+);
+assert.ok(
+  fs.readFileSync(path.join(ROOT, 'src', 'ui', 'action_bar.tsx'), 'utf8').includes('${Math.ceil(cd)}s'),
+  'ActionBar must render skill countdowns in whole seconds (s)'
+);
+assert.ok(
+  swordmanSrc.includes("this.state === 'sword_tornado'") &&
+    projRendererSrc.includes("proj.type === 'fire_phoenix'") &&
+    projRendererSrc.includes('36 + progress * 140'),
+  'Swordman Skill 2 and Archer Skill 3 must use enlarged AoE and visual scales'
+);
+
+// 29. Validate Archer quick_shot removal + Skill 4 30% slow, Gunner crosshair aim + 2/3 range + Skill 1 VFX,
+// and Monk heal_all underfoot glow + 4-point star sparkles
+assert.equal(playerStats.skills.quick_shot, undefined, 'Archer quick_shot skill must be removed');
+assert.equal(playerStats.quickShotCooldown, undefined, 'Archer quickShotCooldown must be removed');
+assert.equal(
+  fs.readFileSync(path.join(ROOT, 'src', 'core', 'input.ts'), 'utf8').includes('quick_shot'),
+  false,
+  'InputController must remove KeyQ quick_shot binding'
+);
+assert.equal(
+  playerStats.skills.skill_wind_volley.slowPercent,
+  30,
+  'Archer Skill 4 must configure 30% slow'
+);
+assert.equal(
+  combatStats.projectiles.wind_volley.slowPercent,
+  30,
+  'wind_volley projectile must carry 30% slow'
+);
+const updatedActorUpdaterSrc = fs.readFileSync(path.join(ROOT, 'src', 'shared', 'actor', 'actor_updater.ts'), 'utf8');
+assert.ok(
+  updatedActorUpdaterSrc.includes('applyEnemyActorSlow') && updatedActorUpdaterSrc.includes('actor.speed * slowMult'),
+  'Enemy/Boss actor updater must apply slow multiplier to movement speed'
+);
+assert.equal(
+  combatStats.projectiles.bullet.kind,
+  'crosshair',
+  'Gunner normal bullet must target crosshair point instead of straight pass-through ray'
+);
+const updatedGunnerClassSrc = fs.readFileSync(path.join(ROOT, 'src', 'features', 'player', 'gunner.ts'), 'utf8');
+assert.ok(
+  updatedGunnerClassSrc.includes('this.stageWidth * (2 / 3)') &&
+    updatedGunnerClassSrc.includes('clampToNormalRange') &&
+    updatedGunnerClassSrc.includes('useAutoLinearBullet'),
+  'Gunner must support 2/3 range crosshair aiming and straight auto-fire bullets'
+);
+assert.ok(
+  fs.readFileSync(path.join(ROOT, 'src', 'features', 'combat', 'combat.ts'), 'utf8').includes('muzzle_pierce_rail') &&
+    projRendererSrc.includes('pierce_hit_spark') &&
+    projRendererSrc.includes('bullet_crosshair_impact'),
+  'Combat & ProjectileRenderer must render Gunner Skill 1 rail/hit VFX and crosshair bullet impact'
+);
+const updatedMonkRendererSrc = fs.readFileSync(path.join(ROOT, 'src', 'features', 'player', 'monk_renderer.ts'), 'utf8');
+assert.ok(
+  updatedMonkRendererSrc.includes('drawFourPointStar') &&
+    updatedMonkRendererSrc.includes("if (snap.activeVisualBuff === 'monk_heal_all')"),
+  'MonkRenderer must render underfoot heal_all ground glow and 4-point star sparkles'
+);
+
+// 30. Validate Main Hero No-Cooldown mode, Gunner instant crosshair hitscan vs Auto-Fire/unfocused straight shot, and 1/2 Shotgun range
+const updatedHudSrc = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'hud.tsx'), 'utf8');
+const updatedAppSrc = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
+const updatedEventsSrc = fs.readFileSync(
+  path.join(ROOT, 'src', 'shared', 'types', 'events_types.ts'),
+  'utf8'
+);
+assert.ok(
+  updatedEventsSrc.includes("'input:toggle_no_cooldown'") &&
+    updatedHudSrc.includes('No CD:') &&
+    updatedAppSrc.includes('handleToggleNoCooldown'),
+  'HUD, App, and EventBus must expose Main Hero No-Cooldown toggle'
+);
+for (const [heroName, src] of [
+  ['Archer', fs.readFileSync(path.join(ROOT, 'src', 'features', 'player', 'player.ts'), 'utf8')],
+  ['Gunner', updatedGunnerClassSrc],
+  ['Swordman', fs.readFileSync(path.join(ROOT, 'src', 'features', 'player', 'swordman.ts'), 'utf8')],
+  ['Monk', fs.readFileSync(path.join(ROOT, 'src', 'features', 'player', 'monk.ts'), 'utf8')],
+]) {
+  assert.ok(
+    src.includes("'input:toggle_no_cooldown'") && src.includes('this.noCooldown && this.isFocusedHero'),
+    `${heroName} must enforce No-Cooldown mode only while focused as main hero`
+  );
+}
+const updatedCombatSrc = fs.readFileSync(path.join(ROOT, 'src', 'features', 'combat', 'combat.ts'), 'utf8');
+assert.ok(
+  updatedCombatSrc.includes('resolveCrosshairHit') &&
+    updatedCombatSrc.includes('if (payload.useLinearBullet)') &&
+    updatedCombatSrc.includes('if (candidates.length === 0) return;'),
+  'CombatSystem must resolve manual crosshair shots as instant hitscan (impact VFX only on enemy hit) and linear bullets when useLinearBullet is true'
+);
+assert.ok(
+  updatedGunnerClassSrc.includes('this.autoFire || !this.isFocusedHero || aimMode === \'auto\''),
+  'Gunner must fire straight linear auto-fire bullets when Auto-Fire is ON or Gunner is not focused'
+);
+assert.equal(
+  combatStats.projectiles.shotgun_pellet.lifetime,
+  0.36,
+  'Shotgun pellet lifetime must be halved to 0.36 (1/2 range)'
 );
 
 console.log(`All checks passed (${frameCount} sprite frame references verified).`);

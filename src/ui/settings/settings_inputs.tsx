@@ -82,3 +82,44 @@ export function ToggleInput({ label, description, checked, onChange }: ToggleInp
     </label>
   );
 }
+
+export interface SelectOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+interface SelectInputProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly SelectOption<T>[];
+  disabled?: boolean;
+  onChange: (val: T) => void;
+}
+
+export function SelectInput<T extends string>({
+  label,
+  value,
+  options,
+  disabled = false,
+  onChange,
+}: SelectInputProps<T>) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[11px] font-medium text-slate-400">{label}</span>
+      <select
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value as T)}
+        className={`w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs focus:border-amber-500 focus:outline-none ${
+          disabled ? 'cursor-not-allowed text-slate-500 opacity-70' : 'text-slate-100'
+        }`}
+      >
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

@@ -1,4 +1,9 @@
-import { GUNNER_AUDIO_FILES } from './audio_assets';
+import {
+  ARCHER_AUDIO_FILES,
+  GUNNER_AUDIO_FILES,
+  MONK_AUDIO_FILES,
+  SWORDMAN_AUDIO_FILES,
+} from './audio_assets';
 
 export class AudioClipBank {
   private ctx: AudioContext | null = null;
@@ -29,7 +34,7 @@ export class AudioClipBank {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
-      this.preloadGunnerClips(this.ctx);
+      this.preloadAllClips(this.ctx);
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume();
@@ -140,8 +145,14 @@ export class AudioClipBank {
     }
   }
 
-  private preloadGunnerClips(ctx: AudioContext): void {
-    for (const url of Object.values(GUNNER_AUDIO_FILES)) {
+  private preloadAllClips(ctx: AudioContext): void {
+    const urls = [
+      ...Object.values(GUNNER_AUDIO_FILES),
+      ...Object.values(SWORDMAN_AUDIO_FILES),
+      ...Object.values(ARCHER_AUDIO_FILES),
+      ...Object.values(MONK_AUDIO_FILES),
+    ];
+    for (const url of urls) {
       if (this.bufferCache.has(url) || this.loadingUrls.has(url)) continue;
       this.loadingUrls.add(url);
       void fetch(url)

@@ -1,6 +1,8 @@
 {
   "id": "monk_hero",
   "displayName": "Wall Monk",
+  "armorType": "light",
+  "damageType": "magic",
   "maxHp": 120,
   "baseDamage": 20,
   "critChancePercent": 0,

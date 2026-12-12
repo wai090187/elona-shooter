@@ -1,5 +1,8 @@
+import type { ArmorDamageMatrix } from '../damage_matrix';
 import type {
+  ArmorType,
   BossKind,
+  DamageType,
   EnemyStats,
   PersonalPassiveId,
   ProjectileKind,
@@ -12,11 +15,14 @@ export interface HeroSkillConfig {
   hotkey: string;
   cooldown: number;
   projectileType: ProjectileKind;
+  damageType?: DamageType;
   damagePercent: number;
   damage: number;
+  comboHits?: number;
   ammoCost?: number;
   pelletCount?: number;
   spreadRad?: number;
+  dashDistance?: number;
   knockbackX?: number;
   dotDps?: number;
   dotDuration?: number;
@@ -24,11 +30,15 @@ export interface HeroSkillConfig {
   fuseSeconds?: number;
   buffPercent?: number;
   buffDuration?: number;
+  slowPercent?: number;
+  slowDuration?: number;
 }
 
 export interface HeroStatsConfig {
   id: string;
   displayName: string;
+  armorType: ArmorType;
+  damageType: DamageType;
   maxHp: number;
   baseDamage: number;
   critChancePercent: number;
@@ -42,7 +52,6 @@ export interface HeroStatsConfig {
   facing: number;
   spriteScale: number;
   attackCooldown: number;
-  quickShotCooldown?: number;
   magSize?: number;
   reloadTime?: number;
   usesAmmo?: boolean;
@@ -53,15 +62,18 @@ export interface HeroStatsConfig {
 export interface ProjectileStatConfig {
   speed: number;
   damage: number;
+  damageType?: DamageType;
   pierce: number;
   hitRadius: number;
   splashRadius?: number;
   knockbackX?: number;
   dotDps?: number;
   dotDuration?: number;
+  slowPercent?: number;
+  slowDuration?: number;
   fuseSeconds?: number;
   lifetime: number;
-  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade';
+  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade' | 'crosshair';
 }
 
 export interface TeamPassiveConfig {
@@ -120,4 +132,5 @@ export interface RuntimeGameConfig {
   bosses: Record<BossKind, EnemyStats>;
   progression: ProgressionConfig;
   scaling: TierScalingConfig;
+  armorMatrix: ArmorDamageMatrix;
 }

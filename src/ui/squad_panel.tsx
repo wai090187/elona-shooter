@@ -8,7 +8,7 @@ import type {
   PersonalPassiveId,
   TeamPassiveId,
 } from '../shared/types';
-import type { SlotLayoutEntry } from '../features/squad/squad_manager';
+import { getTeamPassiveUpgradeCost, type SlotLayoutEntry } from '../features/squad/squad_manager';
 
 interface SquadPanelProps {
   heroes: readonly HeroSummary[];
@@ -294,8 +294,8 @@ export function SquadPanel({
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {TEAM_PASSIVE_ORDER.map((id) => {
               const meta = runtimeConfig.passives.team[id];
-              const rank = teamPassives[id] ?? 1;
-              const cost = meta.baseCostCopper + (rank - 1) * (meta.costStepCopper ?? 10);
+              const rank = teamPassives[id] ?? (id === 'shield' ? 0 : 1);
+              const cost = getTeamPassiveUpgradeCost(id, rank);
               const canAfford = totalCopper >= cost;
               return (
                 <div

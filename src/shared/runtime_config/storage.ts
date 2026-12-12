@@ -1,3 +1,4 @@
+import { setActiveArmorMatrix } from '../damage_matrix';
 import type { EnemyKind, EnemyStats } from '../types';
 import {
   CUSTOM_DEFAULT_KEY,
@@ -23,6 +24,7 @@ function loadInitialConfig(): RuntimeGameConfig {
 }
 
 export const runtimeConfig: RuntimeGameConfig = loadInitialConfig();
+setActiveArmorMatrix(runtimeConfig.armorMatrix);
 
 export function getRuntimeConfigSnapshot(): RuntimeGameConfig {
   return JSON.parse(JSON.stringify(runtimeConfig)) as RuntimeGameConfig;
@@ -60,6 +62,8 @@ export function applyRuntimeConfig(next: RuntimeGameConfig): void {
   runtimeConfig.bosses = fresh.bosses;
   runtimeConfig.progression = fresh.progression;
   runtimeConfig.scaling = fresh.scaling;
+  runtimeConfig.armorMatrix = fresh.armorMatrix;
+  setActiveArmorMatrix(fresh.armorMatrix);
 
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
@@ -133,6 +137,7 @@ export function parseImportedRuntimeConfig(jsonText: string): RuntimeGameConfig 
     'monsters',
     'bosses',
     'progression',
+    'armorMatrix',
   ];
   const hasKnownSection = knownKeys.some(
     (k) => obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k])

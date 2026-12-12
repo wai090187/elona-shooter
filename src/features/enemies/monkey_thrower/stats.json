@@ -1,6 +1,8 @@
 {
   "id": "monkey_thrower",
   "displayName": "Stone Monkey",
+  "armorType": "medium",
+  "damageType": "crush",
   "maxHp": 17,
   "speed": 62,
   "damage": 1,

@@ -1,6 +1,8 @@
 {
   "id": "ghost_blade",
   "displayName": "Ghost Blade Boss",
+  "armorType": "heavy",
+  "damageType": "slash",
   "maxHp": 255,
   "speed": 18,
   "damage": 10,

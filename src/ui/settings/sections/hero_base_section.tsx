@@ -1,7 +1,16 @@
+import {
+  ARMOR_LABELS,
+  ARMOR_TYPES,
+  DAMAGE_LABELS,
+  DAMAGE_TYPES,
+} from '../../../shared/damage_matrix';
 import type { HeroStatsConfig } from '../../../shared/runtime_config';
-import { NumberInput, TextInput } from '../settings_inputs';
+import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
 
 type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+
+const ARMOR_OPTIONS = ARMOR_TYPES.map((value) => ({ value, label: ARMOR_LABELS[value] }));
+const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
 
 interface HeroBaseSectionProps {
   heroKey: HeroKey;
@@ -20,6 +29,18 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
           label="Tên hiển thị"
           value={hero.displayName}
           onChange={(val) => onUpdateHero(heroKey, { displayName: val })}
+        />
+        <SelectInput
+          label="Loại giáp (Armor)"
+          value={hero.armorType}
+          options={ARMOR_OPTIONS}
+          onChange={(val) => onUpdateHero(heroKey, { armorType: val })}
+        />
+        <SelectInput
+          label="Loại sát thương chính"
+          value={hero.damageType}
+          options={DAMAGE_OPTIONS}
+          onChange={(val) => onUpdateHero(heroKey, { damageType: val })}
         />
         <NumberInput
           label="Máu tối đa (HP)"
@@ -58,15 +79,6 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
             step={0.05}
             min={0.05}
             onChange={(val) => onUpdateHero(heroKey, { attackCooldown: val })}
-          />
-        )}
-        {heroKey === 'archer' && typeof hero.quickShotCooldown === 'number' && (
-          <NumberInput
-            label="Quick Shot Cooldown (s)"
-            value={hero.quickShotCooldown}
-            step={0.05}
-            min={0.05}
-            onChange={(val) => onUpdateHero(heroKey, { quickShotCooldown: val })}
           />
         )}
         {heroKey === 'gunner' && (

@@ -14,7 +14,7 @@ export function renderSwordmanPlayer(
   const img = atlas.getFrameImage(frame.file);
   if (!img) return;
 
-  const scale = player.spriteScale;
+  const scale = player.spriteScale * (player.state === 'sword_tornado' ? 1.22 : 1);
   const x = Math.round(player.x);
   const y = Math.round(player.y);
 

@@ -5,6 +5,7 @@ import type {
   TargetSnapshot,
 } from './enemy_types';
 import type {
+  DamageType,
   FacingDirection,
   HeroClass,
   HeroSlotId,
@@ -22,6 +23,7 @@ export interface GameEvents {
   'input:action': { action: PlayerActionState; heroId?: string };
   'input:revive': Record<string, never>;
   'input:toggle_auto_fire': { enabled: boolean };
+  'input:toggle_no_cooldown': { enabled: boolean };
   'input:toggle_pause': { paused: boolean };
   'input:select_preview_clip': { clip: PlayerActionState; frameIndex?: number };
 
@@ -67,13 +69,17 @@ export interface GameEvents {
     aimX: number;
     aimY: number;
     damage: number;
+    damageType?: DamageType;
     groundY: number;
     critChancePercent?: number;
     critDamagePercent?: number;
     knockbackX?: number;
     dotDps?: number;
     dotDuration?: number;
+    slowPercent?: number;
+    slowDuration?: number;
     fuseSeconds?: number;
+    useLinearBullet?: boolean;
   };
   'player:died': { heroId?: string };
   'player:revived': { heroId?: string };
@@ -85,6 +91,8 @@ export interface GameEvents {
     y: number;
     direction: FacingDirection;
     radius: number;
+    comboStep?: 1 | 2 | 3;
+    suppressAudio?: boolean;
   };
   'monk:support_cast': {
     casterId: string;
@@ -106,6 +114,7 @@ export interface GameEvents {
   'level:bosses_updated': { targets: TargetSnapshot[] };
   'level:target_attacked_player': {
     damage: number;
+    damageType?: DamageType;
     isFlying?: boolean;
     attackerY?: number;
     attackerX?: number;
@@ -151,6 +160,7 @@ export interface GameEvents {
     targetHeroId?: string;
     hitsWall?: boolean;
     damage: number;
+    damageType?: DamageType;
     speed: number;
   };
   'enemy:boss_attacked': {
@@ -158,12 +168,15 @@ export interface GameEvents {
     x: number;
     y: number;
     damage: number;
+    damageType?: DamageType;
   };
 
   'combat:projectile_hit': {
     targetId: number;
     attackerId?: string;
     damage: number;
+    damageType?: DamageType;
+    damageMultiplier?: number;
     projectileType: ProjectileKind;
     x: number;
     y: number;
@@ -172,6 +185,8 @@ export interface GameEvents {
     knockbackX?: number;
     dotDps?: number;
     dotDuration?: number;
+    slowPercent?: number;
+    slowDuration?: number;
   };
   'combat:dot_tick': {
     x: number;

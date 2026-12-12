@@ -1,6 +1,8 @@
 {
   "id": "slime_boss",
   "displayName": "Slime Boss",
+  "armorType": "medium",
+  "damageType": "crush",
   "maxHp": 150,
   "speed": 18,
   "damage": 10,

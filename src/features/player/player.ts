@@ -1,8 +1,10 @@
 import animationsData from './animations.json';
+import { computeArmorDamage } from '../../shared/damage_matrix';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type {
   AnimationClipMeta,
+  DamageType,
   FacingDirection,
   HeroClass,
   HeroSlotId,
@@ -55,7 +57,6 @@ export interface PlayerSnapshot {
 }
 
 const ATTACK_STATES = new Set<PlayerActionState>([
-  'quick_shot',
   'shoot',
   'skill_ice_pierce',
   'skill_ice_rain',
@@ -96,6 +97,7 @@ export class ArcherPlayer {
   private reviveTotal = 0;
   private readonly buffs = new HeroBuffTracker();
   private autoFire = true;
+  private noCooldown = false;
   private paused = false;
   private isFocusedHero = false;
   private lockedFrame: number | null = null;
@@ -115,7 +117,6 @@ export class ArcherPlayer {
   private pendingAimMode: 'manual' | 'auto' = 'manual';
 
   private readonly cooldowns: Record<string, number> = {
-    quick_shot: 0,
     shoot: 0,
     skill_ice_pierce: 0,
     skill_ice_rain: 0,
@@ -171,6 +172,15 @@ export class ArcherPlayer {
       this.bus.on('input:toggle_auto_fire', ({ enabled }) => {
         this.autoFire = enabled;
       }),
+      this.bus.on('input:toggle_no_cooldown', ({ enabled }) => {
+        this.noCooldown = enabled;
+        if (enabled && this.isFocusedHero) {
+          for (const key of Object.keys(this.cooldowns)) {
+            this.cooldowns[key] = 0;
+          }
+          this.emitStateChanged();
+        }
+      }),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
         if (!paused) this.lockedFrame = null;
@@ -224,8 +234,8 @@ export class ArcherPlayer {
 
     if (!managedBySquad) {
       this.unsubscribers.push(
-        this.bus.on('level:target_attacked_player', ({ damage }) => {
-          this.takeDamage(damage);
+        this.bus.on('level:target_attacked_player', ({ damage, damageType }) => {
+          this.takeDamage(damage, damageType);
         })
       );
     }
@@ -238,7 +248,14 @@ export class ArcherPlayer {
 
   setFocused(focused: boolean): void {
     this.isFocusedHero = focused;
-    if (focused) this.emitStateChanged();
+    if (focused) {
+      if (this.noCooldown) {
+        for (const key of Object.keys(this.cooldowns)) {
+          this.cooldowns[key] = 0;
+        }
+      }
+      this.emitStateChanged();
+    }
   }
 
   setPosition(slotId: HeroSlotId, x: number, y: number): void {
@@ -507,9 +524,9 @@ export class ArcherPlayer {
     this.enterState('jump');
   }
 
-  takeDamage(damage: number): void {
+  takeDamage(damage: number, damageType: DamageType = 'slash'): void {
     if (this.state === 'death' || this.hp <= 0 || damage <= 0) return;
-    let remaining = damage;
+    let remaining = computeArmorDamage(damage, damageType, runtimeConfig.archer.armorType);
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, remaining);
       this.shield -= absorbed;
@@ -521,6 +538,7 @@ export class ArcherPlayer {
     }
 
     if (this.hp <= 0) {
+      this.shield = 0;
       this.buffs.reset();
       this.reviveTotal = Math.max(0.5, runtimeConfig.progression.heroReviveSeconds ?? 10);
       this.reviveRemaining = this.reviveTotal;
@@ -569,6 +587,7 @@ export class ArcherPlayer {
   revive(hpPercent = 100): void {
     const pct = Math.max(1, Math.min(100, hpPercent));
     this.hp = pct >= 100 ? this.maxHp : Math.max(1, Math.round((this.maxHp * pct) / 100));
+    this.shield = 0;
     this.reviveRemaining = 0;
     this.reviveTotal = 0;
     this.buffs.reset();
@@ -609,11 +628,12 @@ export class ArcherPlayer {
     const skillConfig = runtimeConfig.archer.skills[action];
     if (!skillConfig) return;
 
+    const bypassCd = this.noCooldown && this.isFocusedHero;
     const cd = this.cooldowns[action] ?? 0;
-    if (cd > 0 && !this.paused) return;
+    if (cd > 0 && !this.paused && !bypassCd) return;
     const speedStep = (runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100;
     const speedMult = 1 + speedStep * this.personalPassives.speed;
-    this.cooldowns[action] = skillConfig.cooldown / speedMult;
+    this.cooldowns[action] = bypassCd ? 0 : skillConfig.cooldown / speedMult;
     this.bus.emit('player:bow_draw', { action });
 
     this.lockedFrame = null;
@@ -717,9 +737,40 @@ export class ArcherPlayer {
       Math.abs(aimX - spawnX) < 12 ? spawnX + shootDir * 36 : aimX;
     const angle = Math.atan2(aimY - spawnY, safeAimX - spawnX);
 
+    const damageType = skillConfig.damageType ?? runtimeConfig.archer.damageType;
+
+    if (this.state === 'skill_ice_rain') {
+      const arrowCount = Math.max(1, skillConfig.pelletCount ?? 5);
+      const hitRadius = runtimeConfig.projectiles.ice_rain?.hitRadius ?? 104;
+      const zoneWidth = Math.max(96, hitRadius * 1.4);
+      for (let i = 0; i < arrowCount; i++) {
+        const frac = arrowCount === 1 ? 0 : i / (arrowCount - 1) - 0.5;
+        const dropX = safeAimX + frac * zoneWidth;
+        const staggerY = (i % 2 === 0 ? -10 : 10) + (i - (arrowCount - 1) * 0.5) * 4;
+        this.bus.emit('player:projectile_spawned', {
+          attackerId: this.id,
+          projectileType: skillConfig.projectileType,
+          x: spawnX,
+          y: spawnY,
+          direction: shootDir,
+          angle,
+          aimX: dropX,
+          aimY: aimY + staggerY,
+          damage: scaledDamage,
+          damageType,
+          groundY: this.groundY,
+          critChancePercent,
+          critDamagePercent,
+        });
+      }
+      return;
+    }
+
     if (this.state === 'skill_wind_volley') {
       const arrowCount = skillConfig.pelletCount ?? 5;
       const spread = skillConfig.spreadRad ?? 0.34;
+      const slowPercent = skillConfig.slowPercent ?? 30;
+      const slowDuration = skillConfig.slowDuration ?? 3.0;
       for (let i = 0; i < arrowCount; i++) {
         const offsetAngle = arrowCount === 1 ? 0 : (i / (arrowCount - 1) - 0.5) * spread;
         this.bus.emit('player:projectile_spawned', {
@@ -732,9 +783,12 @@ export class ArcherPlayer {
           aimX: safeAimX,
           aimY,
           damage: scaledDamage,
+          damageType,
           groundY: this.groundY,
           critChancePercent,
           critDamagePercent,
+          slowPercent,
+          slowDuration,
         });
       }
       return;
@@ -750,6 +804,7 @@ export class ArcherPlayer {
       aimX: safeAimX,
       aimY,
       damage: scaledDamage,
+      damageType,
       groundY: this.groundY,
       critChancePercent,
       critDamagePercent,

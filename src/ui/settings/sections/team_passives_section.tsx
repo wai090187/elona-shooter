@@ -1,5 +1,6 @@
 import type { RuntimeGameConfig, TeamPassiveConfig } from '../../../shared/runtime_config';
 import type { TeamPassiveId } from '../../../shared/types';
+import { matchesSearchQuery } from '../settings_filter_bar';
 import { NumberInput, TextInput } from '../settings_inputs';
 
 const TEAM_PASSIVE_ORDER: readonly TeamPassiveId[] = [
@@ -12,13 +13,24 @@ const TEAM_PASSIVE_ORDER: readonly TeamPassiveId[] = [
 
 interface TeamPassivesSectionProps {
   teamPassives: RuntimeGameConfig['passives']['team'];
+  searchQuery?: string;
   onUpdateTeamPassive: (id: TeamPassiveId, patch: Partial<TeamPassiveConfig>) => void;
 }
 
 export function TeamPassivesSection({
   teamPassives,
+  searchQuery = '',
   onUpdateTeamPassive,
 }: TeamPassivesSectionProps) {
+  const sectionMatches = matchesSearchQuery(searchQuery, 'Bị động Team', 'Team Passives');
+  const visibleIds = TEAM_PASSIVE_ORDER.filter((id) => {
+    if (sectionMatches) return true;
+    const item = teamPassives[id];
+    return matchesSearchQuery(searchQuery, item.label, item.description, id);
+  });
+
+  if (visibleIds.length === 0) return null;
+
   return (
     <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
       <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
@@ -28,7 +40,7 @@ export function TeamPassivesSection({
         <span className="text-[11px] text-slate-400">Áp dụng cho toàn đội hình</span>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        {TEAM_PASSIVE_ORDER.map((id) => {
+        {visibleIds.map((id) => {
           const item = teamPassives[id];
           const isInsurance = id === 'insurance';
           return (

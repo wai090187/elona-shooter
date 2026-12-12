@@ -1,9 +1,11 @@
 import swordmanAnimationsData from './swordman_animations.json';
 import squadStats from '../squad/stats.json';
+import { computeArmorDamage, getArmorDamageMultiplier } from '../../shared/damage_matrix';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type {
   AnimationClipMeta,
+  DamageType,
   FacingDirection,
   HeroClass,
   HeroSlotId,
@@ -49,6 +51,7 @@ export class SwordmanPlayer {
   private frameIndex = 0;
   private frameTimer = 0;
   private releaseFiredForClip = false;
+  private comboStepFired = 0;
   private hitFlashTimer = 0;
 
   private hp: number = runtimeConfig.swordman.maxHp;
@@ -64,6 +67,7 @@ export class SwordmanPlayer {
   private readonly buffs = new HeroBuffTracker();
 
   private autoFire = true;
+  private noCooldown = false;
   private paused = false;
   private isFocusedHero = false;
   private lockedFrame: number | null = null;
@@ -153,6 +157,15 @@ export class SwordmanPlayer {
       this.bus.on('input:toggle_auto_fire', ({ enabled }) => {
         this.autoFire = enabled;
       }),
+      this.bus.on('input:toggle_no_cooldown', ({ enabled }) => {
+        this.noCooldown = enabled;
+        if (enabled && this.isFocusedHero) {
+          for (const key of Object.keys(this.cooldowns)) {
+            this.cooldowns[key] = 0;
+          }
+          this.emitStateChanged();
+        }
+      }),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
         if (!paused) this.lockedFrame = null;
@@ -216,7 +229,14 @@ export class SwordmanPlayer {
       this.moveAxisX = 0;
       this.moveAxisY = 0;
     }
-    if (focused) this.emitStateChanged();
+    if (focused) {
+      if (this.noCooldown) {
+        for (const key of Object.keys(this.cooldowns)) {
+          this.cooldowns[key] = 0;
+        }
+      }
+      this.emitStateChanged();
+    }
   }
 
   setPosition(slotId: HeroSlotId, x: number, y: number): void {
@@ -601,9 +621,9 @@ export class SwordmanPlayer {
     this.enterState('jump');
   }
 
-  takeDamage(damage: number): void {
+  takeDamage(damage: number, damageType: DamageType = 'slash'): void {
     if (this.state === 'death' || this.hp <= 0 || damage <= 0) return;
-    let remaining = damage;
+    let remaining = computeArmorDamage(damage, damageType, runtimeConfig.swordman.armorType);
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, remaining);
       this.shield -= absorbed;
@@ -615,6 +635,7 @@ export class SwordmanPlayer {
     }
 
     if (this.hp <= 0) {
+      this.shield = 0;
       this.buffs.reset();
       this.reviveTotal = Math.max(0.5, runtimeConfig.progression.heroReviveSeconds ?? 10);
       this.reviveRemaining = this.reviveTotal;
@@ -664,6 +685,7 @@ export class SwordmanPlayer {
   revive(hpPercent = 100): void {
     const pct = Math.max(1, Math.min(100, hpPercent));
     this.hp = pct >= 100 ? this.maxHp : Math.max(1, Math.round((this.maxHp * pct) / 100));
+    this.shield = 0;
     this.reviveRemaining = 0;
     this.reviveTotal = 0;
     this.buffs.reset();
@@ -706,12 +728,13 @@ export class SwordmanPlayer {
     const skillConfig = runtimeConfig.swordman.skills[action];
     if (!skillConfig) return;
 
+    const bypassCd = this.noCooldown && this.isFocusedHero;
     const cd = this.cooldowns[action] ?? 0;
-    if (cd > 0 && !this.paused) return;
+    if (cd > 0 && !this.paused && !bypassCd) return;
 
     const speedStep = (runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100;
     const speedMult = 1 + speedStep * this.personalPassives.speed;
-    this.cooldowns[action] = skillConfig.cooldown / speedMult;
+    this.cooldowns[action] = bypassCd ? 0 : skillConfig.cooldown / speedMult;
     this.lockedFrame = null;
     this.enterState(action, true);
   }
@@ -722,7 +745,45 @@ export class SwordmanPlayer {
     this.frameIndex = 0;
     this.frameTimer = 0;
     this.releaseFiredForClip = false;
+    this.comboStepFired = 0;
     this.emitStateChanged();
+  }
+
+  private getComboReleaseFrames(clip: AnimationClipMeta): number[] {
+    const comboHits = Math.max(1, runtimeConfig.swordman.skills.sword_wave?.comboHits ?? 3);
+    const maxIdx = Math.max(0, clip.frames.length - 1);
+    if (comboHits === 3) {
+      return [Math.min(1, maxIdx), Math.min(3, maxIdx), Math.min(5, maxIdx)];
+    }
+    const out: number[] = [];
+    for (let i = 0; i < comboHits; i++) {
+      out.push(Math.min(maxIdx, Math.round(((i + 1) / (comboHits + 1)) * maxIdx)));
+    }
+    return out;
+  }
+
+  private checkReleaseTriggers(clip: AnimationClipMeta): void {
+    if (this.state === 'sword_wave') {
+      const frames = this.getComboReleaseFrames(clip);
+      while (
+        this.comboStepFired < frames.length &&
+        this.frameIndex >= frames[this.comboStepFired]
+      ) {
+        this.comboStepFired++;
+        const visualStep = Math.min(3, this.comboStepFired) as 1 | 2 | 3;
+        this.executeMeleeHitForCurrentState(visualStep, this.comboStepFired >= frames.length);
+      }
+      return;
+    }
+
+    if (
+      !this.releaseFiredForClip &&
+      typeof clip.releaseFrame === 'number' &&
+      this.frameIndex >= clip.releaseFrame
+    ) {
+      this.releaseFiredForClip = true;
+      this.executeMeleeHitForCurrentState();
+    }
   }
 
   private advanceAnimation(dt: number): void {
@@ -736,27 +797,13 @@ export class SwordmanPlayer {
     const frameDuration = 1 / (clip.fps * speedMult);
     this.frameTimer += dt;
 
-    if (
-      !this.releaseFiredForClip &&
-      typeof clip.releaseFrame === 'number' &&
-      this.frameIndex >= clip.releaseFrame
-    ) {
-      this.releaseFiredForClip = true;
-      this.executeMeleeHitForCurrentState();
-    }
+    this.checkReleaseTriggers(clip);
 
     while (this.frameTimer >= frameDuration) {
       this.frameTimer -= frameDuration;
       if (this.frameIndex + 1 < clip.frames.length) {
         this.frameIndex++;
-        if (
-          !this.releaseFiredForClip &&
-          typeof clip.releaseFrame === 'number' &&
-          this.frameIndex >= clip.releaseFrame
-        ) {
-          this.releaseFiredForClip = true;
-          this.executeMeleeHitForCurrentState();
-        }
+        this.checkReleaseTriggers(clip);
         this.emitStateChanged();
       } else if (clip.loop) {
         this.frameIndex = 0;
@@ -771,12 +818,13 @@ export class SwordmanPlayer {
     }
   }
 
-  private executeMeleeHitForCurrentState(): void {
+  private executeMeleeHitForCurrentState(comboStep?: 1 | 2 | 3, isFinalComboHit = true): void {
     const skillConfig = runtimeConfig.swordman.skills[this.state];
     if (!skillConfig) return;
 
     const projType = skillConfig.projectileType;
     const projStat = runtimeConfig.projectiles[projType];
+    const damageType: DamageType = skillConfig.damageType ?? runtimeConfig.swordman.damageType;
     const baseDamage =
       typeof skillConfig.damagePercent === 'number'
         ? (runtimeConfig.swordman.baseDamage * skillConfig.damagePercent) / 100
@@ -790,52 +838,60 @@ export class SwordmanPlayer {
     const critDamagePercent = runtimeConfig.swordman.critDamagePercent ?? 150;
 
     const meleeRange = this.getMeleeRange();
-    const hitRadius = Math.min(60, projStat?.hitRadius ?? meleeRange);
+    const hitRadius =
+      this.state === 'sword_tornado'
+        ? Math.max(meleeRange, projStat?.hitRadius ?? 105)
+        : Math.min(60, projStat?.hitRadius ?? meleeRange);
     const isCircularAoe = this.state === 'sword_tornado' || this.state === 'sword_pillar';
 
+    const prevX = this.x;
+    let dashTraveled = 0;
     if (this.state === 'sword_lightning') {
-      const ahead = this.activeTargets
-        .filter((t) => t.alive && t.hoverHeight <= 42 && (t.x - this.x) * this.facing > 0)
-        .sort((a, b) => Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0];
-      const maxLunge = ahead ? Math.max(0, Math.abs(ahead.x - this.x) - 26) : 18;
-      this.x = this.clampX(this.x + this.facing * Math.min(18, maxLunge));
+      const dashDist = Math.max(0, skillConfig.dashDistance ?? 72);
+      const nextX = this.clampX(this.x + this.facing * dashDist);
+      dashTraveled = Math.abs(nextX - prevX);
+      this.x = nextX;
     }
 
     this.bus.emit('player:melee_attack', {
       attackerId: this.id,
       kind: projType,
-      x: isCircularAoe ? this.x : this.x + this.facing * 16,
+      x:
+        this.state === 'sword_lightning'
+          ? prevX
+          : isCircularAoe
+          ? this.x
+          : this.x + this.facing * 16,
       y: isCircularAoe ? this.groundY : this.groundY - 26,
       direction: this.facing,
-      radius: meleeRange,
+      radius:
+        this.state === 'sword_lightning'
+          ? Math.max(meleeRange, dashTraveled + 32)
+          : this.state === 'sword_tornado'
+          ? hitRadius
+          : meleeRange,
+      comboStep,
+      suppressAudio: this.state === 'sword_wave' && (comboStep ?? 1) > 1,
     });
 
-    const knockbackX = skillConfig.knockbackX ?? projStat?.knockbackX;
-
-    if (this.state === 'sword_wave') {
-      const aimX = this.x + this.facing * 320;
-      const aimY = this.groundY - 24;
-      this.bus.emit('player:projectile_spawned', {
-        attackerId: this.id,
-        projectileType: 'sword_wave',
-        x: this.x + this.facing * 12,
-        y: this.groundY - 26,
-        direction: this.facing,
-        angle: this.facing < 0 ? Math.PI : 0,
-        aimX,
-        aimY,
-        damage: scaledDamage,
-        groundY: this.groundY,
-        critChancePercent,
-        critDamagePercent,
-        knockbackX,
-      });
-      return;
-    }
+    const rawKnockbackX = skillConfig.knockbackX ?? projStat?.knockbackX;
+    const knockbackX =
+      this.state === 'sword_wave' && !isFinalComboHit ? 0 : rawKnockbackX;
 
     const maxTargets = projStat?.pierce ?? 3;
-    const reachX = Math.min(60, Math.max(meleeRange, hitRadius));
-    const maxRowDist = isCircularAoe ? 60 : 40;
+    const reachX =
+      this.state === 'sword_wave'
+        ? Math.max(meleeRange, 64)
+        : this.state === 'sword_tornado'
+        ? Math.max(meleeRange, hitRadius)
+        : Math.min(60, Math.max(meleeRange, hitRadius));
+    const maxRowDist =
+      this.state === 'sword_tornado'
+        ? Math.max(60, Math.round(reachX * 0.78))
+        : isCircularAoe
+        ? 60
+        : 40;
+    const backReach = this.state === 'sword_lightning' ? 20 + dashTraveled : 20;
 
     const hitList = this.activeTargets
       .filter((target) => {
@@ -847,20 +903,23 @@ export class SwordmanPlayer {
           return Math.hypot(dx, dy) <= reachX;
         }
         const forwardDx = dx * this.facing;
-        return forwardDx >= -20 && forwardDx <= reachX + Math.min(8, target.radius * 0.25);
+        return forwardDx >= -backReach && forwardDx <= reachX + Math.min(8, target.radius * 0.25);
       })
       .sort((a, b) => Math.abs(a.x - this.x) - Math.abs(b.x - this.x))
       .slice(0, maxTargets);
 
     for (const target of hitList) {
       const isCrit = critChancePercent > 0 && Math.random() * 100 < critChancePercent;
-      const finalDamage = isCrit
+      const rolledDamage = isCrit
         ? Math.max(1, Math.round((scaledDamage * critDamagePercent) / 100))
         : scaledDamage;
+      const finalDamage = computeArmorDamage(rolledDamage, damageType, target.armorType);
       this.bus.emit('combat:projectile_hit', {
         targetId: target.id,
         attackerId: this.id,
         damage: finalDamage,
+        damageType,
+        damageMultiplier: getArmorDamageMultiplier(damageType, target.armorType),
         projectileType: projType,
         x: target.x,
         y: target.y - target.hoverHeight - 28,

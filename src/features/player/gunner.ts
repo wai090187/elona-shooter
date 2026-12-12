@@ -1,8 +1,10 @@
 import gunnerAnimationsData from './gunner_animations.json';
+import { computeArmorDamage } from '../../shared/damage_matrix';
 import { runtimeConfig, type HeroSkillConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type {
   AnimationClipMeta,
+  DamageType,
   FacingDirection,
   HeroClass,
   HeroSlotId,
@@ -37,6 +39,7 @@ export class GunnerPlayer {
   readonly usesAmmo = true;
   slotId: HeroSlotId;
   private readonly bus: EventBus;
+  private readonly stageWidth: number;
   private groundY: number;
   private spawnX: number;
 
@@ -68,6 +71,7 @@ export class GunnerPlayer {
   private readonly buffs = new HeroBuffTracker();
 
   private autoFire = true;
+  private noCooldown = false;
   private paused = false;
   private isFocusedHero = false;
   private lockedFrame: number | null = null;
@@ -99,7 +103,7 @@ export class GunnerPlayer {
 
   constructor(
     bus: EventBus,
-    _stageWidth: number,
+    stageWidth: number,
     groundY: number,
     spawnX: number,
     id = 'main_gunner_1',
@@ -108,6 +112,7 @@ export class GunnerPlayer {
     this.id = id;
     this.slotId = slotId;
     this.bus = bus;
+    this.stageWidth = stageWidth > 0 ? stageWidth : 1120;
     this.groundY = groundY;
     this.spawnX = spawnX;
     this.x = spawnX;
@@ -132,6 +137,15 @@ export class GunnerPlayer {
       this.bus.on('input:revive', () => this.revive()),
       this.bus.on('input:toggle_auto_fire', ({ enabled }) => {
         this.autoFire = enabled;
+      }),
+      this.bus.on('input:toggle_no_cooldown', ({ enabled }) => {
+        this.noCooldown = enabled;
+        if (enabled && this.isFocusedHero) {
+          for (const key of Object.keys(this.cooldowns)) {
+            this.cooldowns[key] = 0;
+          }
+          this.emitStateChanged();
+        }
       }),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
@@ -204,7 +218,14 @@ export class GunnerPlayer {
 
   setFocused(focused: boolean): void {
     this.isFocusedHero = focused;
-    if (focused) this.emitStateChanged();
+    if (focused) {
+      if (this.noCooldown) {
+        for (const key of Object.keys(this.cooldowns)) {
+          this.cooldowns[key] = 0;
+        }
+      }
+      this.emitStateChanged();
+    }
   }
 
   setPosition(slotId: HeroSlotId, x: number, y: number): void {
@@ -366,8 +387,37 @@ export class GunnerPlayer {
     };
   }
 
-  private selectAutoTarget(): TargetSnapshot | null {
-    const aliveInRange = this.activeTargets.filter((t) => t.alive);
+  getNormalRange(): number {
+    return Math.round(this.stageWidth * (2 / 3));
+  }
+
+  private clampToNormalRange(targetX: number, targetY: number, originY: number): { x: number; y: number } {
+    const maxRange = this.getNormalRange();
+    const dx = targetX - this.x;
+    const dy = targetY - originY;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= maxRange || dist <= 1e-6) {
+      return { x: targetX, y: targetY };
+    }
+    const ratio = maxRange / dist;
+    return {
+      x: this.x + dx * ratio,
+      y: originY + dy * ratio,
+    };
+  }
+
+  private selectAutoTarget(maxRange?: number): TargetSnapshot | null {
+    const originY = this.y - 30;
+    const aliveInRange = this.activeTargets.filter((t) => {
+      if (!t.alive) return false;
+      if (typeof maxRange === 'number') {
+        const targetCenterY = t.y - t.hoverHeight - t.hitboxOffsetY - t.hitboxHeight * 0.5;
+        if (Math.hypot(t.x - this.x, targetCenterY - originY) > maxRange) {
+          return false;
+        }
+      }
+      return true;
+    });
     if (aliveInRange.length === 0) return null;
 
     if (this.slotId === 'tower') {
@@ -458,17 +508,17 @@ export class GunnerPlayer {
     const isReadyToAct =
       this.state === 'idle' || (this.state === 'shoot' && this.releaseFiredForClip);
 
-    if (
-      canAutoAct &&
-      this.hp > 0 &&
-      this.reloadRemaining <= 0 &&
-      isReadyToAct &&
-      this.selectAutoTarget() !== null
-    ) {
-      const randomSkill = this.state === 'idle' ? this.pickRandomReadySkill() : null;
+    if (canAutoAct && this.hp > 0 && this.reloadRemaining <= 0 && isReadyToAct) {
+      const randomSkill =
+        this.state === 'idle' && this.selectAutoTarget() !== null
+          ? this.pickRandomReadySkill()
+          : null;
       if (randomSkill) {
         this.triggerAction(randomSkill, 'auto');
-      } else if (this.cooldowns.shoot <= 0) {
+      } else if (
+        this.cooldowns.shoot <= 0 &&
+        this.selectAutoTarget(this.getNormalRange()) !== null
+      ) {
         this.triggerAction('shoot', 'auto');
       }
     }
@@ -476,9 +526,9 @@ export class GunnerPlayer {
     this.advanceAnimation(dt);
   }
 
-  takeDamage(damage: number): void {
+  takeDamage(damage: number, damageType: DamageType = 'slash'): void {
     if (this.state === 'death' || this.hp <= 0 || damage <= 0) return;
-    let remaining = damage;
+    let remaining = computeArmorDamage(damage, damageType, runtimeConfig.gunner.armorType);
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, remaining);
       this.shield -= absorbed;
@@ -490,6 +540,7 @@ export class GunnerPlayer {
     }
 
     if (this.hp <= 0) {
+      this.shield = 0;
       this.buffs.reset();
       this.reviveTotal = Math.max(0.5, runtimeConfig.progression.heroReviveSeconds ?? 10);
       this.reviveRemaining = this.reviveTotal;
@@ -538,6 +589,7 @@ export class GunnerPlayer {
   revive(hpPercent = 100): void {
     const pct = Math.max(1, Math.min(100, hpPercent));
     this.hp = pct >= 100 ? this.maxHp : Math.max(1, Math.round((this.maxHp * pct) / 100));
+    this.shield = 0;
     this.reviveRemaining = 0;
     this.reviveTotal = 0;
     this.buffs.reset();
@@ -575,8 +627,9 @@ export class GunnerPlayer {
       return;
     }
 
+    const bypassCd = this.noCooldown && this.isFocusedHero;
     const cd = this.cooldowns[action] ?? 0;
-    if (cd > 0 && !this.paused) return;
+    if (cd > 0 && !this.paused && !bypassCd) return;
 
     if (skillConfig.ammoCost && skillConfig.ammoCost > 0) {
       if (this.reloadRemaining > 0) return;
@@ -592,7 +645,7 @@ export class GunnerPlayer {
 
     const speedStep = (runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100;
     const speedMult = 1 + speedStep * this.personalPassives.speed;
-    this.cooldowns[action] = skillConfig.cooldown / speedMult;
+    this.cooldowns[action] = bypassCd ? 0 : skillConfig.cooldown / speedMult;
     this.pendingAimMode = aimMode;
     this.lockedFrame = null;
     this.enterState(action, true);
@@ -700,11 +753,16 @@ export class GunnerPlayer {
 
     const offset = clip.muzzleOffset ?? { x: 64, y: -56 };
     const scale = runtimeConfig.gunner.spriteScale;
+    const spawnY = this.y + offset.y * scale;
 
+    const useAutoLinearBullet =
+      action === 'shoot' && (this.autoFire || !this.isFocusedHero || aimMode === 'auto');
     let aimX = this.manualAimX;
     let aimY = this.manualAimY;
-    if (aimMode === 'auto') {
-      const target = this.selectAutoTarget();
+    const shouldAutoPick =
+      aimMode === 'auto' || (action === 'shoot' && (this.autoFire || !this.isFocusedHero));
+    if (shouldAutoPick) {
+      const target = this.selectAutoTarget(action === 'shoot' ? this.getNormalRange() : undefined);
       if (target) {
         aimX = target.x;
         aimY =
@@ -715,14 +773,27 @@ export class GunnerPlayer {
       }
     }
 
+    if (action === 'shoot' && !useAutoLinearBullet) {
+      const clamped = this.clampToNormalRange(aimX, aimY, spawnY);
+      aimX = clamped.x;
+      aimY = clamped.y;
+    }
+
     const shootDir: FacingDirection = aimX <= this.x ? -1 : 1;
     this.facing = shootDir;
     const effectiveMuzzleX = Math.min(offset.x * scale, Math.max(8, Math.abs(aimX - this.x) * 0.45));
     const spawnX = this.x + shootDir * effectiveMuzzleX;
-    const spawnY = this.y + offset.y * scale;
     const safeAimX =
-      Math.abs(aimX - spawnX) < 12 ? spawnX + shootDir * 36 : aimX;
+      action === 'shoot'
+        ? Math.abs(aimX - spawnX) < 6
+          ? spawnX + shootDir * 12
+          : aimX
+        : Math.abs(aimX - spawnX) < 12
+        ? spawnX + shootDir * 36
+        : aimX;
     const baseAngle = Math.atan2(aimY - spawnY, safeAimX - spawnX);
+
+    const damageType = skillConfig.damageType ?? runtimeConfig.gunner.damageType;
 
     if (action === 'gun_shotgun') {
       const pellets = skillConfig.pelletCount ?? 7;
@@ -740,6 +811,7 @@ export class GunnerPlayer {
           aimX: safeAimX,
           aimY,
           damage: scaledDamage,
+          damageType,
           groundY: this.groundY,
           critChancePercent,
           critDamagePercent,
@@ -763,6 +835,7 @@ export class GunnerPlayer {
           aimX: safeAimX,
           aimY,
           damage: scaledDamage,
+          damageType,
           groundY: this.groundY,
           critChancePercent,
           critDamagePercent,
@@ -789,6 +862,7 @@ export class GunnerPlayer {
           aimX: gx,
           aimY: gy,
           damage: scaledDamage,
+          damageType,
           groundY: this.groundY,
           critChancePercent,
           critDamagePercent,
@@ -808,9 +882,11 @@ export class GunnerPlayer {
       aimX: safeAimX,
       aimY,
       damage: scaledDamage,
+      damageType,
       groundY: this.groundY,
       critChancePercent,
       critDamagePercent,
+      useLinearBullet: useAutoLinearBullet,
     });
   }
 

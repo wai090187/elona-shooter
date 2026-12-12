@@ -1,11 +1,18 @@
+import { computeArmorDamage, getArmorDamageMultiplier } from '../../shared/damage_matrix';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
-import type { FacingDirection, ProjectileKind, TargetSnapshot } from '../../shared/types';
+import type {
+  DamageType,
+  FacingDirection,
+  ProjectileKind,
+  TargetSnapshot,
+} from '../../shared/types';
 
 export interface ActiveProjectile {
   id: number;
   attackerId: string;
   type: ProjectileKind;
+  damageType: DamageType;
   x: number;
   y: number;
   startX: number;
@@ -23,9 +30,11 @@ export interface ActiveProjectile {
   knockbackX: number;
   dotDps: number;
   dotDuration: number;
+  slowPercent: number;
+  slowDuration: number;
   age: number;
   lifetime: number;
-  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade';
+  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade' | 'crosshair';
   groundY: number;
   targetX: number;
   targetY: number;
@@ -51,6 +60,7 @@ export interface EnemyProjectile {
   age: number;
   duration: number;
   damage: number;
+  damageType: DamageType;
   rotation: number;
 }
 
@@ -62,6 +72,9 @@ export interface ActiveEffect {
     | 'bazooka_explosion'
     | 'grenade_explosion'
     | 'muzzle_gun_burst'
+    | 'muzzle_pierce_rail'
+    | 'pierce_hit_spark'
+    | 'bullet_crosshair_impact'
     | 'muzzle_shotgun'
     | 'light_rain'
     | 'light_impact'
@@ -72,10 +85,13 @@ export interface ActiveEffect {
     | 'sword_fire_arc'
     | 'sword_tornado_ring'
     | 'sword_lightning_bolt'
+    | 'sword_combo_slash'
     | 'sword_pillar_shock';
   x: number;
   y: number;
   direction: FacingDirection;
+  comboStep?: 1 | 2 | 3;
+  length?: number;
   age: number;
   lifetime: number;
 }
@@ -83,15 +99,18 @@ export interface ActiveEffect {
 interface ProjectileStatEntry {
   speed: number;
   damage: number;
+  damageType?: DamageType;
   pierce: number;
   hitRadius: number;
   splashRadius?: number;
   knockbackX?: number;
   dotDps?: number;
   dotDuration?: number;
+  slowPercent?: number;
+  slowDuration?: number;
   fuseSeconds?: number;
   lifetime: number;
-  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade';
+  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade' | 'crosshair';
 }
 
 function pointToSegmentDistance(
@@ -170,7 +189,7 @@ export class CombatSystem {
 
     this.unsubscribers.push(
       this.bus.on('player:projectile_spawned', (payload) => this.spawnProjectile(payload)),
-      this.bus.on('player:melee_attack', ({ kind, x, y, direction }) => {
+      this.bus.on('player:melee_attack', ({ kind, x, y, direction, radius, comboStep }) => {
         if (kind === 'sword_slash') {
           this.effects.push({
             id: this.nextId++,
@@ -198,6 +217,7 @@ export class CombatSystem {
             x,
             y,
             direction,
+            length: radius,
             age: 0,
             lifetime: 0.45,
           });
@@ -208,8 +228,20 @@ export class CombatSystem {
             x,
             y,
             direction,
+            length: radius,
             age: 0,
             lifetime: 0.34,
+          });
+        } else if (kind === 'sword_wave') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'sword_combo_slash',
+            x,
+            y,
+            direction,
+            comboStep: comboStep ?? 1,
+            age: 0,
+            lifetime: comboStep === 3 ? 0.34 : 0.24,
           });
         } else if (kind === 'sword_pillar') {
           this.effects.push({
@@ -281,6 +313,7 @@ export class CombatSystem {
     targetHeroId?: string;
     hitsWall?: boolean;
     damage: number;
+    damageType?: DamageType;
     speed: number;
   }): void {
     const dist = Math.hypot(payload.targetX - payload.x, payload.targetY - payload.y);
@@ -300,6 +333,7 @@ export class CombatSystem {
       age: 0,
       duration,
       damage: payload.damage,
+      damageType: payload.damageType ?? 'crush',
       rotation: 0,
     });
   }
@@ -314,25 +348,32 @@ export class CombatSystem {
     aimX: number;
     aimY: number;
     damage: number;
+    damageType?: DamageType;
     groundY: number;
     critChancePercent?: number;
     critDamagePercent?: number;
     knockbackX?: number;
     dotDps?: number;
     dotDuration?: number;
+    slowPercent?: number;
+    slowDuration?: number;
     fuseSeconds?: number;
+    useLinearBullet?: boolean;
   }): void {
     const stat = (runtimeConfig.projectiles as Record<string, ProjectileStatEntry>)[
       payload.projectileType
     ];
     if (!stat) return;
+    const damageType: DamageType = payload.damageType ?? stat.damageType ?? 'slash';
     const critChancePercent = Math.max(0, Math.min(100, payload.critChancePercent ?? 0));
     const critDamagePercent = Math.max(100, payload.critDamagePercent ?? 150);
+    const slowPercent = payload.slowPercent ?? stat.slowPercent ?? 0;
+    const slowDuration = payload.slowDuration ?? stat.slowDuration ?? 0;
 
     this.totalFired++;
     this.bus.emit('combat:projectile_fired_count', { totalFired: this.totalFired });
 
-    if (payload.projectileType === 'bullet' || payload.projectileType === 'gun_pierce_small') {
+    if (payload.projectileType === 'bullet') {
       this.effects.push({
         id: this.nextId++,
         type: 'muzzle_gun_burst',
@@ -341,6 +382,16 @@ export class CombatSystem {
         direction: payload.direction,
         age: 0,
         lifetime: 0.08,
+      });
+    } else if (payload.projectileType === 'gun_pierce_small') {
+      this.effects.push({
+        id: this.nextId++,
+        type: 'muzzle_pierce_rail',
+        x: payload.x,
+        y: payload.y,
+        direction: payload.direction,
+        age: 0,
+        lifetime: 0.24,
       });
     } else if (payload.projectileType === 'shotgun_pellet') {
       this.effects.push({
@@ -361,6 +412,7 @@ export class CombatSystem {
         id: this.nextId++,
         attackerId: payload.attackerId,
         type: payload.projectileType,
+        damageType,
         x: dropX + 75,
         y: dropY - 270,
         startX: dropX + 75,
@@ -378,6 +430,8 @@ export class CombatSystem {
         knockbackX: payload.knockbackX ?? stat.knockbackX ?? 0,
         dotDps: payload.dotDps ?? stat.dotDps ?? 0,
         dotDuration: payload.dotDuration ?? stat.dotDuration ?? 0,
+        slowPercent,
+        slowDuration,
         age: 0,
         lifetime: stat.lifetime,
         kind: 'sky_drop',
@@ -398,6 +452,7 @@ export class CombatSystem {
         id: this.nextId++,
         attackerId: payload.attackerId,
         type: payload.projectileType,
+        damageType,
         x: payload.x,
         y: payload.y,
         startX: payload.x,
@@ -415,6 +470,8 @@ export class CombatSystem {
         knockbackX: 0,
         dotDps: 0,
         dotDuration: 0,
+        slowPercent,
+        slowDuration,
         age: 0,
         lifetime: stat.lifetime,
         kind: 'beam',
@@ -459,6 +516,7 @@ export class CombatSystem {
         id: this.nextId++,
         attackerId: payload.attackerId,
         type: payload.projectileType,
+        damageType,
         x: payload.x,
         y: payload.y,
         startX: payload.x,
@@ -476,6 +534,8 @@ export class CombatSystem {
         knockbackX: 0,
         dotDps: 0,
         dotDuration: 0,
+        slowPercent,
+        slowDuration,
         age: 0,
         lifetime: flightDuration + fuseSeconds + 0.4,
         kind: 'grenade',
@@ -491,6 +551,62 @@ export class CombatSystem {
       return;
     }
 
+    if (stat.kind === 'crosshair') {
+      if (payload.useLinearBullet) {
+        const vx = Math.cos(payload.angle) * stat.speed;
+        const vy = Math.sin(payload.angle) * stat.speed;
+        const rangeLifetime = (this.stageWidth * (2 / 3)) / Math.max(1, stat.speed);
+        this.projectiles.push({
+          id: this.nextId++,
+          attackerId: payload.attackerId,
+          type: payload.projectileType,
+          damageType,
+          x: payload.x,
+          y: payload.y,
+          startX: payload.x,
+          startY: payload.y,
+          vx,
+          vy,
+          angle: payload.angle,
+          direction: payload.direction,
+          damage: payload.damage || stat.damage,
+          critChancePercent,
+          critDamagePercent,
+          pierceLeft: stat.pierce,
+          hitRadius: stat.hitRadius,
+          splashRadius: stat.splashRadius ?? 0,
+          knockbackX: payload.knockbackX ?? stat.knockbackX ?? 0,
+          dotDps: payload.dotDps ?? stat.dotDps ?? 0,
+          dotDuration: payload.dotDuration ?? stat.dotDuration ?? 0,
+          slowPercent,
+          slowDuration,
+          age: 0,
+          lifetime: Math.min(stat.lifetime, rangeLifetime),
+          kind: 'linear',
+          groundY: payload.groundY,
+          targetX: payload.aimX,
+          targetY: payload.aimY,
+          flightDuration: 0,
+          fuseTimer: 0,
+          landed: false,
+          hitTargetIds: new Set(),
+          beamTicks: 0,
+        });
+        return;
+      }
+
+      this.resolveCrosshairHit(
+        payload,
+        stat,
+        damageType,
+        critChancePercent,
+        critDamagePercent,
+        slowPercent,
+        slowDuration
+      );
+      return;
+    }
+
     const vx = Math.cos(payload.angle) * stat.speed;
     const vy = Math.sin(payload.angle) * stat.speed;
 
@@ -498,6 +614,7 @@ export class CombatSystem {
       id: this.nextId++,
       attackerId: payload.attackerId,
       type: payload.projectileType,
+      damageType,
       x: payload.x,
       y: payload.y,
       startX: payload.x,
@@ -515,6 +632,8 @@ export class CombatSystem {
       knockbackX: payload.knockbackX ?? stat.knockbackX ?? 0,
       dotDps: payload.dotDps ?? stat.dotDps ?? 0,
       dotDuration: payload.dotDuration ?? stat.dotDuration ?? 0,
+      slowPercent,
+      slowDuration,
       age: 0,
       lifetime: stat.lifetime,
       kind: stat.kind,
@@ -527,6 +646,86 @@ export class CombatSystem {
       hitTargetIds: new Set(),
       beamTicks: 0,
     });
+  }
+
+  private resolveCrosshairHit(
+    payload: {
+      attackerId: string;
+      projectileType: ProjectileKind;
+      direction: FacingDirection;
+      aimX: number;
+      aimY: number;
+      damage: number;
+    },
+    stat: ProjectileStatEntry,
+    damageType: DamageType,
+    critChancePercent: number,
+    critDamagePercent: number,
+    slowPercent: number,
+    slowDuration: number
+  ): void {
+    const candidates: Array<{
+      target: TargetSnapshot;
+      cap: ReturnType<typeof getTargetCapsule>;
+      dist: number;
+    }> = [];
+    for (const target of this.targets) {
+      if (!target.alive) continue;
+      const cap = getTargetCapsule(target);
+      const clampedY = Math.max(cap.topY, Math.min(cap.bottomY, payload.aimY));
+      const dist = Math.hypot(target.x - payload.aimX, clampedY - payload.aimY);
+      if (dist <= stat.hitRadius + target.radius) {
+        candidates.push({ target, cap, dist });
+      }
+    }
+    if (candidates.length === 0) return;
+
+    candidates.sort((a, b) => a.dist - b.dist);
+    let pierceLeft = Math.max(1, stat.pierce);
+    const baseDamage = payload.damage || stat.damage;
+    for (const { target, cap } of candidates) {
+      if (pierceLeft <= 0) break;
+      pierceLeft--;
+      const { finalDamage, isCrit } = this.rollCritDamage(baseDamage, {
+        critChancePercent,
+        critDamagePercent,
+      });
+      const adjustedDamage = computeArmorDamage(finalDamage, damageType, target.armorType);
+      this.bus.emit('combat:projectile_hit', {
+        targetId: target.id,
+        attackerId: payload.attackerId,
+        damage: adjustedDamage,
+        damageType,
+        damageMultiplier: getArmorDamageMultiplier(damageType, target.armorType),
+        projectileType: payload.projectileType,
+        x: target.x,
+        y: cap.centerY,
+        isCrit,
+        isWeakSpot: isCrit,
+        slowPercent: slowPercent > 0 ? slowPercent : undefined,
+        slowDuration: slowDuration > 0 ? slowDuration : undefined,
+      });
+      this.effects.push({
+        id: this.nextId++,
+        type: 'bullet_crosshair_impact',
+        x: payload.aimX,
+        y: payload.aimY,
+        direction: payload.direction,
+        age: 0,
+        lifetime: 0.2,
+      });
+      if (isCrit) {
+        this.effects.push({
+          id: this.nextId++,
+          type: 'weak_spot_crit',
+          x: target.x,
+          y: cap.centerY,
+          direction: payload.direction,
+          age: 0,
+          lifetime: 0.36,
+        });
+      }
+    }
   }
 
   private detonateArea(
@@ -563,10 +762,17 @@ export class CombatSystem {
       if (Math.hypot(splashTarget.x - centerX, clampedY - centerY) <= proj.splashRadius) {
         const baseSplash = Math.max(1, Math.round(proj.damage * splashMultiplier));
         const { finalDamage, isCrit } = this.rollCritDamage(baseSplash, proj);
+        const adjustedDamage = computeArmorDamage(
+          finalDamage,
+          proj.damageType,
+          splashTarget.armorType
+        );
         this.bus.emit('combat:projectile_hit', {
           targetId: splashTarget.id,
           attackerId: proj.attackerId,
-          damage: finalDamage,
+          damage: adjustedDamage,
+          damageType: proj.damageType,
+          damageMultiplier: getArmorDamageMultiplier(proj.damageType, splashTarget.armorType),
           projectileType: proj.type,
           x: splashTarget.x,
           y: splashCap.centerY,
@@ -647,11 +853,18 @@ export class CombatSystem {
             proj.pierceLeft--;
 
             const { finalDamage, isCrit } = this.rollCritDamage(proj.damage, proj);
+            const adjustedDamage = computeArmorDamage(
+              finalDamage,
+              proj.damageType,
+              target.armorType
+            );
 
             this.bus.emit('combat:projectile_hit', {
               targetId: target.id,
               attackerId: proj.attackerId,
-              damage: finalDamage,
+              damage: adjustedDamage,
+              damageType: proj.damageType,
+              damageMultiplier: getArmorDamageMultiplier(proj.damageType, target.armorType),
               projectileType: proj.type,
               x: target.x,
               y: cap.centerY,
@@ -660,7 +873,21 @@ export class CombatSystem {
               knockbackX: proj.knockbackX > 0 ? proj.knockbackX : undefined,
               dotDps: proj.dotDps > 0 ? proj.dotDps : undefined,
               dotDuration: proj.dotDuration > 0 ? proj.dotDuration : undefined,
+              slowPercent: proj.slowPercent > 0 ? proj.slowPercent : undefined,
+              slowDuration: proj.slowDuration > 0 ? proj.slowDuration : undefined,
             });
+
+            if (proj.type === 'gun_pierce_small') {
+              this.effects.push({
+                id: this.nextId++,
+                type: 'pierce_hit_spark',
+                x: target.x,
+                y: cap.centerY,
+                direction: proj.direction,
+                age: 0,
+                lifetime: 0.25,
+              });
+            }
 
             if (isCrit) {
               this.effects.push({
@@ -701,10 +928,17 @@ export class CombatSystem {
             if (Math.hypot(target.x - proj.x, clampedY - proj.targetY) <= proj.hitRadius + target.radius) {
               proj.hitTargetIds.add(target.id);
               const { finalDamage, isCrit } = this.rollCritDamage(proj.damage, proj);
+              const adjustedDamage = computeArmorDamage(
+                finalDamage,
+                proj.damageType,
+                target.armorType
+              );
               this.bus.emit('combat:projectile_hit', {
                 targetId: target.id,
                 attackerId: proj.attackerId,
-                damage: finalDamage,
+                damage: adjustedDamage,
+                damageType: proj.damageType,
+                damageMultiplier: getArmorDamageMultiplier(proj.damageType, target.armorType),
                 projectileType: proj.type,
                 x: target.x,
                 y: cap.centerY,
@@ -748,10 +982,17 @@ export class CombatSystem {
             if (dist <= proj.hitRadius + target.radius) {
               const baseTick = Math.round(proj.damage / 3);
               const { finalDamage, isCrit } = this.rollCritDamage(baseTick, proj);
+              const adjustedDamage = computeArmorDamage(
+                finalDamage,
+                proj.damageType,
+                target.armorType
+              );
               this.bus.emit('combat:projectile_hit', {
                 targetId: target.id,
                 attackerId: proj.attackerId,
-                damage: finalDamage,
+                damage: adjustedDamage,
+                damageType: proj.damageType,
+                damageMultiplier: getArmorDamageMultiplier(proj.damageType, target.armorType),
                 projectileType: proj.type,
                 x: target.x,
                 y: cap.centerY,
@@ -783,6 +1024,7 @@ export class CombatSystem {
       if (t >= 1) {
         this.bus.emit('level:target_attacked_player', {
           damage: ep.damage,
+          damageType: ep.damageType,
           isFlying: false,
           attackerY: ep.laneY,
           attackerX: ep.targetX,

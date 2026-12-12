@@ -3,6 +3,7 @@
     "arrow": {
       "speed": 760,
       "damage": 10,
+      "damageType": "thrust",
       "pierce": 2,
       "hitRadius": 14,
       "lifetime": 2.2,
@@ -11,6 +12,7 @@
     "ice_pierce": {
       "speed": 840,
       "damage": 24,
+      "damageType": "magic",
       "pierce": 99,
       "hitRadius": 22,
       "lifetime": 2.0,
@@ -19,47 +21,55 @@
     "ice_rain": {
       "speed": 420,
       "damage": 30,
+      "damageType": "magic",
       "pierce": 99,
-      "hitRadius": 52,
+      "hitRadius": 104,
       "lifetime": 1.15,
       "kind": "sky_drop"
     },
     "fire_phoenix": {
       "speed": 640,
       "damage": 42,
+      "damageType": "magic",
       "pierce": 1,
-      "hitRadius": 26,
-      "splashRadius": 96,
+      "hitRadius": 42,
+      "splashRadius": 144,
       "lifetime": 2.4,
       "kind": "linear"
     },
     "wind_volley": {
       "speed": 790,
       "damage": 28,
+      "damageType": "thrust",
       "pierce": 1,
       "hitRadius": 16,
+      "slowPercent": 30,
+      "slowDuration": 3.0,
       "lifetime": 2.0,
       "kind": "linear"
     },
     "light_beam": {
       "speed": 0,
       "damage": 60,
+      "damageType": "magic",
       "pierce": 99,
       "hitRadius": 52,
       "lifetime": 0.95,
       "kind": "beam"
     },
     "bullet": {
-      "speed": 1150,
+      "speed": 1850,
       "damage": 4,
+      "damageType": "thrust",
       "pierce": 1,
-      "hitRadius": 9,
+      "hitRadius": 12,
       "lifetime": 1.4,
-      "kind": "linear"
+      "kind": "crosshair"
     },
     "gun_pierce_small": {
       "speed": 1360,
       "damage": 7,
+      "damageType": "thrust",
       "pierce": 99,
       "hitRadius": 7,
       "lifetime": 1.3,
@@ -68,6 +78,7 @@
     "bazooka_rocket": {
       "speed": 620,
       "damage": 19,
+      "damageType": "crush",
       "pierce": 1,
       "hitRadius": 20,
       "splashRadius": 112,
@@ -77,15 +88,17 @@
     "shotgun_pellet": {
       "speed": 940,
       "damage": 6,
+      "damageType": "crush",
       "pierce": 2,
       "hitRadius": 15,
       "knockbackX": 68,
-      "lifetime": 0.72,
+      "lifetime": 0.36,
       "kind": "linear"
     },
     "flamethrower_flame": {
       "speed": 480,
       "damage": 5,
+      "damageType": "magic",
       "pierce": 99,
       "hitRadius": 36,
       "dotDps": 8,
@@ -96,6 +109,7 @@
     "grenade": {
       "speed": 420,
       "damage": 24,
+      "damageType": "crush",
       "pierce": 1,
       "hitRadius": 14,
       "splashRadius": 96,
@@ -106,6 +120,7 @@
     "sword_slash": {
       "speed": 0,
       "damage": 14,
+      "damageType": "slash",
       "pierce": 3,
       "hitRadius": 60,
       "lifetime": 0.25,
@@ -114,6 +129,7 @@
     "sword_fire": {
       "speed": 0,
       "damage": 34,
+      "damageType": "magic",
       "pierce": 99,
       "hitRadius": 60,
       "dotDps": 8,
@@ -124,8 +140,9 @@
     "sword_tornado": {
       "speed": 0,
       "damage": 39,
+      "damageType": "slash",
       "pierce": 99,
-      "hitRadius": 60,
+      "hitRadius": 105,
       "knockbackX": 84,
       "lifetime": 0.45,
       "kind": "linear"
@@ -133,6 +150,7 @@
     "sword_lightning": {
       "speed": 0,
       "damage": 45,
+      "damageType": "thrust",
       "pierce": 99,
       "hitRadius": 60,
       "knockbackX": 72,
@@ -140,8 +158,9 @@
       "kind": "linear"
     },
     "sword_wave": {
-      "speed": 620,
-      "damage": 36,
+      "speed": 0,
+      "damage": 15,
+      "damageType": "slash",
       "pierce": 99,
       "hitRadius": 30,
       "knockbackX": 64,
@@ -151,6 +170,7 @@
     "sword_pillar": {
       "speed": 0,
       "damage": 84,
+      "damageType": "magic",
       "pierce": 99,
       "hitRadius": 60,
       "knockbackX": 110,

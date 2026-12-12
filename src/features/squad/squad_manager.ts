@@ -3,6 +3,7 @@ import levelStats from '../levels/stats.json';
 import type { EventBus } from '../../shared/event_bus';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type {
+  DamageType,
   HeroClass,
   HeroSlotId,
   HeroSummary,
@@ -72,6 +73,12 @@ export interface GroundBlocker {
   isMelee: boolean;
 }
 
+export function getTeamPassiveUpgradeCost(passiveId: TeamPassiveId, rank: number): number {
+  const meta = runtimeConfig.passives.team[passiveId];
+  const baseRank = passiveId === 'shield' ? 0 : 1;
+  return meta.baseCostCopper + Math.max(0, rank - baseRank) * (meta.costStepCopper ?? 10);
+}
+
 export class SquadManager {
   private readonly bus: EventBus;
   private readonly stageWidth: number;
@@ -91,7 +98,7 @@ export class SquadManager {
     insurance: 1,
     rich: 1,
     heal: 1,
-    shield: 1,
+    shield: 0,
   };
 
   private unsubscribers: Array<() => void> = [];
@@ -261,9 +268,9 @@ export class SquadManager {
     return candidates[0].hero;
   }
 
-  private applyHeroDamage(hero: HeroController, damage: number): void {
+  private applyHeroDamage(hero: HeroController, damage: number, damageType: DamageType): void {
     if (hero.heroClass === 'monk') return;
-    hero.takeDamage(damage);
+    hero.takeDamage(damage, damageType);
     this.emitSquadUpdated();
   }
 
@@ -297,13 +304,14 @@ export class SquadManager {
 
   private routeEnemyAttack(payload: {
     damage: number;
+    damageType?: DamageType;
     isFlying?: boolean;
     attackerY?: number;
     attackerX?: number;
     targetHeroId?: string;
     hitsWall?: boolean;
   }): void {
-    const { damage, isFlying, attackerY, targetHeroId, hitsWall } = payload;
+    const { damage, damageType = 'slash', isFlying, attackerY, targetHeroId, hitsWall } = payload;
     if (this.castleHp <= 0 || damage <= 0) return;
 
     const wallX = levelStats.barricadeX - 8;
@@ -319,7 +327,7 @@ export class SquadManager {
     if (targetHeroId) {
       const targetHero = this.getHeroById(targetHeroId);
       if (targetHero && targetHero.isAlive()) {
-        this.applyHeroDamage(targetHero, damage);
+        this.applyHeroDamage(targetHero, damage, damageType);
         return;
       }
     }
@@ -327,7 +335,7 @@ export class SquadManager {
     if (isFlying) {
       const towerHero = this.heroes.get('tower');
       if (towerHero && towerHero.isAlive()) {
-        this.applyHeroDamage(towerHero, damage);
+        this.applyHeroDamage(towerHero, damage, damageType);
       } else {
         const towerPos = this.slotPositions.get('tower') ?? {
           x: squadStats.slots.tower.x,
@@ -341,7 +349,7 @@ export class SquadManager {
     const laneY = typeof attackerY === 'number' ? attackerY : squadStats.slots.ground_0.y;
     const defender = this.findGroundLaneDefender(laneY);
     if (defender) {
-      this.applyHeroDamage(defender, damage);
+      this.applyHeroDamage(defender, damage, damageType);
     } else {
       const rowIndex = this.nearestGroundRowIndex(laneY);
       const rowY = (squadStats.slots as Record<HeroSlotId, { y: number }>)[
@@ -642,8 +650,7 @@ export class SquadManager {
   }
 
   getTeamUpgradeCost(passiveId: TeamPassiveId): number {
-    const meta = runtimeConfig.passives.team[passiveId];
-    return meta.baseCostCopper + (this.teamPassives[passiveId] - 1) * (meta.costStepCopper ?? 10);
+    return getTeamPassiveUpgradeCost(passiveId, this.teamPassives[passiveId] ?? 0);
   }
 
   getPersonalUpgradeCost(passiveId: PersonalPassiveId, currentRank: number): number {
@@ -697,7 +704,7 @@ export class SquadManager {
       insurance: 1,
       rich: 1,
       heal: 1,
-      shield: 1,
+      shield: 0,
     };
     this.resetCastle();
     for (const hero of this.heroes.values()) {

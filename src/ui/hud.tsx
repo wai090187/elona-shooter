@@ -54,10 +54,12 @@ interface HudProps {
   stageProgress: StageProgressUi;
   currency: CurrencyUi;
   autoFire: boolean;
+  noCooldown: boolean;
   paused: boolean;
   muted: boolean;
   onSelectMap: (mapNumber: number) => void;
   onToggleAutoFire: () => void;
+  onToggleNoCooldown: () => void;
   onTogglePause: () => void;
   onToggleMute: () => void;
   onReviveOrReset: () => void;
@@ -84,10 +86,12 @@ export function GameHud({
   stageProgress,
   currency,
   autoFire,
+  noCooldown,
   paused,
   muted,
   onSelectMap,
   onToggleAutoFire,
+  onToggleNoCooldown,
   onTogglePause,
   onToggleMute,
   onReviveOrReset,
@@ -248,6 +252,19 @@ export function GameHud({
             }`}
           >
             Auto-Fire: {autoFire ? 'On' : 'Off'}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleNoCooldown}
+            title="Chế độ không hồi chiêu (No Countdown) cho Main Hero"
+            className={`min-h-[36px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              noCooldown
+                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            No CD: {noCooldown ? 'On' : 'Off'}
           </button>
 
           <button

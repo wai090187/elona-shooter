@@ -110,6 +110,39 @@ export function renderMonkSupportEffects(
   ctx.restore();
 }
 
+function drawFourPointStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  alpha: number
+): void {
+  if (alpha <= 0.02 || size <= 0.5) return;
+  const glow = ctx.createRadialGradient(cx, cy, 0.5, cx, cy, size * 1.4);
+  glow.addColorStop(0, `rgba(236, 252, 203, ${(alpha * 0.75).toFixed(2)})`);
+  glow.addColorStop(0.5, `rgba(163, 230, 53, ${(alpha * 0.4).toFixed(2)})`);
+  glow.addColorStop(1, 'rgba(74, 222, 128, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  const arm = size;
+  const waist = Math.max(0.8, size * 0.22);
+  ctx.fillStyle = `rgba(236, 252, 203, ${Math.min(1, alpha * 1.05).toFixed(2)})`;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - arm);
+  ctx.lineTo(cx + waist, cy - waist);
+  ctx.lineTo(cx + arm, cy);
+  ctx.lineTo(cx + waist, cy + waist);
+  ctx.lineTo(cx, cy + arm);
+  ctx.lineTo(cx - waist, cy + waist);
+  ctx.lineTo(cx - arm, cy);
+  ctx.lineTo(cx - waist, cy - waist);
+  ctx.closePath();
+  ctx.fill();
+}
+
 export function renderHeroUnderfootBuffEffects(
   ctx: CanvasRenderingContext2D,
   atlas: LoadedMonkAtlas,
@@ -119,7 +152,48 @@ export function renderHeroUnderfootBuffEffects(
   ctx.imageSmoothingEnabled = false;
 
   for (const snap of snapshots) {
-    if (snap.hp <= 0 || snap.activeVisualBuff !== 'monk_buff_damage') continue;
+    if (snap.hp <= 0) continue;
+
+    if (snap.activeVisualBuff === 'monk_heal_all') {
+      const age = Math.max(0, snap.buffVisualAge ?? 0);
+      const pulse = 0.92 + Math.sin(age * 4) * 0.08;
+      const rx = 31 * pulse;
+      const ry = 10.5 * pulse;
+      const gx = snap.x;
+      const gy = snap.y + 3;
+
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.scale(1, ry / rx);
+      const poolGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, rx);
+      poolGlow.addColorStop(0, 'rgba(236, 252, 203, 0.56)');
+      poolGlow.addColorStop(0.38, 'rgba(163, 230, 53, 0.34)');
+      poolGlow.addColorStop(0.75, 'rgba(74, 222, 128, 0.14)');
+      poolGlow.addColorStop(1, 'rgba(74, 222, 128, 0)');
+      ctx.fillStyle = poolGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const footDots = [
+        { ox: -18, oy: 4, phase: 0.1 },
+        { ox: -9, oy: 6, phase: 0.4 },
+        { ox: 6, oy: 5, phase: 0.7 },
+        { ox: 17, oy: 3, phase: 0.9 },
+        { ox: 12, oy: 1, phase: 0.25 },
+      ];
+      for (const dot of footDots) {
+        const flicker = 0.45 + 0.45 * Math.sin(age * 4.5 + dot.phase * Math.PI * 2);
+        ctx.fillStyle = `rgba(217, 249, 157, ${flicker.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(snap.x + dot.ox, snap.y + dot.oy, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      continue;
+    }
+
+    if (snap.activeVisualBuff !== 'monk_buff_damage') continue;
 
     const clip = atlas.getEffectClip('monk_buff_damage');
     if (!clip || clip.frames.length === 0) continue;
@@ -172,10 +246,39 @@ export function renderHeroBuffEffects(
       continue;
     }
 
+    const age = Math.max(0, snap.buffVisualAge ?? 0);
+
+    if (snap.activeVisualBuff === 'monk_heal_all') {
+      const stars = [
+        { ox: -13, phase: 0.05, size: 4.4, rise: 24 },
+        { ox: 11, phase: 0.38, size: 5.0, rise: 28 },
+        { ox: -3, phase: 0.72, size: 3.8, rise: 22 },
+      ];
+      for (const s of stars) {
+        const cycle = (age * 0.72 + s.phase) % 1;
+        const starAlpha = Math.sin(cycle * Math.PI) * 0.92;
+        const sx = snap.x + s.ox + Math.sin(age * 2 + s.phase * 6) * 2;
+        const sy = snap.y - 3 - cycle * s.rise;
+        drawFourPointStar(ctx, sx, sy, s.size, starAlpha);
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const cycle = (age * 0.85 + i * 0.25) % 1;
+        const mx = snap.x + Math.sin(age * 2.4 + i * 1.9) * 16;
+        const my = snap.y + 1 - cycle * 26;
+        const ma = Math.sin(cycle * Math.PI) * 0.65;
+        if (ma <= 0.02) continue;
+        ctx.fillStyle = `rgba(190, 242, 100, ${ma.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      continue;
+    }
+
     const clip = atlas.getEffectClip(snap.activeVisualBuff);
     if (!clip || clip.frames.length === 0) continue;
 
-    const age = Math.max(0, snap.buffVisualAge ?? 0);
     const loopIndices =
       snap.activeVisualBuff === 'monk_shield_single'
         ? [1, 2, 3, 4].filter((idx) => idx < clip.frames.length)

@@ -34,7 +34,6 @@ interface SpriteInspectorProps {
 const ARCHER_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
   { key: 'idle', label: 'Idle' },
   { key: 'shoot', label: 'Aimed Shot' },
-  { key: 'quick_shot', label: 'Quick Shot' },
   { key: 'move', label: 'Move' },
   { key: 'jump', label: 'Jump' },
   { key: 'hurt', label: 'Hurt' },

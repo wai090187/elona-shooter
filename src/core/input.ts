@@ -53,7 +53,6 @@ export class InputController {
 
     const archerActions: Record<string, PlayerActionState> = {
       KeyJ: 'shoot',
-      KeyQ: 'quick_shot',
       Digit1: 'skill_ice_pierce',
       Digit2: 'skill_ice_rain',
       Digit3: 'skill_fire_phoenix',

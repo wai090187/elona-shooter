@@ -41,10 +41,14 @@ export function renderCombatProjectiles(
       ctx.save();
       ctx.translate(Math.round(proj.x), Math.round(proj.y));
       ctx.rotate(proj.angle);
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
-      ctx.fillRect(-16, -2, 16, 4);
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(-5, -1.5, 10, 3);
+      const tracerGrad = ctx.createLinearGradient(-34, 0, 8, 0);
+      tracerGrad.addColorStop(0, 'rgba(251, 191, 36, 0)');
+      tracerGrad.addColorStop(0.55, 'rgba(251, 191, 36, 0.55)');
+      tracerGrad.addColorStop(1, 'rgba(254, 249, 195, 0.96)');
+      ctx.fillStyle = tracerGrad;
+      ctx.fillRect(-34, -1.6, 40, 3.2);
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(-2, -1.5, 8, 3);
       ctx.restore();
       continue;
     }
@@ -53,8 +57,21 @@ export function renderCombatProjectiles(
       const pierceDef = gunnerDefs.gun_pierce_small;
       const frame = pierceDef?.frames?.[0];
       const img = frame ? gunnerAtlas.getFrameImage(frame.file) : null;
+      ctx.save();
+      ctx.translate(Math.round(proj.x), Math.round(proj.y));
+      ctx.rotate(proj.angle);
+      const trailGrad = ctx.createLinearGradient(-64, 0, 12, 0);
+      trailGrad.addColorStop(0, 'rgba(14, 165, 233, 0)');
+      trailGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.68)');
+      trailGrad.addColorStop(1, 'rgba(224, 242, 254, 0.95)');
+      ctx.fillStyle = trailGrad;
+      ctx.fillRect(-64, -3.5, 72, 7);
+      ctx.fillStyle = 'rgba(240, 249, 255, 0.95)';
+      ctx.fillRect(-28, -1.3, 38, 2.6);
+      ctx.restore();
+
       if (img && frame) {
-        const pScale = spriteScale * 0.68;
+        const pScale = spriteScale * 0.95;
         ctx.save();
         ctx.translate(Math.round(proj.x), Math.round(proj.y));
         ctx.scale(proj.direction, 1);
@@ -237,6 +254,14 @@ export function renderCombatProjectiles(
         ctx.translate(Math.round(proj.x), Math.round(proj.y));
         ctx.scale(proj.direction, 1);
         ctx.rotate(drawRotation);
+        ctx.strokeStyle = 'rgba(45, 212, 191, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.85, -3);
+        ctx.lineTo(-w * 0.15, -3);
+        ctx.moveTo(-w * 0.75, 3);
+        ctx.lineTo(-w * 0.1, 3);
+        ctx.stroke();
         ctx.drawImage(singleImg, 0, sy, singleFrame.width, sh, -w / 2, -h / 2, w, h);
         ctx.restore();
       }
@@ -245,7 +270,11 @@ export function renderCombatProjectiles(
 
     ctx.save();
     ctx.translate(Math.round(proj.x), Math.round(proj.y));
-    ctx.scale(proj.direction, 1);
+    const widthScale =
+      proj.type === 'ice_rain' ? 1.55 : proj.type === 'fire_phoenix' ? 1.65 : 1;
+    const heightScale =
+      proj.type === 'ice_rain' ? 1.08 : proj.type === 'fire_phoenix' ? 1.65 : 1;
+    ctx.scale(proj.direction * widthScale, heightScale);
     if (proj.kind === 'linear') {
       ctx.rotate(drawRotation);
     }
@@ -273,6 +302,84 @@ export function renderCombatProjectiles(
       ctx.lineTo(-coneLen, coneHalf);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'muzzle_pierce_rail') {
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      ctx.scale(ef.direction, 1);
+      const ringRx = 5 + progress * 10;
+      const ringRy = 10 + progress * 20;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.92})`;
+      ctx.lineWidth = 3 * (1 - progress * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(6, 0, ringRx, ringRy, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const lanceLen = 46 * (1 - progress * 0.35);
+      ctx.fillStyle = `rgba(125, 211, 252, ${alpha * 0.85})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(lanceLen, 0);
+      ctx.lineTo(0, 7);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = `rgba(240, 249, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -3);
+      ctx.lineTo(lanceLen * 0.78, 0);
+      ctx.lineTo(0, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'pierce_hit_spark') {
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      ctx.scale(ef.direction, 1);
+      const ringR = 7 + progress * 22;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.9})`;
+      ctx.lineWidth = 2.4 * (1 - progress * 0.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(224, 242, 254, ${alpha})`;
+      ctx.lineWidth = 2;
+      for (const dy of [-8, 0, 8]) {
+        ctx.beginPath();
+        ctx.moveTo(-6, dy * 0.4);
+        ctx.lineTo(14 + progress * 18, dy * (1 + progress));
+        ctx.stroke();
+      }
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'bullet_crosshair_impact') {
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      const ringR = 5 + progress * 16;
+      ctx.strokeStyle = `rgba(253, 224, 71, ${alpha * 0.9})`;
+      ctx.lineWidth = 2 * (1 - progress * 0.45);
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const ray = 7 + progress * 8;
+      ctx.strokeStyle = `rgba(254, 249, 195, ${alpha})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-ray, 0);
+      ctx.lineTo(ray, 0);
+      ctx.moveTo(0, -ray);
+      ctx.lineTo(0, ray);
+      ctx.stroke();
       ctx.restore();
       continue;
     }
@@ -509,28 +616,85 @@ export function renderCombatProjectiles(
     if (ef.type === 'sword_tornado_ring') {
       ctx.save();
       ctx.translate(Math.round(ef.x), Math.round(ef.y));
-      const rx = 22 + progress * 38;
-      const ry = 8 + progress * 14;
-      ctx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.85})`;
-      ctx.lineWidth = 3.5 * (1 - progress * 0.5);
+      const baseR = Math.max(84, ef.length ?? 105);
+      const rx = baseR * (0.55 + progress * 0.62);
+      const ry = rx * 0.36;
+      const spin = progress * Math.PI * 5;
+
+      ctx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.88})`;
+      ctx.lineWidth = 5 * (1 - progress * 0.45);
       ctx.beginPath();
       ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
+
+      ctx.strokeStyle = `rgba(224, 242, 254, ${alpha * 0.9})`;
+      ctx.lineWidth = 2.6 * (1 - progress * 0.4);
+      ctx.beginPath();
+      ctx.ellipse(0, -14 - progress * 24, rx * 0.72, ry * 0.72, 0, spin, spin + Math.PI * 1.45);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(94, 234, 212, ${alpha * 0.78})`;
+      ctx.lineWidth = 3 * (1 - progress * 0.45);
+      ctx.beginPath();
+      ctx.ellipse(0, -28 - progress * 42, rx * 0.48, ry * 0.5, 0, -spin, -spin + Math.PI * 1.3);
+      ctx.stroke();
+
       ctx.restore();
       continue;
     }
 
     if (ef.type === 'sword_lightning_bolt') {
+      const boltLen = Math.max(44, ef.length ?? 60);
       ctx.save();
       ctx.translate(Math.round(ef.x), Math.round(ef.y));
       ctx.scale(ef.direction, 1);
       ctx.strokeStyle = `rgba(253, 224, 71, ${alpha})`;
       ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(-16, -6);
-      ctx.lineTo(-2, 6);
-      ctx.lineTo(16, -8);
-      ctx.lineTo(44, 2);
+      ctx.moveTo(-12, -6);
+      ctx.lineTo(boltLen * 0.25, 7);
+      ctx.lineTo(boltLen * 0.52, -9);
+      ctx.lineTo(boltLen * 0.78, 5);
+      ctx.lineTo(boltLen, -2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(254, 249, 195, ${alpha})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-8, -3);
+      ctx.lineTo(boltLen * 0.3, 4);
+      ctx.lineTo(boltLen * 0.65, -5);
+      ctx.lineTo(boltLen, -1);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'sword_combo_slash') {
+      const step = ef.comboStep ?? 1;
+      const tilt = step === 1 ? -0.38 : step === 2 ? 0.36 : 0;
+      const radius = (step === 3 ? 40 : 32) + progress * 16;
+      const outerColor =
+        step === 3
+          ? `rgba(250, 204, 21, ${alpha})`
+          : `rgba(56, 189, 248, ${alpha * 0.95})`;
+      const innerColor =
+        step === 3
+          ? `rgba(254, 249, 195, ${alpha})`
+          : `rgba(224, 242, 254, ${alpha})`;
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      ctx.scale(ef.direction, 1);
+      ctx.rotate(tilt);
+      ctx.strokeStyle = outerColor;
+      ctx.lineWidth = (step === 3 ? 8 : 6) * (1 - progress * 0.45);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-4, 0, radius, -1.1, 1.1);
+      ctx.stroke();
+      ctx.strokeStyle = innerColor;
+      ctx.lineWidth = step === 3 ? 3.2 : 2.4;
+      ctx.beginPath();
+      ctx.arc(-2, 0, radius, -0.88, 0.88);
       ctx.stroke();
       ctx.restore();
       continue;
@@ -571,23 +735,45 @@ export function renderCombatProjectiles(
     if (!img) continue;
 
     if (ef.type === 'fire_explosion') {
-      const blastRingR = 24 + progress * 96;
+      const blastRingR = 36 + progress * 140;
       ctx.save();
-      ctx.strokeStyle = `rgba(251, 146, 60, ${alpha * 0.8})`;
-      ctx.lineWidth = 3.5 * (1 - progress * 0.5);
+      ctx.strokeStyle = `rgba(251, 146, 60, ${alpha * 0.85})`;
+      ctx.lineWidth = 4.5 * (1 - progress * 0.5);
       ctx.beginPath();
       ctx.arc(Math.round(ef.x), Math.round(ef.y), blastRingR, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    const popScale =
-      ef.type === 'fire_explosion' ? (0.85 + Math.sin(progress * Math.PI) * 0.3) * 1.5 : 1;
+    if (ef.type === 'ice_rain_impact') {
+      const rx = 28 + progress * 68;
+      const ry = 10 + progress * 18;
+      ctx.save();
+      ctx.strokeStyle = `rgba(125, 211, 252, ${alpha * 0.78})`;
+      ctx.lineWidth = 2.6 * (1 - progress * 0.45);
+      ctx.beginPath();
+      ctx.ellipse(Math.round(ef.x), Math.round(ef.y), rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const popScaleX =
+      ef.type === 'fire_explosion'
+        ? (0.85 + Math.sin(progress * Math.PI) * 0.3) * 2.15
+        : ef.type === 'ice_rain_impact'
+        ? 2
+        : 1;
+    const popScaleY =
+      ef.type === 'fire_explosion'
+        ? (0.85 + Math.sin(progress * Math.PI) * 0.3) * 2.15
+        : ef.type === 'ice_rain_impact'
+        ? 1.15
+        : 1;
 
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
-    ctx.scale(ef.direction * popScale, popScale);
+    ctx.scale(ef.direction * popScaleX, popScaleY);
     const w = frameMeta.width * spriteScale;
     const h = frameMeta.height * spriteScale;
     ctx.drawImage(img, -w / 2, -h / 2, w, h);

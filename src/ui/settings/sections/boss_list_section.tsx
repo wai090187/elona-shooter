@@ -1,19 +1,35 @@
+import {
+  ARMOR_LABELS,
+  ARMOR_TYPES,
+  DAMAGE_LABELS,
+  DAMAGE_TYPES,
+} from '../../../shared/damage_matrix';
 import { BOSS_TIER_ORDER, type RuntimeGameConfig } from '../../../shared/runtime_config';
 import type { BossKind } from '../../../shared/types';
-import { NumberInput, TextInput } from '../settings_inputs';
+import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
+
+const ARMOR_OPTIONS = ARMOR_TYPES.map((value) => ({ value, label: ARMOR_LABELS[value] }));
+const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
 
 interface BossListSectionProps {
   draft: RuntimeGameConfig;
+  kinds?: readonly BossKind[];
   onUpdateBoss: (
     kind: BossKind,
     patch: Partial<RuntimeGameConfig['bosses'][BossKind]>
   ) => void;
 }
 
-export function BossListSection({ draft, onUpdateBoss }: BossListSectionProps) {
+export function BossListSection({
+  draft,
+  kinds = BOSS_TIER_ORDER,
+  onUpdateBoss,
+}: BossListSectionProps) {
+  if (kinds.length === 0) return null;
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      {BOSS_TIER_ORDER.map((kind) => {
+      {kinds.map((kind) => {
         const boss = draft.bosses[kind];
         const score = boss.maxHp + boss.damage * 10;
         return (
@@ -34,6 +50,18 @@ export function BossListSection({ draft, onUpdateBoss }: BossListSectionProps) {
                 label="Tên Boss"
                 value={boss.displayName}
                 onChange={(val) => onUpdateBoss(kind, { displayName: val })}
+              />
+              <SelectInput
+                label="Loại giáp (Armor)"
+                value={boss.armorType}
+                options={ARMOR_OPTIONS}
+                onChange={(val) => onUpdateBoss(kind, { armorType: val })}
+              />
+              <SelectInput
+                label="Loại sát thương"
+                value={boss.damageType}
+                options={DAMAGE_OPTIONS}
+                onChange={(val) => onUpdateBoss(kind, { damageType: val })}
               />
               <NumberInput
                 label="Máu (HP)"

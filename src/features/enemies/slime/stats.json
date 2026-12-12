@@ -1,6 +1,8 @@
 {
   "id": "slime",
   "displayName": "Slime",
+  "armorType": "medium",
+  "damageType": "magic",
   "maxHp": 20,
   "speed": 40,
   "damage": 1,

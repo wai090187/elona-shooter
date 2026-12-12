@@ -1,5 +1,7 @@
 import { getRuntimeUnitStats } from '../runtime_config';
 import type {
+  ArmorType,
+  DamageType,
   EnemyAnimState,
   EnemyKind,
   TargetSnapshot,
@@ -12,6 +14,8 @@ export function computeUnitScore(maxHp: number, damage: number): number {
 export interface EnemyActor {
   readonly id: number;
   readonly kind: EnemyKind;
+  armorType: ArmorType;
+  damageType: DamageType;
   x: number;
   y: number;
   hoverHeight: number;
@@ -44,6 +48,8 @@ export interface EnemyActor {
   burnTimer: number;
   burnTickTimer: number;
   burnKillerId?: string;
+  slowPercent: number;
+  slowTimer: number;
   update: (
     dt: number,
     barricadeStopX: number,
@@ -54,12 +60,14 @@ export interface EnemyActor {
   takeHit: (damage: number) => boolean;
   applyKnockback: (dx: number) => void;
   applyBurn: (dps: number, duration: number, attackerId?: string) => void;
+  applySlow: (percent: number, duration: number) => void;
 }
 
 export function toTargetSnapshot(actor: EnemyActor): TargetSnapshot {
   return {
     id: actor.id,
     kind: actor.kind,
+    armorType: actor.armorType,
     x: actor.x,
     y: actor.y,
     hoverHeight: actor.hoverHeight,
@@ -76,6 +84,7 @@ export function toTargetSnapshot(actor: EnemyActor): TargetSnapshot {
     alive: actor.alive,
     dying: actor.dying,
     burning: actor.burnTimer > 0 && actor.alive,
+    slowed: actor.slowTimer > 0 && actor.alive,
     animState: actor.animState,
     frameIndex: actor.frameIndex,
     spriteScale: actor.spriteScale,
@@ -87,6 +96,8 @@ export function syncEnemyActorRuntimeStats(actor: EnemyActor): void {
   const s = getRuntimeUnitStats(actor.kind);
   if (!s) return;
   const oldMax = actor.maxHp;
+  actor.armorType = s.armorType;
+  actor.damageType = s.damageType;
   actor.maxHp = s.maxHp;
   if (actor.alive && oldMax > 0) {
     actor.hp = Math.max(1, Math.min(s.maxHp, Math.round((actor.hp / oldMax) * s.maxHp)));

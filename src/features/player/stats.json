@@ -1,6 +1,8 @@
 {
   "id": "archer_hero",
   "displayName": "Silver Horn Archer",
+  "armorType": "light",
+  "damageType": "thrust",
   "maxHp": 100,
   "baseDamage": 10,
   "critChancePercent": 10,
@@ -13,22 +15,14 @@
   "facing": -1,
   "spriteScale": 0.525,
   "attackCooldown": 0.93,
-  "quickShotCooldown": 0.64,
   "stationaryPost": true,
   "skills": {
-    "quick_shot": {
-      "label": "Quick Shot",
-      "hotkey": "Q",
-      "cooldown": 0.64,
-      "projectileType": "arrow",
-      "damagePercent": 80,
-      "damage": 8
-    },
     "shoot": {
       "label": "Aimed Shot",
       "hotkey": "J",
       "cooldown": 0.93,
       "projectileType": "arrow",
+      "damageType": "thrust",
       "damagePercent": 100,
       "damage": 10
     },
@@ -37,6 +31,7 @@
       "hotkey": "1",
       "cooldown": 7.0,
       "projectileType": "ice_pierce",
+      "damageType": "magic",
       "damagePercent": 240,
       "damage": 24
     },
@@ -45,14 +40,17 @@
       "hotkey": "2",
       "cooldown": 10.0,
       "projectileType": "ice_rain",
+      "damageType": "magic",
       "damagePercent": 300,
-      "damage": 30
+      "damage": 30,
+      "pelletCount": 5
     },
     "skill_fire_phoenix": {
       "label": "Phoenix Arrow",
       "hotkey": "3",
       "cooldown": 12.0,
       "projectileType": "fire_phoenix",
+      "damageType": "magic",
       "damagePercent": 420,
       "damage": 42
     },
@@ -61,16 +59,20 @@
       "hotkey": "4",
       "cooldown": 9.0,
       "projectileType": "wind_volley",
+      "damageType": "thrust",
       "damagePercent": 280,
       "damage": 28,
       "pelletCount": 5,
-      "spreadRad": 0.34
+      "spreadRad": 0.34,
+      "slowPercent": 30,
+      "slowDuration": 3.0
     },
     "skill_light_beam": {
       "label": "Solar Judgment",
       "hotkey": "5",
       "cooldown": 30.0,
       "projectileType": "light_beam",
+      "damageType": "magic",
       "damagePercent": 600,
       "damage": 60
     }

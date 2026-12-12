@@ -1,6 +1,8 @@
 {
   "id": "bird",
   "displayName": "Sky Hawk",
+  "armorType": "light",
+  "damageType": "slash",
   "maxHp": 14,
   "speed": 108,
   "damage": 1,

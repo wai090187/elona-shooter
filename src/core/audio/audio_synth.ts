@@ -45,19 +45,3 @@ export function playHitSynth(ctx: AudioContext): void {
   osc.start(now);
   osc.stop(now + 0.09);
 }
-
-export function playSupportSynth(ctx: AudioContext, kind: SynthShotKind): void {
-  const now = ctx.currentTime;
-  const [f0, f1, wave] = SYNTH_SHOT_FREQS[kind];
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = wave;
-  osc.frequency.setValueAtTime(f0, now);
-  osc.frequency.exponentialRampToValueAtTime(f1, now + 0.22);
-  gain.gain.setValueAtTime(0.06, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.25);
-}

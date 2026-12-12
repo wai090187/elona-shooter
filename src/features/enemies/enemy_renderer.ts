@@ -72,6 +72,23 @@ export function renderEnemyActor(
     }
   }
 
+  if (enemy.alive && enemy.slowed) {
+    const t = Date.now() * 0.008;
+    ctx.strokeStyle = 'rgba(45, 212, 191, 0.82)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, shadowRadiusX + 3, 6.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 2; i++) {
+      const ang = t + i * Math.PI;
+      const sx = x + Math.cos(ang) * (shadowRadiusX * 0.72);
+      const sy = drawY - 10 + Math.sin(ang) * 4;
+      ctx.fillStyle = 'rgba(153, 246, 228, 0.85)';
+      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 3, 3);
+    }
+  }
+
   // HP bar while alive
   if (enemy.alive) {
     const barW =

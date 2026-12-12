@@ -1,5 +1,9 @@
 export type FacingDirection = -1 | 1;
 
+export type ArmorType = 'light' | 'medium' | 'heavy';
+
+export type DamageType = 'slash' | 'thrust' | 'crush' | 'magic';
+
 export type HeroClass = 'archer' | 'gunner' | 'swordman' | 'monk';
 
 export type HeroSlotId =

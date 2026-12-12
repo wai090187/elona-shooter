@@ -1,6 +1,8 @@
 {
   "id": "swordman_hero",
   "displayName": "Vanguard Swordman",
+  "armorType": "heavy",
+  "damageType": "slash",
   "maxHp": 200,
   "baseDamage": 14,
   "critChancePercent": 5,
@@ -22,6 +24,7 @@
       "hotkey": "J",
       "cooldown": 0.65,
       "projectileType": "sword_slash",
+      "damageType": "slash",
       "damagePercent": 100,
       "damage": 14
     },
@@ -30,6 +33,7 @@
       "hotkey": "1",
       "cooldown": 7.0,
       "projectileType": "sword_fire",
+      "damageType": "magic",
       "damagePercent": 240,
       "damage": 34,
       "dotDps": 8,
@@ -40,26 +44,31 @@
       "hotkey": "2",
       "cooldown": 10.0,
       "projectileType": "sword_tornado",
+      "damageType": "slash",
       "damagePercent": 280,
       "damage": 39,
       "knockbackX": 84
     },
     "sword_lightning": {
-      "label": "Thunder Dash",
+      "label": "Thunder Thrust",
       "hotkey": "3",
       "cooldown": 9.0,
       "projectileType": "sword_lightning",
+      "damageType": "thrust",
       "damagePercent": 320,
       "damage": 45,
+      "dashDistance": 72,
       "knockbackX": 72
     },
     "sword_wave": {
-      "label": "Gale Crescent",
+      "label": "Triple Slash",
       "hotkey": "4",
       "cooldown": 8.0,
       "projectileType": "sword_wave",
-      "damagePercent": 260,
-      "damage": 36,
+      "damageType": "slash",
+      "damagePercent": 110,
+      "damage": 15,
+      "comboHits": 3,
       "knockbackX": 64
     },
     "sword_pillar": {
@@ -67,6 +76,7 @@
       "hotkey": "5",
       "cooldown": 30.0,
       "projectileType": "sword_pillar",
+      "damageType": "magic",
       "damagePercent": 600,
       "damage": 84,
       "knockbackX": 110

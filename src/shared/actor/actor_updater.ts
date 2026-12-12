@@ -54,17 +54,25 @@ export function advanceEnemyActorUpdate(
     if (actor.dying || !actor.alive) return;
   }
 
+  if (actor.slowTimer > 0) {
+    actor.slowTimer = Math.max(0, actor.slowTimer - dt);
+    if (actor.slowTimer <= 0) {
+      actor.slowPercent = 0;
+    }
+  }
+
   if (actor.hitFlashTimer > 0) {
     actor.hitFlashTimer = Math.max(0, actor.hitFlashTimer - dt);
   }
 
+  const slowMult = actor.slowTimer > 0 ? Math.max(0.1, 1 - actor.slowPercent / 100) : 1;
   const effectiveStopX = Math.min(barricadeStopX, actor.stopDistance);
   const isRanged = Number.isFinite(actor.stopDistance);
   const attackReachX = effectiveStopX - (isRanged ? 0 : 14);
 
   if (actor.x < attackReachX) {
     if (actor.animState !== 'attack') {
-      actor.x += actor.speed * dt;
+      actor.x += actor.speed * slowMult * dt;
     }
     if (actor.animState === 'hurt' && actor.hitFlashTimer <= 0) {
       actor.animState = 'move';
@@ -73,7 +81,7 @@ export function advanceEnemyActorUpdate(
     }
   } else {
     if (actor.x < effectiveStopX && actor.animState !== 'attack') {
-      actor.x = Math.min(effectiveStopX, actor.x + actor.speed * dt);
+      actor.x = Math.min(effectiveStopX, actor.x + actor.speed * slowMult * dt);
     }
     actor.attackTimer += dt;
     if (actor.attackTimer >= actor.attackInterval && actor.animState !== 'attack') {
@@ -184,4 +192,14 @@ export function applyEnemyActorBurn(
   actor.burnDps = Math.max(actor.burnDps, dps);
   actor.burnTimer = Math.max(actor.burnTimer, duration);
   if (attackerId) actor.burnKillerId = attackerId;
+}
+
+export function applyEnemyActorSlow(
+  actor: EnemyActor,
+  percent: number,
+  duration: number
+): void {
+  if (!actor.alive || percent <= 0 || duration <= 0) return;
+  actor.slowPercent = Math.max(actor.slowPercent, Math.min(90, percent));
+  actor.slowTimer = Math.max(actor.slowTimer, duration);
 }

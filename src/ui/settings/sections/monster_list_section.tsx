@@ -1,19 +1,35 @@
+import {
+  ARMOR_LABELS,
+  ARMOR_TYPES,
+  DAMAGE_LABELS,
+  DAMAGE_TYPES,
+} from '../../../shared/damage_matrix';
 import { MONSTER_TIER_ORDER, type RuntimeGameConfig } from '../../../shared/runtime_config';
 import type { RegularEnemyKind } from '../../../shared/types';
-import { NumberInput, TextInput } from '../settings_inputs';
+import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
+
+const ARMOR_OPTIONS = ARMOR_TYPES.map((value) => ({ value, label: ARMOR_LABELS[value] }));
+const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
 
 interface MonsterListSectionProps {
   draft: RuntimeGameConfig;
+  kinds?: readonly RegularEnemyKind[];
   onUpdateMonster: (
     kind: RegularEnemyKind,
     patch: Partial<RuntimeGameConfig['monsters'][RegularEnemyKind]>
   ) => void;
 }
 
-export function MonsterListSection({ draft, onUpdateMonster }: MonsterListSectionProps) {
+export function MonsterListSection({
+  draft,
+  kinds = MONSTER_TIER_ORDER,
+  onUpdateMonster,
+}: MonsterListSectionProps) {
+  if (kinds.length === 0) return null;
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      {MONSTER_TIER_ORDER.map((kind) => {
+      {kinds.map((kind) => {
         const monster = draft.monsters[kind];
         const score = monster.maxHp + monster.damage * 10;
         return (
@@ -34,6 +50,18 @@ export function MonsterListSection({ draft, onUpdateMonster }: MonsterListSectio
                 label="Tên quái"
                 value={monster.displayName}
                 onChange={(val) => onUpdateMonster(kind, { displayName: val })}
+              />
+              <SelectInput
+                label="Loại giáp (Armor)"
+                value={monster.armorType}
+                options={ARMOR_OPTIONS}
+                onChange={(val) => onUpdateMonster(kind, { armorType: val })}
+              />
+              <SelectInput
+                label="Loại sát thương"
+                value={monster.damageType}
+                options={DAMAGE_OPTIONS}
+                onChange={(val) => onUpdateMonster(kind, { damageType: val })}
               />
               <NumberInput
                 label="Máu (HP)"
