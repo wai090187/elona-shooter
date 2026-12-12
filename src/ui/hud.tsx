@@ -1,5 +1,16 @@
-import { Coins, Pause, Play, RotateCcw, Shield, Sparkles, Volume2, VolumeX } from 'lucide-react';
-import type { HeroClass, PlayerActionState } from '../shared/types';
+import {
+  Coins,
+  HeartPulse,
+  Pause,
+  Play,
+  RotateCcw,
+  Shield,
+  Sparkles,
+  Swords,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import type { HeroClass } from '../shared/types';
 
 export interface StageProgressUi {
   mapNumber: number;
@@ -33,11 +44,13 @@ interface HudProps {
   ammo: number;
   maxAmmo: number;
   reloadRemaining: number;
-  state: PlayerActionState;
-  frameIndex: number;
-  totalFrames: number;
-  totalDefeated: number;
-  totalFired: number;
+  damageBuffPercent?: number;
+  damageBuffRemaining?: number;
+  shieldBuffRemaining?: number;
+  healBuffRemaining?: number;
+  healBuffPerSec?: number;
+  castleHp: number;
+  castleMaxHp: number;
   stageProgress: StageProgressUi;
   currency: CurrencyUi;
   autoFire: boolean;
@@ -50,27 +63,6 @@ interface HudProps {
   onReviveOrReset: () => void;
 }
 
-const STATE_LABELS: Record<PlayerActionState, string> = {
-  idle: 'Idle',
-  move: 'Patrol',
-  jump: 'Jump',
-  quick_shot: 'Quick Shot',
-  shoot: 'Primary Attack',
-  hurt: 'Hurt',
-  death: 'Defeated',
-  skill_ice_pierce: 'Frost Lance',
-  skill_ice_rain: 'Glacial Volley',
-  skill_fire_phoenix: 'Phoenix Arrow',
-  skill_wind_volley: 'Gale Tri-Shot',
-  skill_light_beam: 'Solar Judgment',
-  gun_pierce_recoil: 'Recoil Piercer',
-  gun_bazooka: 'Long Bazooka',
-  gun_shotgun: 'Knockback Shotgun',
-  gun_flamethrower: 'Flamethrower DOT',
-  gun_grenade_trio: '3x Timed Grenades',
-  reload: 'Reloading',
-};
-
 export function GameHud({
   heroClass,
   hp,
@@ -82,11 +74,13 @@ export function GameHud({
   ammo,
   maxAmmo,
   reloadRemaining,
-  state,
-  frameIndex,
-  totalFrames,
-  totalDefeated,
-  totalFired,
+  damageBuffPercent = 0,
+  damageBuffRemaining = 0,
+  shieldBuffRemaining = 0,
+  healBuffRemaining = 0,
+  healBuffPerSec = 0,
+  castleHp,
+  castleMaxHp,
   stageProgress,
   currency,
   autoFire,
@@ -98,7 +92,8 @@ export function GameHud({
   onToggleMute,
   onReviveOrReset,
 }: HudProps) {
-  const hpPercent = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+  const hpPercent = Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100));
+  const shieldPercent = Math.max(0, Math.min(100, (shield / Math.max(1, maxHp)) * 100));
   const expPercent = Math.max(0, Math.min(100, (exp / Math.max(1, expToNextLevel)) * 100));
   const statusText = hp <= 0 ? 'FALLEN' : hpPercent < 35 ? 'CRITICAL' : 'READY';
 
@@ -106,25 +101,82 @@ export function GameHud({
     <div className="flex flex-col gap-2 border-b border-slate-800 bg-slate-900/90 px-5 py-3">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-4">
+          {/* Castle HP */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-rose-300">Castle</span>
+            <div className="h-2.5 w-20 overflow-hidden rounded-sm bg-slate-800">
+              <div
+                className="h-full origin-left bg-rose-500 transition-transform duration-150"
+                style={{
+                  transform: `scaleX(${Math.max(0, Math.min(1, castleHp / Math.max(1, castleMaxHp)))})`,
+                }}
+              />
+            </div>
+            <span className="font-mono text-xs font-medium tabular-nums text-rose-200">
+              {castleHp}/{castleMaxHp}
+            </span>
+          </div>
+
           {/* Health & Shield */}
           <div className="flex items-center gap-2.5">
             <span className="text-xs font-medium text-slate-400">
-              {heroClass === 'gunner' ? 'Gunner' : 'Archer'} HP
+              {heroClass === 'gunner'
+                ? 'Gunner'
+                : heroClass === 'swordman'
+                ? 'Swordman'
+                : heroClass === 'monk'
+                ? 'Monk'
+                : 'Archer'}{' '}
+              HP
             </span>
-            <div className="h-2.5 w-24 overflow-hidden rounded-sm bg-slate-800">
+            <div className="relative h-2.5 w-24 overflow-hidden rounded-sm bg-slate-800">
               <div
                 className={`h-full transition-transform duration-150 origin-left ${
                   hp <= 0 ? 'bg-slate-600' : hpPercent < 35 ? 'bg-rose-500' : 'bg-emerald-500'
                 }`}
                 style={{ transform: `scaleX(${hpPercent / 100})` }}
               />
+              {shield > 0 && (
+                <div
+                  className="pointer-events-none absolute inset-0 origin-left bg-gradient-to-r from-slate-300/95 via-slate-100/95 to-slate-300/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] transition-transform duration-150"
+                  style={{ transform: `scaleX(${shieldPercent / 100})` }}
+                />
+              )}
             </div>
             <span className="font-mono text-xs font-medium tabular-nums text-slate-200">
               {hp}/{maxHp}
             </span>
             {shield > 0 && (
-              <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-sky-300">
-                <Shield className="h-3 w-3" />+{shield}
+              <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-slate-200">
+                <Shield className="h-3 w-3 text-slate-300" />+{shield}
+              </span>
+            )}
+            {(shieldBuffRemaining > 0 || damageBuffRemaining > 0 || healBuffRemaining > 0) && (
+              <span className="inline-flex items-center gap-1">
+                {shieldBuffRemaining > 0 && (
+                  <span
+                    title={`Khiên Monk (${shieldBuffRemaining.toFixed(1)}s)`}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded border border-sky-400/60 bg-sky-500/15 text-sky-300"
+                  >
+                    <Shield className="h-3 w-3" />
+                  </span>
+                )}
+                {damageBuffRemaining > 0 && (
+                  <span
+                    title={`+${Math.round(damageBuffPercent)}% Sát thương (${damageBuffRemaining.toFixed(1)}s)`}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded border border-orange-400/60 bg-orange-500/15 text-orange-300"
+                  >
+                    <Swords className="h-3 w-3" />
+                  </span>
+                )}
+                {healBuffRemaining > 0 && (
+                  <span
+                    title={`+${healBuffPerSec} HP/s (${healBuffRemaining.toFixed(1)}s)`}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded border border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
+                  >
+                    <HeartPulse className="h-3 w-3" />
+                  </span>
+                )}
               </span>
             )}
             <span className="font-mono text-[11px] text-slate-400">· {statusText}</span>
@@ -257,18 +309,6 @@ export function GameHud({
               {stageProgress.mapRemaining}/{stageProgress.mapTotal}
             </span>
           )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-slate-200">{STATE_LABELS[state]}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums text-sky-300">
-            Frame {String(frameIndex + 1).padStart(2, '0')}/{String(totalFrames).padStart(2, '0')}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">Shots {totalFired}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">Defeated {totalDefeated}</span>
         </div>
       </div>
     </div>

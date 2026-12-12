@@ -1,0 +1,97 @@
+import type { RuntimeGameConfig, TeamPassiveConfig } from '../../../shared/runtime_config';
+import type { TeamPassiveId } from '../../../shared/types';
+import { NumberInput, TextInput } from '../settings_inputs';
+
+const TEAM_PASSIVE_ORDER: readonly TeamPassiveId[] = [
+  'cook',
+  'insurance',
+  'rich',
+  'heal',
+  'shield',
+];
+
+interface TeamPassivesSectionProps {
+  teamPassives: RuntimeGameConfig['passives']['team'];
+  onUpdateTeamPassive: (id: TeamPassiveId, patch: Partial<TeamPassiveConfig>) => void;
+}
+
+export function TeamPassivesSection({
+  teamPassives,
+  onUpdateTeamPassive,
+}: TeamPassivesSectionProps) {
+  return (
+    <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
+      <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 className="font-display text-sm font-semibold text-emerald-400">
+          Bị động Team (Team Passives)
+        </h3>
+        <span className="text-[11px] text-slate-400">Áp dụng cho toàn đội hình</span>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {TEAM_PASSIVE_ORDER.map((id) => {
+          const item = teamPassives[id];
+          const isInsurance = id === 'insurance';
+          return (
+            <div
+              key={id}
+              className="rounded-md border border-slate-800 bg-slate-950/60 p-3"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-100">{item.label}</span>
+                <span className="font-mono text-[11px] text-slate-400">{id}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <TextInput
+                  label="Tên hiển thị"
+                  value={item.label}
+                  onChange={(val) => onUpdateTeamPassive(id, { label: val })}
+                />
+                {isInsurance ? (
+                  <NumberInput
+                    label="Đồng mỗi hit Tường"
+                    value={item.stepCopper ?? 1}
+                    min={0}
+                    onChange={(val) =>
+                      onUpdateTeamPassive(id, { stepCopper: Math.round(val) })
+                    }
+                  />
+                ) : (
+                  <NumberInput
+                    label="Chỉ số mỗi cấp (%)"
+                    value={item.stepPercent ?? 5}
+                    step={1}
+                    min={0}
+                    onChange={(val) => onUpdateTeamPassive(id, { stepPercent: val })}
+                  />
+                )}
+                <NumberInput
+                  label="Giá gốc (Đồng)"
+                  value={item.baseCostCopper}
+                  min={1}
+                  onChange={(val) =>
+                    onUpdateTeamPassive(id, { baseCostCopper: Math.round(val) })
+                  }
+                />
+                <NumberInput
+                  label="Tăng giá / cấp (Đồng)"
+                  value={item.costStepCopper ?? 10}
+                  min={0}
+                  onChange={(val) =>
+                    onUpdateTeamPassive(id, { costStepCopper: Math.round(val) })
+                  }
+                />
+                <div className="col-span-2">
+                  <TextInput
+                    label="Mô tả"
+                    value={item.description}
+                    onChange={(val) => onUpdateTeamPassive(id, { description: val })}
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

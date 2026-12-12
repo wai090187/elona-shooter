@@ -2,49 +2,51 @@
   "id": "gunner_hero",
   "displayName": "Tactical Gunner",
   "maxHp": 100,
-  "baseDamage": 5,
+  "baseDamage": 4,
+  "critChancePercent": 3,
+  "critDamagePercent": 150,
   "expBase": 100,
   "expGrowthPercent": 10,
   "magSize": 30,
-  "reloadTime": 2.0,
+  "reloadTime": 4.0,
   "facing": -1,
   "spriteScale": 0.56,
-  "attackCooldown": 0.14,
+  "attackCooldown": 0.2,
   "usesAmmo": true,
   "skills": {
     "shoot": {
       "label": "Rapid Burst",
       "hotkey": "J",
-      "cooldown": 0.14,
+      "cooldown": 0.2,
       "projectileType": "bullet",
       "damagePercent": 100,
-      "damage": 5,
+      "damage": 4,
       "ammoCost": 1
     },
     "gun_pierce_recoil": {
       "label": "Recoil Piercer",
       "hotkey": "1",
-      "cooldown": 3.0,
+      "cooldown": 6.0,
       "projectileType": "gun_pierce_small",
       "damagePercent": 180,
-      "damage": 9,
+      "damage": 7,
       "ammoCost": 1
     },
     "gun_bazooka": {
       "label": "Long Bazooka",
       "hotkey": "2",
-      "cooldown": 5.5,
+      "cooldown": 11.0,
       "projectileType": "bazooka_rocket",
       "damagePercent": 480,
-      "damage": 24
+      "damage": 19
     },
     "gun_shotgun": {
       "label": "Knockback Shotgun",
       "hotkey": "3",
-      "cooldown": 4.2,
+      "cooldown": 8.4,
       "projectileType": "shotgun_pellet",
       "damagePercent": 140,
-      "damage": 7,
+      "damage": 6,
       "pelletCount": 7,
       "spreadRad": 0.48,
       "knockbackX": 68
@@ -52,20 +54,20 @@
     "gun_flamethrower": {
       "label": "Flamethrower DOT",
       "hotkey": "4",
-      "cooldown": 5.0,
+      "cooldown": 10.0,
       "projectileType": "flamethrower_flame",
       "damagePercent": 120,
-      "damage": 6,
+      "damage": 5,
       "dotDps": 8,
       "dotDuration": 3.0
     },
     "gun_grenade_trio": {
       "label": "3x Timed Grenades",
       "hotkey": "5",
-      "cooldown": 6.5,
+      "cooldown": 30.0,
       "projectileType": "grenade",
       "damagePercent": 600,
-      "damage": 30,
+      "damage": 24,
       "grenadeCount": 3,
       "fuseSeconds": 1.0
     }

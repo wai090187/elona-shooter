@@ -1,7 +1,7 @@
 {
   "id": "goblin",
   "displayName": "Goblin",
-  "maxHp": 11,
+  "maxHp": 12,
   "speed": 96,
   "damage": 1,
   "attackInterval": 1.15,

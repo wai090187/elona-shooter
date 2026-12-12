@@ -1,4 +1,4 @@
-import combatStats from './stats.json';
+import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type { FacingDirection, ProjectileKind, TargetSnapshot } from '../../shared/types';
 
@@ -15,6 +15,8 @@ export interface ActiveProjectile {
   angle: number;
   direction: FacingDirection;
   damage: number;
+  critChancePercent: number;
+  critDamagePercent: number;
   pierceLeft: number;
   hitRadius: number;
   splashRadius: number;
@@ -41,6 +43,9 @@ export interface EnemyProjectile {
   startY: number;
   targetX: number;
   targetY: number;
+  laneY: number;
+  targetHeroId?: string;
+  hitsWall?: boolean;
   x: number;
   y: number;
   age: number;
@@ -62,7 +67,12 @@ export interface ActiveEffect {
     | 'light_impact'
     | 'boss_slime_slam'
     | 'boss_ghost_slash'
-    | 'weak_spot_crit';
+    | 'weak_spot_crit'
+    | 'sword_slash_arc'
+    | 'sword_fire_arc'
+    | 'sword_tornado_ring'
+    | 'sword_lightning_bolt'
+    | 'sword_pillar_shock';
   x: number;
   y: number;
   direction: FacingDirection;
@@ -108,14 +118,6 @@ function getTargetCapsule(target: TargetSnapshot): {
   const bottomY = target.y - target.hoverHeight - target.hitboxOffsetY;
   const topY = bottomY - target.hitboxHeight;
   return { topY, bottomY, centerY: (topY + bottomY) * 0.5 };
-}
-
-function getWeakSpotPoint(target: TargetSnapshot): { x: number; y: number; r: number } {
-  return {
-    x: target.x + target.weakSpotOffsetX,
-    y: target.y - target.hoverHeight - target.weakSpotOffsetY,
-    r: target.weakSpotRadius,
-  };
 }
 
 function segmentToVerticalSegmentDistance(
@@ -168,6 +170,59 @@ export class CombatSystem {
 
     this.unsubscribers.push(
       this.bus.on('player:projectile_spawned', (payload) => this.spawnProjectile(payload)),
+      this.bus.on('player:melee_attack', ({ kind, x, y, direction }) => {
+        if (kind === 'sword_slash') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'sword_slash_arc',
+            x,
+            y,
+            direction,
+            age: 0,
+            lifetime: 0.24,
+          });
+        } else if (kind === 'sword_fire') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'sword_fire_arc',
+            x,
+            y,
+            direction,
+            age: 0,
+            lifetime: 0.36,
+          });
+        } else if (kind === 'sword_tornado') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'sword_tornado_ring',
+            x,
+            y,
+            direction,
+            age: 0,
+            lifetime: 0.45,
+          });
+        } else if (kind === 'sword_lightning') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'sword_lightning_bolt',
+            x,
+            y,
+            direction,
+            age: 0,
+            lifetime: 0.34,
+          });
+        } else if (kind === 'sword_pillar') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'sword_pillar_shock',
+            x,
+            y,
+            direction,
+            age: 0,
+            lifetime: 0.56,
+          });
+        }
+      }),
       this.bus.on('enemy:projectile_spawned', (payload) => this.spawnEnemyProjectile(payload)),
       this.bus.on('enemy:boss_attacked', ({ kind, x, y }) => {
         this.effects.push({
@@ -222,6 +277,9 @@ export class CombatSystem {
     y: number;
     targetX: number;
     targetY: number;
+    laneY?: number;
+    targetHeroId?: string;
+    hitsWall?: boolean;
     damage: number;
     speed: number;
   }): void {
@@ -234,6 +292,9 @@ export class CombatSystem {
       startY: payload.y,
       targetX: payload.targetX,
       targetY: payload.targetY,
+      laneY: payload.laneY ?? payload.targetY,
+      targetHeroId: payload.targetHeroId,
+      hitsWall: payload.hitsWall,
       x: payload.x,
       y: payload.y,
       age: 0,
@@ -254,15 +315,19 @@ export class CombatSystem {
     aimY: number;
     damage: number;
     groundY: number;
+    critChancePercent?: number;
+    critDamagePercent?: number;
     knockbackX?: number;
     dotDps?: number;
     dotDuration?: number;
     fuseSeconds?: number;
   }): void {
-    const stat = (combatStats.projectiles as Record<string, ProjectileStatEntry>)[
+    const stat = (runtimeConfig.projectiles as Record<string, ProjectileStatEntry>)[
       payload.projectileType
     ];
     if (!stat) return;
+    const critChancePercent = Math.max(0, Math.min(100, payload.critChancePercent ?? 0));
+    const critDamagePercent = Math.max(100, payload.critDamagePercent ?? 150);
 
     this.totalFired++;
     this.bus.emit('combat:projectile_fired_count', { totalFired: this.totalFired });
@@ -305,6 +370,8 @@ export class CombatSystem {
         angle: Math.PI,
         direction: payload.direction,
         damage: payload.damage || stat.damage,
+        critChancePercent,
+        critDamagePercent,
         pierceLeft: stat.pierce,
         hitRadius: stat.hitRadius,
         splashRadius: stat.splashRadius ?? 0,
@@ -340,6 +407,8 @@ export class CombatSystem {
         angle: payload.angle,
         direction: payload.direction,
         damage: payload.damage || stat.damage,
+        critChancePercent,
+        critDamagePercent,
         pierceLeft: stat.pierce,
         hitRadius: stat.hitRadius,
         splashRadius: 0,
@@ -399,6 +468,8 @@ export class CombatSystem {
         angle: payload.angle,
         direction: payload.direction,
         damage: payload.damage || stat.damage,
+        critChancePercent,
+        critDamagePercent,
         pierceLeft: stat.pierce,
         hitRadius: stat.hitRadius,
         splashRadius: stat.splashRadius ?? 96,
@@ -436,7 +507,9 @@ export class CombatSystem {
       angle: payload.angle,
       direction: payload.direction,
       damage: payload.damage || stat.damage,
-      pierceLeft: stat.pierce,
+      critChancePercent,
+      critDamagePercent,
+      pierceLeft: payload.projectileType === 'wind_volley' ? 1 : stat.pierce,
       hitRadius: stat.hitRadius,
       splashRadius: stat.splashRadius ?? 0,
       knockbackX: payload.knockbackX ?? stat.knockbackX ?? 0,
@@ -473,21 +546,47 @@ export class CombatSystem {
       age: 0,
       lifetime: 0.58,
     });
+    this.bus.emit('combat:explosion', {
+      kind:
+        effectType === 'bazooka_explosion'
+          ? 'bazooka'
+          : effectType === 'grenade_explosion'
+          ? 'grenade'
+          : 'fire',
+      x: centerX,
+      y: centerY,
+    });
     for (const splashTarget of this.targets) {
       if (!splashTarget.alive || splashTarget.id === skipTargetId) continue;
       const splashCap = getTargetCapsule(splashTarget);
       const clampedY = Math.max(splashCap.topY, Math.min(splashCap.bottomY, centerY));
       if (Math.hypot(splashTarget.x - centerX, clampedY - centerY) <= proj.splashRadius) {
+        const baseSplash = Math.max(1, Math.round(proj.damage * splashMultiplier));
+        const { finalDamage, isCrit } = this.rollCritDamage(baseSplash, proj);
         this.bus.emit('combat:projectile_hit', {
           targetId: splashTarget.id,
           attackerId: proj.attackerId,
-          damage: Math.max(1, Math.round(proj.damage * splashMultiplier)),
+          damage: finalDamage,
           projectileType: proj.type,
           x: splashTarget.x,
           y: splashCap.centerY,
+          isCrit,
+          isWeakSpot: isCrit,
         });
       }
     }
+  }
+
+  private rollCritDamage(
+    baseDamage: number,
+    proj: Pick<ActiveProjectile, 'critChancePercent' | 'critDamagePercent'>
+  ): { finalDamage: number; isCrit: boolean } {
+    const isCrit =
+      proj.critChancePercent > 0 && Math.random() * 100 < proj.critChancePercent;
+    const finalDamage = isCrit
+      ? Math.max(1, Math.round((baseDamage * proj.critDamagePercent) / 100))
+      : baseDamage;
+    return { finalDamage, isCrit };
   }
 
   update(dt: number): void {
@@ -547,31 +646,28 @@ export class CombatSystem {
             proj.hitTargetIds.add(target.id);
             proj.pierceLeft--;
 
-            const weak = getWeakSpotPoint(target);
-            const weakDist = pointToSegmentDistance(weak.x, weak.y, prevX, prevY, proj.x, proj.y);
-            const isWeakSpot =
-              proj.kind !== 'flame' && weakDist <= weak.r + Math.min(8, dynamicHitRadius * 0.5);
-            const finalDamage = isWeakSpot ? Math.round(proj.damage * 1.5) : proj.damage;
+            const { finalDamage, isCrit } = this.rollCritDamage(proj.damage, proj);
 
             this.bus.emit('combat:projectile_hit', {
               targetId: target.id,
               attackerId: proj.attackerId,
               damage: finalDamage,
               projectileType: proj.type,
-              x: isWeakSpot ? weak.x : target.x,
-              y: isWeakSpot ? weak.y : cap.centerY,
-              isWeakSpot,
+              x: target.x,
+              y: cap.centerY,
+              isCrit,
+              isWeakSpot: isCrit,
               knockbackX: proj.knockbackX > 0 ? proj.knockbackX : undefined,
               dotDps: proj.dotDps > 0 ? proj.dotDps : undefined,
               dotDuration: proj.dotDuration > 0 ? proj.dotDuration : undefined,
             });
 
-            if (isWeakSpot) {
+            if (isCrit) {
               this.effects.push({
                 id: this.nextId++,
                 type: 'weak_spot_crit',
-                x: weak.x,
-                y: weak.y,
+                x: target.x,
+                y: cap.centerY,
                 direction: proj.direction,
                 age: 0,
                 lifetime: 0.36,
@@ -604,19 +700,28 @@ export class CombatSystem {
             const clampedY = Math.max(cap.topY, Math.min(cap.bottomY, proj.targetY));
             if (Math.hypot(target.x - proj.x, clampedY - proj.targetY) <= proj.hitRadius + target.radius) {
               proj.hitTargetIds.add(target.id);
-              const weak = getWeakSpotPoint(target);
-              const isWeakSpot =
-                Math.hypot(weak.x - proj.x, weak.y - proj.targetY) <= weak.r + proj.hitRadius * 0.55;
-              const finalDamage = isWeakSpot ? Math.round(proj.damage * 1.5) : proj.damage;
+              const { finalDamage, isCrit } = this.rollCritDamage(proj.damage, proj);
               this.bus.emit('combat:projectile_hit', {
                 targetId: target.id,
                 attackerId: proj.attackerId,
                 damage: finalDamage,
                 projectileType: proj.type,
-                x: isWeakSpot ? weak.x : target.x,
-                y: isWeakSpot ? weak.y : cap.centerY,
-                isWeakSpot,
+                x: target.x,
+                y: cap.centerY,
+                isCrit,
+                isWeakSpot: isCrit,
               });
+              if (isCrit) {
+                this.effects.push({
+                  id: this.nextId++,
+                  type: 'weak_spot_crit',
+                  x: target.x,
+                  y: cap.centerY,
+                  direction: proj.direction,
+                  age: 0,
+                  lifetime: 0.36,
+                });
+              }
             }
           }
           proj.pierceLeft = 0;
@@ -641,26 +746,17 @@ export class CombatSystem {
               beamEndY
             );
             if (dist <= proj.hitRadius + target.radius) {
-              const weak = getWeakSpotPoint(target);
-              const weakDist = pointToSegmentDistance(
-                weak.x,
-                weak.y,
-                proj.x,
-                proj.y,
-                beamEndX,
-                beamEndY
-              );
-              const isWeakSpot = weakDist <= weak.r + proj.hitRadius * 0.45;
               const baseTick = Math.round(proj.damage / 3);
-              const finalDamage = isWeakSpot ? Math.round(baseTick * 1.5) : baseTick;
+              const { finalDamage, isCrit } = this.rollCritDamage(baseTick, proj);
               this.bus.emit('combat:projectile_hit', {
                 targetId: target.id,
                 attackerId: proj.attackerId,
                 damage: finalDamage,
                 projectileType: proj.type,
-                x: isWeakSpot ? weak.x : target.x,
-                y: isWeakSpot ? weak.y : cap.centerY,
-                isWeakSpot,
+                x: target.x,
+                y: cap.centerY,
+                isCrit,
+                isWeakSpot: isCrit,
               });
             }
           }
@@ -685,7 +781,14 @@ export class CombatSystem {
       ep.rotation += dt * 9;
 
       if (t >= 1) {
-        this.bus.emit('level:target_attacked_player', { damage: ep.damage });
+        this.bus.emit('level:target_attacked_player', {
+          damage: ep.damage,
+          isFlying: false,
+          attackerY: ep.laneY,
+          attackerX: ep.targetX,
+          targetHeroId: ep.targetHeroId,
+          hitsWall: ep.hitsWall,
+        });
       } else {
         survivingEnemyProj.push(ep);
       }

@@ -56,6 +56,13 @@ export function renderGunnerPlayer(
     frame.width * scale,
     frame.height * scale
   );
+  if (player.hitFlashTimer > 0 && player.hp > 0) {
+    const flashAlpha = Math.min(0.55, (player.hitFlashTimer / 0.14) * 0.55);
+    ctx.fillStyle = `rgba(248, 113, 113, ${flashAlpha})`;
+    ctx.beginPath();
+    ctx.ellipse(0, -frame.anchorY * scale * 0.5, 18, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 
   // Reload progress bar above Gunner

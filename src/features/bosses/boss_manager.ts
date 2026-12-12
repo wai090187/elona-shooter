@@ -1,6 +1,11 @@
-import { toTargetSnapshot, type EnemyActor } from '../../shared/actor_factory';
+import {
+  syncEnemyActorRuntimeStats,
+  toTargetSnapshot,
+  type EnemyActor,
+} from '../../shared/actor_factory';
 import type { EventBus } from '../../shared/event_bus';
 import type { BossKind, EnemyKind, TargetSnapshot } from '../../shared/types';
+import type { GroundBlocker } from '../squad/squad_manager';
 import { createGhostBlade } from './ghost_blade/ghost_blade';
 import { createSlimeBoss } from './slime_boss/slime_boss';
 
@@ -35,6 +40,12 @@ export class BossManager {
       ),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
+      }),
+      this.bus.on('settings:updated', () => {
+        for (const boss of this.bosses) {
+          syncEnemyActorRuntimeStats(boss);
+        }
+        this.emitBosses();
       })
     );
   }
@@ -92,15 +103,43 @@ export class BossManager {
     }
   }
 
-  update(dt: number): void {
+  update(dt: number, groundBlockers: ReadonlyArray<GroundBlocker> = []): void {
     if (this.paused) return;
 
     for (const boss of this.bosses) {
+      let effectiveStopX = this.stopX;
+      let blockedByHeroId: string | undefined;
+      let hitsWall = true;
+
+      if (boss.hoverHeight <= 20) {
+        for (const blocker of groundBlockers) {
+          if (
+            blocker.x < this.stopX + 18 &&
+            Math.abs(blocker.y - boss.y) <= blocker.hitRangeY + 14 &&
+            boss.x <= blocker.x + 62
+          ) {
+            const candidateStopX = Math.max(40, blocker.x - 52);
+            if (candidateStopX < effectiveStopX) {
+              effectiveStopX = candidateStopX;
+              blockedByHeroId = blocker.heroId;
+              hitsWall = false;
+            }
+          }
+        }
+      }
+
       boss.update(
         dt,
-        this.stopX,
+        effectiveStopX,
         (damage, actor) => {
-          this.bus.emit('level:target_attacked_player', { damage });
+          this.bus.emit('level:target_attacked_player', {
+            damage,
+            isFlying: actor.hoverHeight > 20,
+            attackerY: actor.y,
+            attackerX: actor.x,
+            targetHeroId: blockedByHeroId,
+            hitsWall,
+          });
           this.bus.emit('enemy:boss_attacked', {
             kind: actor.kind as BossKind,
             x: actor.x,

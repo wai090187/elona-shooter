@@ -10,6 +10,7 @@ import {
   type MapPlan,
 } from './map_progression';
 import type { EventBus } from '../../shared/event_bus';
+import { runtimeConfig } from '../../shared/runtime_config';
 import type { EnemyKind, ProjectileKind, TargetSnapshot } from '../../shared/types';
 
 export interface DamagePopup {
@@ -70,7 +71,7 @@ export class DefenseStage {
       }),
       this.bus.on('level:target_defeated', ({ score, x, y }) => {
         this.mapDefeatedCount++;
-        if (Math.random() < levelStats.progression.dropChance) {
+        if (Math.random() < runtimeConfig.progression.dropChance) {
           const baseCopper = computeDropCopper(score);
           const dropCopper = Math.max(1, Math.ceil(baseCopper * this.coinMultiplier));
           this.totalCopper += dropCopper;
@@ -86,21 +87,38 @@ export class DefenseStage {
         }
         this.emitStageProgress();
       }),
-      this.bus.on('player:leveled_up', ({ level }) => {
+      this.bus.on('player:leveled_up', ({ level, x, y }) => {
         this.spawnTextPopup(
-          levelStats.playerSpawnX,
-          levelStats.playerSpawnY - 96,
+          x ?? levelStats.playerSpawnX,
+          (y ?? levelStats.playerSpawnY) - 96,
           `LEVEL UP! Lv.${level}`,
           '#4ade80',
           true,
           1.35
         );
       }),
-      this.bus.on('combat:projectile_hit', ({ damage, projectileType, x, y, isWeakSpot }) => {
-        this.spawnDamagePopup(damage, projectileType, x, y, Boolean(isWeakSpot));
+      this.bus.on('combat:projectile_hit', ({ damage, projectileType, x, y, isCrit, isWeakSpot }) => {
+        this.spawnDamagePopup(damage, projectileType, x, y, Boolean(isCrit || isWeakSpot));
+      }),
+      this.bus.on('monk:support_cast', ({ skill, targets }) => {
+        const color =
+          skill === 'monk_shield_single'
+            ? '#38bdf8'
+            : skill === 'monk_buff_damage'
+            ? '#f97316'
+            : '#4ade80';
+        for (const t of targets) {
+          this.spawnTextPopup(t.x, t.y - 72, t.label, color, skill === 'monk_buff_damage', 1.0);
+        }
+      }),
+      this.bus.on('monk:heal_tick', ({ x, y, amount }) => {
+        this.spawnTextPopup(x, y - 68, `+${amount} HP`, '#4ade80', false, 0.78);
       }),
       this.bus.on('combat:dot_tick', ({ x, y, damage }) => {
         this.spawnTextPopup(x, y, `-${damage}`, '#fb923c', false, 0.65);
+      }),
+      this.bus.on('level:castle_damaged', ({ damage, x, y }) => {
+        this.spawnTextPopup(x, y, `-${damage} Castle`, '#f43f5e', true, 0.95);
       }),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
@@ -182,13 +200,14 @@ export class DefenseStage {
     return levelStats.laneTopY - 12;
   }
 
-  private groundLaneY(kind: EnemyKind): number {
-    const isBoss = kind === 'slime_boss' || kind === 'ghost_blade';
-    const topPad = isBoss ? 62 : 42;
-    const bottomPad = isBoss ? 26 : 22;
-    const minY = levelStats.laneTopY + topPad;
-    const maxY = levelStats.laneBottomY - bottomPad;
-    return Math.round(minY + Math.random() * (maxY - minY));
+  private groundLaneY(_kind: EnemyKind): number {
+    const laneRows = [
+      squadStats.slots.ground_0.y,
+      squadStats.slots.ground_1.y,
+      squadStats.slots.ground_2.y,
+      squadStats.slots.ground_3.y,
+    ];
+    return laneRows[Math.floor(Math.random() * laneRows.length)];
   }
 
   private spawnTextPopup(
@@ -231,14 +250,24 @@ export class DefenseStage {
       shotgun_pellet: '#fed7aa',
       flamethrower_flame: '#f97316',
       grenade: '#ef4444',
+      sword_slash: '#e2e8f0',
+      sword_fire: '#fb923c',
+      sword_tornado: '#5eead4',
+      sword_lightning: '#fde047',
+      sword_wave: '#38bdf8',
+      sword_pillar: '#67e8f9',
+      monk_heal_single: '#4ade80',
+      monk_shield_single: '#38bdf8',
+      monk_buff_damage: '#fb923c',
+      monk_heal_all: '#4ade80',
     };
 
     this.popups.push({
       id: this.nextPopupId++,
       x: x + (Math.random() * 14 - 7),
       y: y - (isWeakSpot ? 34 : 28),
-      text: isWeakSpot ? `x1.5 -${damage}` : `-${damage}`,
-      color: isWeakSpot ? '#fde047' : colorMap[projectileType],
+      text: `-${damage}`,
+      color: isWeakSpot ? '#f97316' : colorMap[projectileType],
       isCrit: isWeakSpot,
       age: 0,
       lifetime: isWeakSpot ? 0.9 : 0.75,
@@ -314,12 +343,12 @@ export class DefenseStage {
           phaseIndex: this.phaseIndex + 1,
         });
         if (this.phaseIndex + 1 < this.currentMapPlan.phases.length) {
-          this.breakRemaining = levelStats.progression.phaseBreakSeconds;
+          this.breakRemaining = runtimeConfig.progression.phaseBreakSeconds;
           this.breakEmitThrottle = 0;
           this.spawnTextPopup(
             levelStats.width * 0.42,
             levelStats.laneTopY - 42,
-            `Phase ${this.phaseIndex + 1} Clear · Nghỉ ${levelStats.progression.phaseBreakSeconds}s`,
+            `Phase ${this.phaseIndex + 1} Clear · Nghỉ ${runtimeConfig.progression.phaseBreakSeconds}s`,
             '#7dd3fc',
             true,
             1.3

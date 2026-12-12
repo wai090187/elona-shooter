@@ -5,25 +5,29 @@
   "laneTopY": 286,
   "laneBottomY": 520,
   "groundY": 406,
-  "playerSpawnX": 965,
+  "playerSpawnX": 932,
   "playerSpawnY": 406,
-  "barricadeX": 872,
+  "barricadeX": 1036,
   "spawnX": -36,
   "progression": {
     "totalMaps": 20,
     "baseMonsterCount": 20,
-    "mapGrowthPercent": 10,
+    "mapGrowthPercent": 20,
     "fixedPhasesPerMap": 3,
     "phaseBreakSeconds": 3,
     "bossEveryMaps": 10,
-    "dropChance": 0.05
+    "dropChance": 0.05,
+    "castleMaxHp": 50,
+    "heroReviveSeconds": 10,
+    "heroReviveHpPercent": 50,
+    "showUnselectedHeroInfo": true
   },
   "targetDummy": {
     "maxHp": 180,
     "moveSpeed": 54,
     "spawnInterval": 0.95,
     "maxActive": 14,
-    "stopX": 840,
+    "stopX": 1002,
     "attackInterval": 1.8,
     "contactDamage": 18
   }

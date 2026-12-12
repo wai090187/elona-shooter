@@ -99,18 +99,33 @@ export function renderCombatProjectiles(
 
     if (proj.type === 'flamethrower_flame') {
       const progress = Math.min(1, proj.age / proj.lifetime);
-      const r = 10 + progress * 26;
-      const alpha = Math.max(0.15, 1 - progress * 0.78);
+      const r = 11 + progress * 27;
+      const alpha = Math.max(0.35, 1 - progress * 0.55);
       ctx.save();
       ctx.translate(Math.round(proj.x), Math.round(proj.y));
-      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
-      grad.addColorStop(0, `rgba(254, 240, 138, ${alpha})`);
-      grad.addColorStop(0.45, `rgba(249, 115, 22, ${alpha * 0.85})`);
-      grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
-      ctx.fillStyle = grad;
+
+      // Outer deep crimson-orange fire body (doubled saturation & density)
+      const outerGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
+      outerGrad.addColorStop(0, `rgba(249, 115, 22, ${Math.min(1, alpha)})`);
+      outerGrad.addColorStop(0.5, `rgba(220, 38, 38, ${Math.min(1, alpha * 0.95)})`);
+      outerGrad.addColorStop(0.82, `rgba(153, 27, 27, ${Math.min(1, alpha * 0.65)})`);
+      outerGrad.addColorStop(1, 'rgba(127, 29, 29, 0)');
+      ctx.fillStyle = outerGrad;
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
+
+      // Inner blazing amber-orange core
+      const coreR = r * 0.62;
+      const coreGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, coreR);
+      coreGrad.addColorStop(0, `rgba(253, 224, 71, ${Math.min(1, alpha * 0.95)})`);
+      coreGrad.addColorStop(0.55, `rgba(234, 88, 12, ${Math.min(1, alpha * 0.92)})`);
+      coreGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
       continue;
     }
@@ -155,6 +170,27 @@ export function renderCombatProjectiles(
       continue;
     }
 
+    if (proj.type === 'sword_wave') {
+      const waveAlpha = Math.max(0.25, 1 - proj.age / proj.lifetime);
+      ctx.save();
+      ctx.translate(Math.round(proj.x), Math.round(proj.y));
+      ctx.scale(proj.direction, 1);
+      ctx.globalAlpha = waveAlpha;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-6, 0, 28, -1.0, 1.0);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-4, 0, 28, -0.85, 0.85);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+
     const def = defs[proj.type];
     if (!def || def.frames.length === 0) continue;
 
@@ -163,7 +199,7 @@ export function renderCombatProjectiles(
     const img = atlas.getFrameImage(frame.file);
     if (!img) continue;
 
-    const drawRotation = Math.PI - proj.angle;
+    const drawRotation = proj.direction < 0 ? Math.PI - proj.angle : proj.angle;
 
     if (proj.kind === 'beam') {
       const beamAlpha =
@@ -188,6 +224,25 @@ export function renderCombatProjectiles(
       continue;
     }
 
+    if (proj.type === 'wind_volley') {
+      const singleFrame = def.frames[0];
+      const singleImg = atlas.getFrameImage(singleFrame.file);
+      if (singleImg) {
+        const sy = 35;
+        const sh = 38;
+        const singleScale = spriteScale * 0.72;
+        const w = singleFrame.width * singleScale;
+        const h = sh * singleScale;
+        ctx.save();
+        ctx.translate(Math.round(proj.x), Math.round(proj.y));
+        ctx.scale(proj.direction, 1);
+        ctx.rotate(drawRotation);
+        ctx.drawImage(singleImg, 0, sy, singleFrame.width, sh, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      }
+      continue;
+    }
+
     ctx.save();
     ctx.translate(Math.round(proj.x), Math.round(proj.y));
     ctx.scale(proj.direction, 1);
@@ -207,6 +262,7 @@ export function renderCombatProjectiles(
     if (ef.type === 'muzzle_gun_burst' || ef.type === 'muzzle_shotgun') {
       ctx.save();
       ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      ctx.scale(-ef.direction, 1);
       const coneLen = ef.type === 'muzzle_shotgun' ? 32 : 16;
       const coneHalf = ef.type === 'muzzle_shotgun' ? 14 : 6;
       ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
@@ -421,6 +477,80 @@ export function renderCombatProjectiles(
       ctx.lineTo(diag, -diag);
       ctx.stroke();
 
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'sword_slash_arc' || ef.type === 'sword_fire_arc') {
+      const isFire = ef.type === 'sword_fire_arc';
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      ctx.scale(ef.direction, 1);
+      const r = isFire ? 30 + progress * 16 : 28 + progress * 16;
+      ctx.strokeStyle = isFire
+        ? `rgba(249, 115, 22, ${alpha})`
+        : `rgba(125, 211, 252, ${alpha * 0.9})`;
+      ctx.lineWidth = (isFire ? 7 : 5) * (1 - progress * 0.45);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-2, 0, r, -1.05, 1.05);
+      ctx.stroke();
+      ctx.strokeStyle = isFire
+        ? `rgba(254, 240, 138, ${alpha})`
+        : `rgba(240, 249, 255, ${alpha})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(-2, 0, r, -0.85, 0.85);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'sword_tornado_ring') {
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      const rx = 22 + progress * 38;
+      const ry = 8 + progress * 14;
+      ctx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.85})`;
+      ctx.lineWidth = 3.5 * (1 - progress * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'sword_lightning_bolt') {
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      ctx.scale(ef.direction, 1);
+      ctx.strokeStyle = `rgba(253, 224, 71, ${alpha})`;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-16, -6);
+      ctx.lineTo(-2, 6);
+      ctx.lineTo(16, -8);
+      ctx.lineTo(44, 2);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+
+    if (ef.type === 'sword_pillar_shock') {
+      ctx.save();
+      ctx.translate(Math.round(ef.x), Math.round(ef.y));
+      const rx = 22 + progress * 38;
+      const ry = 8 + progress * 14;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.95})`;
+      ctx.lineWidth = 4.5 * (1 - progress * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(224, 242, 254, ${alpha})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
       continue;
     }

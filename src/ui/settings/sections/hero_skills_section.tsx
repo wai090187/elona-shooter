@@ -1,0 +1,59 @@
+import type {
+  HeroSkillConfig,
+  ProjectileStatConfig,
+  RuntimeGameConfig,
+} from '../../../shared/runtime_config';
+import { SkillCardSection } from './skill_card_section';
+
+type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+
+interface HeroSkillsSectionProps {
+  heroKey: HeroKey;
+  title: string;
+  draft: RuntimeGameConfig;
+  onUpdateSkill: (
+    heroKey: HeroKey,
+    skillKey: string,
+    patch: Partial<HeroSkillConfig>
+  ) => void;
+  onUpdateProjectile: (
+    projKey: keyof RuntimeGameConfig['projectiles'],
+    patch: Partial<ProjectileStatConfig>
+  ) => void;
+}
+
+export function HeroSkillsSection({
+  heroKey,
+  title,
+  draft,
+  onUpdateSkill,
+  onUpdateProjectile,
+}: HeroSkillsSectionProps) {
+  const hero = draft[heroKey];
+  const entries = Object.entries(hero.skills);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <h3 className="font-display text-sm font-semibold text-amber-400">{title}</h3>
+        <span className="font-mono text-xs text-slate-400">
+          Base Damage: {hero.baseDamage}
+        </span>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {entries.map(([skillKey, skill]) => (
+          <SkillCardSection
+            key={`${heroKey}_${skillKey}`}
+            heroKey={heroKey}
+            skillKey={skillKey}
+            skill={skill}
+            baseDamage={hero.baseDamage}
+            projectile={draft.projectiles[skill.projectileType]}
+            onUpdateSkill={onUpdateSkill}
+            onUpdateProjectile={onUpdateProjectile}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

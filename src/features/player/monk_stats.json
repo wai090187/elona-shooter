@@ -1,0 +1,54 @@
+{
+  "id": "monk_hero",
+  "displayName": "Wall Monk",
+  "maxHp": 120,
+  "baseDamage": 20,
+  "critChancePercent": 0,
+  "critDamagePercent": 150,
+  "expBase": 100,
+  "expGrowthPercent": 10,
+  "moveSpeed": 0,
+  "facing": -1,
+  "spriteScale": 0.4,
+  "attackCooldown": 1.5,
+  "usesAmmo": false,
+  "stationaryPost": true,
+  "skills": {
+    "monk_heal_single": {
+      "label": "Hồi máu 1 Hero",
+      "hotkey": "1",
+      "cooldown": 5.0,
+      "projectileType": "monk_heal_single",
+      "damagePercent": 150,
+      "damage": 30
+    },
+    "monk_shield_single": {
+      "label": "Buff Shield 1 Hero",
+      "hotkey": "2",
+      "cooldown": 7.0,
+      "projectileType": "monk_shield_single",
+      "damagePercent": 175,
+      "damage": 35,
+      "buffDuration": 5.0
+    },
+    "monk_buff_damage": {
+      "label": "Buff Dame 1 Hero",
+      "hotkey": "3",
+      "cooldown": 10.0,
+      "projectileType": "monk_buff_damage",
+      "damagePercent": 100,
+      "damage": 20,
+      "buffPercent": 35,
+      "buffDuration": 8.0
+    },
+    "monk_heal_all": {
+      "label": "Hồi máu Toàn đội",
+      "hotkey": "4",
+      "cooldown": 16.0,
+      "projectileType": "monk_heal_all",
+      "damagePercent": 125,
+      "damage": 25,
+      "buffDuration": 5.0
+    }
+  }
+}

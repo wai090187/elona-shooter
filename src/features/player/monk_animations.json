@@ -1,0 +1,912 @@
+{
+  "sourceSheet": "public/assets/aistudio/Monk-B_1f0b5d55.png",
+  "sheetWidth": 1752,
+  "sheetHeight": 2336,
+  "defaultFacing": "right",
+  "animations": {
+    "idle": {
+      "fps": 7,
+      "loop": true,
+      "frames": [
+        {
+          "file": "idle_00.png",
+          "width": 177,
+          "height": 218,
+          "anchorX": 73,
+          "anchorY": 216,
+          "sourceBox": {
+            "x": 27,
+            "y": 29,
+            "w": 177,
+            "h": 218
+          }
+        },
+        {
+          "file": "idle_01.png",
+          "width": 174,
+          "height": 218,
+          "anchorX": 74,
+          "anchorY": 216,
+          "sourceBox": {
+            "x": 246,
+            "y": 29,
+            "w": 174,
+            "h": 218
+          }
+        },
+        {
+          "file": "idle_02.png",
+          "width": 175,
+          "height": 218,
+          "anchorX": 72,
+          "anchorY": 216,
+          "sourceBox": {
+            "x": 465,
+            "y": 29,
+            "w": 175,
+            "h": 218
+          }
+        },
+        {
+          "file": "idle_03.png",
+          "width": 174,
+          "height": 217,
+          "anchorX": 72,
+          "anchorY": 215,
+          "sourceBox": {
+            "x": 684,
+            "y": 30,
+            "w": 174,
+            "h": 217
+          }
+        },
+        {
+          "file": "idle_04.png",
+          "width": 173,
+          "height": 218,
+          "anchorX": 71,
+          "anchorY": 216,
+          "sourceBox": {
+            "x": 903,
+            "y": 29,
+            "w": 173,
+            "h": 218
+          }
+        },
+        {
+          "file": "idle_05.png",
+          "width": 175,
+          "height": 218,
+          "anchorX": 69,
+          "anchorY": 216,
+          "sourceBox": {
+            "x": 1122,
+            "y": 29,
+            "w": 175,
+            "h": 218
+          }
+        },
+        {
+          "file": "idle_06.png",
+          "width": 175,
+          "height": 217,
+          "anchorX": 70,
+          "anchorY": 215,
+          "sourceBox": {
+            "x": 1341,
+            "y": 30,
+            "w": 175,
+            "h": 217
+          }
+        },
+        {
+          "file": "idle_07.png",
+          "width": 174,
+          "height": 218,
+          "anchorX": 74,
+          "anchorY": 216,
+          "sourceBox": {
+            "x": 1560,
+            "y": 29,
+            "w": 174,
+            "h": 218
+          }
+        }
+      ]
+    },
+    "move": {
+      "fps": 10,
+      "loop": true,
+      "frames": [
+        {
+          "file": "move_00.png",
+          "width": 206,
+          "height": 176,
+          "anchorX": 86,
+          "anchorY": 174,
+          "sourceBox": {
+            "x": 12,
+            "y": 323,
+            "w": 206,
+            "h": 176
+          }
+        },
+        {
+          "file": "move_01.png",
+          "width": 206,
+          "height": 173,
+          "anchorX": 86,
+          "anchorY": 171,
+          "sourceBox": {
+            "x": 231,
+            "y": 326,
+            "w": 206,
+            "h": 173
+          }
+        },
+        {
+          "file": "move_02.png",
+          "width": 207,
+          "height": 178,
+          "anchorX": 81,
+          "anchorY": 176,
+          "sourceBox": {
+            "x": 449,
+            "y": 321,
+            "w": 207,
+            "h": 178
+          }
+        },
+        {
+          "file": "move_03.png",
+          "width": 206,
+          "height": 179,
+          "anchorX": 84,
+          "anchorY": 177,
+          "sourceBox": {
+            "x": 667,
+            "y": 320,
+            "w": 206,
+            "h": 179
+          }
+        },
+        {
+          "file": "move_04.png",
+          "width": 206,
+          "height": 177,
+          "anchorX": 83,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 886,
+            "y": 322,
+            "w": 206,
+            "h": 177
+          }
+        },
+        {
+          "file": "move_05.png",
+          "width": 207,
+          "height": 177,
+          "anchorX": 79,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 1105,
+            "y": 322,
+            "w": 207,
+            "h": 177
+          }
+        },
+        {
+          "file": "move_06.png",
+          "width": 208,
+          "height": 177,
+          "anchorX": 81,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 1324,
+            "y": 322,
+            "w": 208,
+            "h": 177
+          }
+        },
+        {
+          "file": "move_07.png",
+          "width": 205,
+          "height": 178,
+          "anchorX": 81,
+          "anchorY": 176,
+          "sourceBox": {
+            "x": 1543,
+            "y": 321,
+            "w": 205,
+            "h": 178
+          }
+        }
+      ]
+    },
+    "shoot": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "shoot_00.png",
+          "width": 188,
+          "height": 222,
+          "anchorX": 84,
+          "anchorY": 220,
+          "sourceBox": {
+            "x": 18,
+            "y": 538,
+            "w": 188,
+            "h": 222
+          }
+        },
+        {
+          "file": "shoot_01.png",
+          "width": 192,
+          "height": 223,
+          "anchorX": 80,
+          "anchorY": 222,
+          "sourceBox": {
+            "x": 236,
+            "y": 531,
+            "w": 192,
+            "h": 223
+          }
+        },
+        {
+          "file": "shoot_02.png",
+          "width": 197,
+          "height": 222,
+          "anchorX": 85,
+          "anchorY": 220,
+          "sourceBox": {
+            "x": 453,
+            "y": 533,
+            "w": 197,
+            "h": 222
+          }
+        },
+        {
+          "file": "shoot_03.png",
+          "width": 190,
+          "height": 214,
+          "anchorX": 85,
+          "anchorY": 212,
+          "sourceBox": {
+            "x": 676,
+            "y": 543,
+            "w": 190,
+            "h": 214
+          }
+        },
+        {
+          "file": "shoot_04.png",
+          "width": 198,
+          "height": 172,
+          "anchorX": 82,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 892,
+            "y": 598,
+            "w": 198,
+            "h": 172
+          }
+        },
+        {
+          "file": "shoot_05.png",
+          "width": 187,
+          "height": 203,
+          "anchorX": 87,
+          "anchorY": 201,
+          "sourceBox": {
+            "x": 1112,
+            "y": 567,
+            "w": 187,
+            "h": 203
+          }
+        }
+      ],
+      "releaseFrame": 3
+    },
+    "monk_heal_single": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        {
+          "file": "monk_heal_single_00.png",
+          "width": 181,
+          "height": 219,
+          "anchorX": 76,
+          "anchorY": 217,
+          "sourceBox": {
+            "x": 22,
+            "y": 807,
+            "w": 181,
+            "h": 219
+          }
+        },
+        {
+          "file": "monk_heal_single_01.png",
+          "width": 201,
+          "height": 243,
+          "anchorX": 73,
+          "anchorY": 241,
+          "sourceBox": {
+            "x": 237,
+            "y": 783,
+            "w": 201,
+            "h": 243
+          }
+        },
+        {
+          "file": "monk_heal_single_02.png",
+          "width": 219,
+          "height": 192,
+          "anchorX": 73,
+          "anchorY": 190,
+          "sourceBox": {
+            "x": 438,
+            "y": 834,
+            "w": 219,
+            "h": 192
+          }
+        }
+      ],
+      "releaseFrame": 2
+    },
+    "hurt": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "hurt_00.png",
+          "width": 187,
+          "height": 205,
+          "anchorX": 73,
+          "anchorY": 204,
+          "sourceBox": {
+            "x": 19,
+            "y": 1078,
+            "w": 187,
+            "h": 205
+          }
+        },
+        {
+          "file": "hurt_01.png",
+          "width": 169,
+          "height": 195,
+          "anchorX": 63,
+          "anchorY": 193,
+          "sourceBox": {
+            "x": 249,
+            "y": 1088,
+            "w": 169,
+            "h": 195
+          }
+        },
+        {
+          "file": "hurt_02.png",
+          "width": 144,
+          "height": 209,
+          "anchorX": 68,
+          "anchorY": 207,
+          "sourceBox": {
+            "x": 476,
+            "y": 1074,
+            "w": 144,
+            "h": 209
+          }
+        },
+        {
+          "file": "hurt_03.png",
+          "width": 195,
+          "height": 177,
+          "anchorX": 71,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 671,
+            "y": 1106,
+            "w": 195,
+            "h": 177
+          }
+        }
+      ]
+    },
+    "death": {
+      "fps": 7,
+      "loop": false,
+      "frames": [
+        {
+          "file": "death_00.png",
+          "width": 166,
+          "height": 207,
+          "anchorX": 74,
+          "anchorY": 205,
+          "sourceBox": {
+            "x": 29,
+            "y": 1331,
+            "w": 166,
+            "h": 207
+          }
+        },
+        {
+          "file": "death_01.png",
+          "width": 200,
+          "height": 136,
+          "anchorX": 92,
+          "anchorY": 134,
+          "sourceBox": {
+            "x": 229,
+            "y": 1397,
+            "w": 200,
+            "h": 136
+          }
+        },
+        {
+          "file": "death_02.png",
+          "width": 202,
+          "height": 128,
+          "anchorX": 95,
+          "anchorY": 127,
+          "sourceBox": {
+            "x": 447,
+            "y": 1402,
+            "w": 202,
+            "h": 128
+          }
+        },
+        {
+          "file": "death_03.png",
+          "width": 200,
+          "height": 94,
+          "anchorX": 92,
+          "anchorY": 92,
+          "sourceBox": {
+            "x": 668,
+            "y": 1433,
+            "w": 200,
+            "h": 94
+          }
+        },
+        {
+          "file": "death_04.png",
+          "width": 210,
+          "height": 76,
+          "anchorX": 105,
+          "anchorY": 74,
+          "sourceBox": {
+            "x": 885,
+            "y": 1449,
+            "w": 210,
+            "h": 76
+          }
+        }
+      ]
+    },
+    "monk_heal_all": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        {
+          "file": "monk_heal_all_00.png",
+          "width": 208,
+          "height": 191,
+          "anchorX": 92,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 5,
+            "y": 1622,
+            "w": 208,
+            "h": 191
+          }
+        },
+        {
+          "file": "monk_heal_all_01.png",
+          "width": 191,
+          "height": 257,
+          "anchorX": 85,
+          "anchorY": 234,
+          "sourceBox": {
+            "x": 226,
+            "y": 1556,
+            "w": 191,
+            "h": 257
+          }
+        },
+        {
+          "file": "monk_heal_all_02.png",
+          "width": 210,
+          "height": 202,
+          "anchorX": 97,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 446,
+            "y": 1611,
+            "w": 210,
+            "h": 202
+          }
+        }
+      ],
+      "releaseFrame": 2
+    },
+    "monk_shield_single": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        {
+          "file": "monk_shield_single_00.png",
+          "width": 176,
+          "height": 250,
+          "anchorX": 73,
+          "anchorY": 248,
+          "sourceBox": {
+            "x": 27,
+            "y": 1814,
+            "w": 176,
+            "h": 250
+          }
+        },
+        {
+          "file": "monk_shield_single_01.png",
+          "width": 172,
+          "height": 250,
+          "anchorX": 90,
+          "anchorY": 248,
+          "sourceBox": {
+            "x": 227,
+            "y": 1814,
+            "w": 172,
+            "h": 250
+          }
+        },
+        {
+          "file": "monk_shield_single_02.png",
+          "width": 205,
+          "height": 250,
+          "anchorX": 85,
+          "anchorY": 248,
+          "sourceBox": {
+            "x": 445,
+            "y": 1814,
+            "w": 205,
+            "h": 250
+          }
+        }
+      ],
+      "releaseFrame": 2
+    },
+    "monk_buff_damage": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        {
+          "file": "monk_buff_damage_00.png",
+          "width": 176,
+          "height": 221,
+          "anchorX": 73,
+          "anchorY": 219,
+          "sourceBox": {
+            "x": 27,
+            "y": 2105,
+            "w": 176,
+            "h": 221
+          }
+        },
+        {
+          "file": "monk_buff_damage_01.png",
+          "width": 211,
+          "height": 252,
+          "anchorX": 94,
+          "anchorY": 249,
+          "sourceBox": {
+            "x": 227,
+            "y": 2074,
+            "w": 211,
+            "h": 252
+          }
+        },
+        {
+          "file": "monk_buff_damage_02.png",
+          "width": 196,
+          "height": 263,
+          "anchorX": 103,
+          "anchorY": 249,
+          "sourceBox": {
+            "x": 438,
+            "y": 2073,
+            "w": 196,
+            "h": 263
+          }
+        }
+      ],
+      "releaseFrame": 2
+    }
+  },
+  "effects": {
+    "monk_heal_single": {
+      "fps": 11,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_heal_single_00.png",
+          "width": 203,
+          "height": 155,
+          "anchorX": 102,
+          "anchorY": 143,
+          "sourceBox": {
+            "x": 657,
+            "y": 878,
+            "w": 203,
+            "h": 155
+          }
+        },
+        {
+          "file": "fx_heal_single_01.png",
+          "width": 201,
+          "height": 258,
+          "anchorX": 101,
+          "anchorY": 237,
+          "sourceBox": {
+            "x": 885,
+            "y": 778,
+            "w": 201,
+            "h": 258
+          }
+        },
+        {
+          "file": "fx_heal_single_02.png",
+          "width": 218,
+          "height": 223,
+          "anchorX": 109,
+          "anchorY": 205,
+          "sourceBox": {
+            "x": 1096,
+            "y": 812,
+            "w": 218,
+            "h": 223
+          }
+        },
+        {
+          "file": "fx_heal_single_03.png",
+          "width": 193,
+          "height": 256,
+          "anchorX": 97,
+          "anchorY": 236,
+          "sourceBox": {
+            "x": 1327,
+            "y": 778,
+            "w": 193,
+            "h": 256
+          }
+        },
+        {
+          "file": "fx_heal_single_04.png",
+          "width": 173,
+          "height": 157,
+          "anchorX": 87,
+          "anchorY": 144,
+          "sourceBox": {
+            "x": 1556,
+            "y": 875,
+            "w": 173,
+            "h": 157
+          }
+        }
+      ]
+    },
+    "monk_heal_all": {
+      "fps": 11,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_heal_all_00.png",
+          "width": 213,
+          "height": 178,
+          "anchorX": 107,
+          "anchorY": 164,
+          "sourceBox": {
+            "x": 660,
+            "y": 1635,
+            "w": 213,
+            "h": 178
+          }
+        },
+        {
+          "file": "fx_heal_all_01.png",
+          "width": 216,
+          "height": 257,
+          "anchorX": 108,
+          "anchorY": 236,
+          "sourceBox": {
+            "x": 879,
+            "y": 1556,
+            "w": 216,
+            "h": 257
+          }
+        },
+        {
+          "file": "fx_heal_all_02.png",
+          "width": 219,
+          "height": 257,
+          "anchorX": 110,
+          "anchorY": 236,
+          "sourceBox": {
+            "x": 1095,
+            "y": 1556,
+            "w": 219,
+            "h": 257
+          }
+        },
+        {
+          "file": "fx_heal_all_03.png",
+          "width": 205,
+          "height": 257,
+          "anchorX": 103,
+          "anchorY": 236,
+          "sourceBox": {
+            "x": 1321,
+            "y": 1556,
+            "w": 205,
+            "h": 257
+          }
+        },
+        {
+          "file": "fx_heal_all_04.png",
+          "width": 200,
+          "height": 254,
+          "anchorX": 100,
+          "anchorY": 234,
+          "sourceBox": {
+            "x": 1542,
+            "y": 1557,
+            "w": 200,
+            "h": 254
+          }
+        }
+      ]
+    },
+    "monk_shield_single": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_shield_single_00.png",
+          "width": 198,
+          "height": 167,
+          "anchorX": 99,
+          "anchorY": 120,
+          "sourceBox": {
+            "x": 667,
+            "y": 1871,
+            "w": 198,
+            "h": 167
+          }
+        },
+        {
+          "file": "fx_shield_single_01.png",
+          "width": 210,
+          "height": 228,
+          "anchorX": 105,
+          "anchorY": 164,
+          "sourceBox": {
+            "x": 879,
+            "y": 1814,
+            "w": 210,
+            "h": 228
+          }
+        },
+        {
+          "file": "fx_shield_single_02.png",
+          "width": 211,
+          "height": 245,
+          "anchorX": 106,
+          "anchorY": 176,
+          "sourceBox": {
+            "x": 1099,
+            "y": 1814,
+            "w": 211,
+            "h": 245
+          }
+        },
+        {
+          "file": "fx_shield_single_03.png",
+          "width": 208,
+          "height": 211,
+          "anchorX": 104,
+          "anchorY": 152,
+          "sourceBox": {
+            "x": 1319,
+            "y": 1849,
+            "w": 208,
+            "h": 211
+          }
+        },
+        {
+          "file": "fx_shield_single_04.png",
+          "width": 209,
+          "height": 211,
+          "anchorX": 105,
+          "anchorY": 152,
+          "sourceBox": {
+            "x": 1537,
+            "y": 1849,
+            "w": 209,
+            "h": 211
+          }
+        }
+      ]
+    },
+    "monk_buff_damage": {
+      "fps": 11,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_buff_damage_00.png",
+          "width": 192,
+          "height": 240,
+          "anchorX": 96,
+          "anchorY": 221,
+          "sourceBox": {
+            "x": 667,
+            "y": 2091,
+            "w": 192,
+            "h": 240
+          }
+        },
+        {
+          "file": "fx_buff_damage_01.png",
+          "width": 202,
+          "height": 237,
+          "anchorX": 101,
+          "anchorY": 218,
+          "sourceBox": {
+            "x": 883,
+            "y": 2095,
+            "w": 202,
+            "h": 237
+          }
+        },
+        {
+          "file": "fx_buff_damage_02.png",
+          "width": 205,
+          "height": 251,
+          "anchorX": 103,
+          "anchorY": 231,
+          "sourceBox": {
+            "x": 1102,
+            "y": 2085,
+            "w": 205,
+            "h": 251
+          }
+        },
+        {
+          "file": "fx_buff_damage_03.png",
+          "width": 200,
+          "height": 231,
+          "anchorX": 100,
+          "anchorY": 213,
+          "sourceBox": {
+            "x": 1322,
+            "y": 2104,
+            "w": 200,
+            "h": 231
+          }
+        },
+        {
+          "file": "fx_buff_damage_04.png",
+          "width": 199,
+          "height": 196,
+          "anchorX": 100,
+          "anchorY": 180,
+          "sourceBox": {
+            "x": 1542,
+            "y": 2139,
+            "w": 199,
+            "h": 196
+          }
+        }
+      ]
+    }
+  }
+}

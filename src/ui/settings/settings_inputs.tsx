@@ -1,0 +1,84 @@
+function sanitizeNumber(value: string, fallback: number, min = 0): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.max(min, parsed);
+}
+
+interface NumberInputProps {
+  label: string;
+  value: number;
+  step?: number;
+  min?: number;
+  disabled?: boolean;
+  onChange: (val: number) => void;
+}
+
+export function NumberInput({
+  label,
+  value,
+  step = 1,
+  min = 0,
+  disabled = false,
+  onChange,
+}: NumberInputProps) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[11px] font-medium text-slate-400">{label}</span>
+      <input
+        type="number"
+        step={step}
+        min={min}
+        disabled={disabled}
+        value={Number.isFinite(value) ? value : 0}
+        onChange={(e) => onChange(sanitizeNumber(e.target.value, value, min))}
+        className={`w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-xs tabular-nums focus:border-amber-500 focus:outline-none ${
+          disabled ? 'cursor-not-allowed text-slate-500 opacity-70' : 'text-slate-100'
+        }`}
+      />
+    </label>
+  );
+}
+
+interface TextInputProps {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+}
+
+export function TextInput({ label, value, onChange }: TextInputProps) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[11px] font-medium text-slate-400">{label}</span>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-amber-500 focus:outline-none"
+      />
+    </label>
+  );
+}
+
+interface ToggleInputProps {
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+export function ToggleInput({ label, description, checked, onChange }: ToggleInputProps) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-slate-800 bg-slate-950/60 px-3 py-2.5">
+      <div className="min-w-0">
+        <div className="text-xs font-medium text-slate-200">{label}</div>
+        {description && <p className="mt-0.5 text-[11px] text-slate-400">{description}</p>}
+      </div>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-4 w-4 shrink-0 cursor-pointer accent-emerald-500"
+      />
+    </label>
+  );
+}

@@ -1,0 +1,75 @@
+{
+  "id": "swordman_hero",
+  "displayName": "Vanguard Swordman",
+  "maxHp": 200,
+  "baseDamage": 14,
+  "critChancePercent": 5,
+  "critDamagePercent": 150,
+  "expBase": 100,
+  "expGrowthPercent": 10,
+  "moveSpeed": 180,
+  "meleeRange": 60,
+  "jumpVelocity": 360,
+  "gravity": 1100,
+  "facing": -1,
+  "spriteScale": 0.56,
+  "attackCooldown": 0.65,
+  "usesAmmo": false,
+  "stationaryPost": false,
+  "skills": {
+    "shoot": {
+      "label": "Sword Cleave",
+      "hotkey": "J",
+      "cooldown": 0.65,
+      "projectileType": "sword_slash",
+      "damagePercent": 100,
+      "damage": 14
+    },
+    "sword_fire": {
+      "label": "Flame Cleave",
+      "hotkey": "1",
+      "cooldown": 7.0,
+      "projectileType": "sword_fire",
+      "damagePercent": 240,
+      "damage": 34,
+      "dotDps": 8,
+      "dotDuration": 3.0
+    },
+    "sword_tornado": {
+      "label": "Tornado Spin",
+      "hotkey": "2",
+      "cooldown": 10.0,
+      "projectileType": "sword_tornado",
+      "damagePercent": 280,
+      "damage": 39,
+      "knockbackX": 84
+    },
+    "sword_lightning": {
+      "label": "Thunder Dash",
+      "hotkey": "3",
+      "cooldown": 9.0,
+      "projectileType": "sword_lightning",
+      "damagePercent": 320,
+      "damage": 45,
+      "knockbackX": 72
+    },
+    "sword_wave": {
+      "label": "Gale Crescent",
+      "hotkey": "4",
+      "cooldown": 8.0,
+      "projectileType": "sword_wave",
+      "damagePercent": 260,
+      "damage": 36,
+      "knockbackX": 64
+    },
+    "sword_pillar": {
+      "label": "Sacred Pillar",
+      "hotkey": "5",
+      "cooldown": 30.0,
+      "projectileType": "sword_pillar",
+      "damagePercent": 600,
+      "damage": 84,
+      "knockbackX": 110
+    }
+  }
+}

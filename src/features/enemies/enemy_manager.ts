@@ -1,10 +1,16 @@
-import { toTargetSnapshot, type EnemyActor } from '../../shared/actor_factory';
+import {
+  syncEnemyActorRuntimeStats,
+  toTargetSnapshot,
+  type EnemyActor,
+} from '../../shared/actor_factory';
 import type { EventBus } from '../../shared/event_bus';
+import { runtimeConfig } from '../../shared/runtime_config';
 import type { RegularEnemyKind, TargetSnapshot } from '../../shared/types';
+import levelStats from '../levels/stats.json';
+import type { GroundBlocker } from '../squad/squad_manager';
 import { createBird } from './bird/bird';
 import { createGoblin } from './goblin/goblin';
 import { createMonkeyThrower } from './monkey_thrower/monkey_thrower';
-import monkeyStats from './monkey_thrower/stats.json';
 import { createMousePike } from './mouse_pike/mouse_pike';
 import { createSlime } from './slime/slime';
 import { createWhiteBear } from './white_bear/white_bear';
@@ -34,6 +40,12 @@ export class EnemyManager {
       ),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
+      }),
+      this.bus.on('settings:updated', () => {
+        for (const enemy of this.enemies) {
+          syncEnemyActorRuntimeStats(enemy);
+        }
+        this.emitTargets();
       })
     );
   }
@@ -102,25 +114,84 @@ export class EnemyManager {
     }
   }
 
-  update(dt: number): void {
+  update(
+    dt: number,
+    groundBlockers: ReadonlyArray<GroundBlocker> = [],
+    towerBlocker: { heroId: string; x: number; y: number } | null = null
+  ): void {
     if (this.paused) return;
 
     for (const enemy of this.enemies) {
+      let effectiveStopX = this.stopX;
+      let blockedByHeroId: string | undefined;
+      let hitsWall = true;
+
+      if (enemy.hoverHeight <= 20 && enemy.kind !== 'bird') {
+        for (const blocker of groundBlockers) {
+          if (
+            blocker.x < this.stopX + 18 &&
+            Math.abs(blocker.y - enemy.y) <= blocker.hitRangeY &&
+            enemy.x <= blocker.x + 56
+          ) {
+            const candidateStopX = Math.max(40, blocker.x - 46);
+            if (candidateStopX < effectiveStopX) {
+              effectiveStopX = candidateStopX;
+              blockedByHeroId = blocker.heroId;
+              hitsWall = false;
+            }
+          }
+        }
+      } else if (towerBlocker) {
+        effectiveStopX = Math.min(this.stopX, towerBlocker.x - 52);
+        blockedByHeroId = towerBlocker.heroId;
+        hitsWall = false;
+      }
+
       enemy.update(
         dt,
-        this.stopX,
-        (damage) => {
-          this.bus.emit('level:target_attacked_player', { damage });
+        effectiveStopX,
+        (damage, actor) => {
+          this.bus.emit('level:target_attacked_player', {
+            damage,
+            isFlying: actor.hoverHeight > 20 || actor.kind === 'bird',
+            attackerY: actor.y,
+            attackerX: actor.x,
+            targetHeroId: blockedByHeroId,
+            hitsWall,
+          });
         },
         (actor) => {
+          let stoneTargetX = levelStats.barricadeX - 8;
+          let stoneTargetY = actor.y - 24;
+          let stoneTargetHeroId: string | undefined;
+          let stoneHitsWall = true;
+
+          let bestX = Infinity;
+          for (const blocker of groundBlockers) {
+            if (
+              blocker.x < this.stopX + 18 &&
+              Math.abs(blocker.y - actor.y) <= blocker.hitRangeY &&
+              blocker.x < bestX
+            ) {
+              bestX = blocker.x;
+              stoneTargetX = blocker.x;
+              stoneTargetY = blocker.y - 24;
+              stoneTargetHeroId = blocker.heroId;
+              stoneHitsWall = false;
+            }
+          }
+
           this.bus.emit('enemy:projectile_spawned', {
             kind: 'stone',
             x: actor.x + 20,
             y: actor.y - 36,
-            targetX: this.playerTargetX,
-            targetY: this.playerTargetY - 32,
+            targetX: stoneTargetX,
+            targetY: stoneTargetY,
+            laneY: actor.y,
+            targetHeroId: stoneTargetHeroId,
+            hitsWall: stoneHitsWall,
             damage: actor.damage,
-            speed: monkeyStats.stoneSpeed ?? 430,
+            speed: runtimeConfig.monsters.monkey_thrower.stoneSpeed ?? 430,
           });
         },
         (actor, tickDamage, killerId) => {

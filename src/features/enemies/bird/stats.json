@@ -1,7 +1,7 @@
 {
   "id": "bird",
   "displayName": "Sky Hawk",
-  "maxHp": 12,
+  "maxHp": 14,
   "speed": 108,
   "damage": 1,
   "attackInterval": 1.3,

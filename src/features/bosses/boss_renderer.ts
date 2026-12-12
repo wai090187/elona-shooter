@@ -101,25 +101,6 @@ export function renderBossActor(
     const fillColor = bossKind === 'slime_boss' ? '#f97316' : '#22d3ee';
     ctx.fillStyle = hpRatio <= 0.35 ? '#ef4444' : fillColor;
     ctx.fillRect(x - barW / 2 + 1, barY + 1, (barW - 2) * hpRatio, barH - 2);
-
-    // Subtle front weak-spot marker when aiming close to the boss
-    if (typeof aimX === 'number' && typeof aimY === 'number') {
-      const weakX = boss.x + boss.weakSpotOffsetX;
-      const weakY = boss.y - boss.hoverHeight - boss.weakSpotOffsetY;
-      if (Math.hypot(aimX - weakX, aimY - weakY) <= 115) {
-        const ringR = Math.max(6, Math.min(14, boss.weakSpotRadius * 0.72));
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(Math.round(weakX), Math.round(weakY), ringR, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(244, 63, 94, 0.92)';
-        ctx.beginPath();
-        ctx.arc(Math.round(weakX), Math.round(weakY), 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
   }
 
   ctx.restore();

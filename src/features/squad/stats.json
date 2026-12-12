@@ -1,75 +1,136 @@
 {
   "maxGroundTeammates": 4,
   "maxTowerTeammates": 1,
+  "maxWallTeammates": 1,
+  "maxMeleeTeammates": 2,
   "startingCopper": 50,
   "slots": {
     "tower": {
       "label": "Tháp canh",
-      "x": 968,
+      "x": 1068,
       "y": 156,
-      "isTower": true
+      "isTower": true,
+      "isWall": false,
+      "meleeOnly": false,
+      "monkOnly": false
+    },
+    "wall": {
+      "label": "Tường thành",
+      "x": 1068,
+      "y": 274,
+      "isTower": false,
+      "isWall": true,
+      "meleeOnly": false,
+      "monkOnly": true
     },
     "ground_0": {
       "label": "Dưới tháp 1",
-      "x": 944,
+      "x": 900,
       "y": 334,
-      "isTower": false
+      "isTower": false,
+      "isWall": false,
+      "meleeOnly": false,
+      "monkOnly": false
     },
     "ground_1": {
       "label": "Dưới tháp 2",
-      "x": 1004,
+      "x": 954,
       "y": 376,
-      "isTower": false
+      "isTower": false,
+      "isWall": false,
+      "meleeOnly": false,
+      "monkOnly": false
     },
     "ground_2": {
       "label": "Dưới tháp 3",
-      "x": 946,
+      "x": 902,
       "y": 424,
-      "isTower": false
+      "isTower": false,
+      "isWall": false,
+      "meleeOnly": false,
+      "monkOnly": false
     },
     "ground_3": {
       "label": "Dưới tháp 4",
-      "x": 1008,
+      "x": 956,
       "y": 470,
-      "isTower": false
+      "isTower": false,
+      "isWall": false,
+      "meleeOnly": false,
+      "monkOnly": false
+    },
+    "melee_0": {
+      "label": "Tiền tuyến 1",
+      "x": 760,
+      "y": 355,
+      "isTower": false,
+      "isWall": false,
+      "meleeOnly": true,
+      "monkOnly": false
+    },
+    "melee_1": {
+      "label": "Tiền tuyến 2",
+      "x": 760,
+      "y": 447,
+      "isTower": false,
+      "isWall": false,
+      "meleeOnly": true,
+      "monkOnly": false
     }
   },
   "groundBounds": {
-    "minX": 904,
-    "maxX": 1076,
+    "minX": 848,
+    "maxX": 1092,
     "minY": 322,
     "maxY": 502
+  },
+  "meleeBounds": {
+    "minX": 70,
+    "maxX": 836,
+    "minY": 316,
+    "maxY": 504
+  },
+  "swordmanBounds": {
+    "minX": 70,
+    "maxX": 1092,
+    "minY": 316,
+    "maxY": 504
   },
   "teamPassives": {
     "cook": {
       "label": "Cook",
       "description": "+5% EXP nhận được sau mỗi đêm",
       "stepPercent": 5,
-      "baseCostCopper": 10
+      "baseCostCopper": 10,
+      "costStepCopper": 10
     },
     "insurance": {
       "label": "Insurance",
-      "description": "+1 Đồng mỗi khi bị quái đánh",
+      "description": "+1 Đồng mỗi khi Tường thành bị quái đánh",
       "stepCopper": 1,
-      "baseCostCopper": 10
+      "baseCostCopper": 10,
+      "costStepCopper": 10
     },
     "rich": {
       "label": "Rich",
       "description": "+5% Coin nhận được sau mỗi đêm",
       "stepPercent": 5,
-      "baseCostCopper": 10
+      "baseCostCopper": 10,
+      "costStepCopper": 10
     },
     "heal": {
       "label": "Heal",
       "description": "Hồi 5% HP tất cả hero sau mỗi phase",
       "stepPercent": 5,
-      "baseCostCopper": 10
+      "baseCostCopper": 10,
+      "costStepCopper": 10
     },
     "shield": {
       "label": "Shield",
       "description": "Thêm Shield = 5% HP đầu mỗi phase",
       "stepPercent": 5,
-      "baseCostCopper": 10
+      "baseCostCopper": 10,
+      "costStepCopper": 10
     }
   },
   "personalPassives": {
@@ -78,13 +139,15 @@
       "description": "+5% sát thương",
       "stepPercent": 5,
       "baseCostCopper": 10,
+      "costStepCopper": 10,
       "ammoOnly": false
     },
     "speed": {
       "label": "Speed",
-      "description": "+5% tốc độ bắn",
+      "description": "+5% tốc độ đánh",
       "stepPercent": 5,
       "baseCostCopper": 10,
+      "costStepCopper": 10,
       "ammoOnly": false
     },
     "reloading": {
@@ -92,6 +155,7 @@
       "description": "+10% tốc độ thay đạn (hero dùng đạn)",
       "stepPercent": 10,
       "baseCostCopper": 10,
+      "costStepCopper": 10,
       "ammoOnly": true
     },
     "ammo": {
@@ -99,6 +163,7 @@
       "description": "+10% lượng đạn (hero dùng đạn)",
       "stepPercent": 10,
       "baseCostCopper": 10,
+      "costStepCopper": 10,
       "ammoOnly": true
     }
   }

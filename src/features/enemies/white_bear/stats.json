@@ -1,7 +1,7 @@
 {
   "id": "white_bear",
   "displayName": "White Bear",
-  "maxHp": 15,
+  "maxHp": 24,
   "speed": 28,
   "damage": 1,
   "attackInterval": 1.75,
@@ -13,6 +13,6 @@
   "weakSpotType": "front",
   "weakSpotOffsetX": 24,
   "weakSpotOffsetY": 26,
-  "weakSpotRadius": 12,
+  "weakSpotRadius": 6,
   "goldReward": 28
 }

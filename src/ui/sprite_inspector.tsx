@@ -8,12 +8,23 @@ import {
   getProjectileDefinitions,
   type LoadedSpriteAtlas,
 } from '../features/player/sprite_atlas';
+import {
+  getMonkAnimationDefinitions,
+  getMonkEffectDefinitions,
+  type LoadedMonkAtlas,
+} from '../features/player/monk_atlas';
+import {
+  getSwordmanAnimationDefinitions,
+  type LoadedSwordmanAtlas,
+} from '../features/player/swordman_atlas';
 import type { HeroClass, PlayerActionState } from '../shared/types';
 
 interface SpriteInspectorProps {
   heroClass: HeroClass;
   atlas: LoadedSpriteAtlas;
   gunnerAtlas: LoadedGunnerAtlas;
+  swordmanAtlas: LoadedSwordmanAtlas;
+  monkAtlas: LoadedMonkAtlas;
   selectedClip: PlayerActionState;
   currentFrameIndex: number;
   onSelectClip: (clip: PlayerActionState) => void;
@@ -49,22 +60,76 @@ const GUNNER_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
   { key: 'gun_grenade_trio', label: '3x Grenades' },
 ];
 
+const SWORDMAN_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
+  { key: 'idle', label: 'Idle' },
+  { key: 'move', label: 'Run' },
+  { key: 'jump', label: 'Jump Slash' },
+  { key: 'shoot', label: 'Sword Cleave' },
+  { key: 'hurt', label: 'Hurt' },
+  { key: 'death', label: 'Death' },
+  { key: 'sword_fire', label: 'Flame Cleave' },
+  { key: 'sword_tornado', label: 'Tornado Spin' },
+  { key: 'sword_lightning', label: 'Thunder Dash' },
+  { key: 'sword_wave', label: 'Gale Crescent' },
+  { key: 'sword_pillar', label: 'Sacred Pillar' },
+];
+
+const MONK_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
+  { key: 'idle', label: 'Idle' },
+  { key: 'move', label: 'Walk' },
+  { key: 'shoot', label: 'Prayer Cast' },
+  { key: 'hurt', label: 'Hurt' },
+  { key: 'death', label: 'Death' },
+  { key: 'monk_heal_single', label: 'Heal 1 Hero' },
+  { key: 'monk_shield_single', label: 'Buff Shield' },
+  { key: 'monk_buff_damage', label: 'Buff Damage' },
+  { key: 'monk_heal_all', label: 'Heal All' },
+];
+
 export function SpriteInspector({
   heroClass,
   atlas,
   gunnerAtlas,
+  swordmanAtlas,
+  monkAtlas,
   selectedClip,
   currentFrameIndex,
   onSelectClip,
   onSelectFrame,
 }: SpriteInspectorProps) {
   const isGunner = heroClass === 'gunner';
-  const animations = isGunner ? getGunnerAnimationDefinitions() : getAnimationDefinitions();
-  const projectiles = isGunner ? getGunnerProjectileDefinitions() : getProjectileDefinitions();
-  const clipOrder = isGunner ? GUNNER_CLIP_ORDER : ARCHER_CLIP_ORDER;
-  const activeClipKey = animations[selectedClip] ? selectedClip : 'shoot';
+  const isSwordman = heroClass === 'swordman';
+  const isMonk = heroClass === 'monk';
+  const animations = isGunner
+    ? getGunnerAnimationDefinitions()
+    : isSwordman
+    ? getSwordmanAnimationDefinitions()
+    : isMonk
+    ? getMonkAnimationDefinitions()
+    : getAnimationDefinitions();
+  const projectiles = isGunner
+    ? getGunnerProjectileDefinitions()
+    : isSwordman
+    ? {}
+    : isMonk
+    ? getMonkEffectDefinitions()
+    : getProjectileDefinitions();
+  const clipOrder = isGunner
+    ? GUNNER_CLIP_ORDER
+    : isSwordman
+    ? SWORDMAN_CLIP_ORDER
+    : isMonk
+    ? MONK_CLIP_ORDER
+    : ARCHER_CLIP_ORDER;
+  const activeClipKey = animations[selectedClip] ? selectedClip : isMonk ? 'monk_heal_single' : 'shoot';
   const clipMeta = animations[activeClipKey] ?? animations.idle;
-  const urlsByFile = isGunner ? gunnerAtlas.urlsByFile : atlas.urlsByFile;
+  const urlsByFile = isGunner
+    ? gunnerAtlas.urlsByFile
+    : isSwordman
+    ? swordmanAtlas.urlsByFile
+    : isMonk
+    ? monkAtlas.urlsByFile
+    : atlas.urlsByFile;
 
   return (
     <section
@@ -74,7 +139,8 @@ export function SpriteInspector({
       <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h2 className="font-display text-xl font-semibold text-slate-100">
-            Extracted Sprite Animation Frames ({isGunner ? 'Gunner' : 'Archer'})
+            Extracted Sprite Animation Frames (
+            {isGunner ? 'Gunner' : isSwordman ? 'Swordman' : isMonk ? 'Monk' : 'Archer'})
           </h2>
           <p className="mt-1 text-sm text-slate-400">
             Lossless pixel crops from the original sheet. Select a sequence or click any frame to lock and inspect it on the stage.
@@ -167,39 +233,41 @@ export function SpriteInspector({
       </div>
 
       {/* Extracted projectile & impact sprites */}
-      <div className="mt-6 border-t border-slate-800 pt-5">
-        <div className="text-xs font-medium text-slate-400">
-          Extracted Projectiles & Impact Effects
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
-          {Object.entries(projectiles).flatMap(([projKey, projDef]) =>
-            [...projDef.frames, ...(projDef.impactFrames ?? [])].map((frame, i) => {
-              const src = urlsByFile[frame.file];
-              return (
-                <div
-                  key={`${projKey}-${i}`}
-                  className="flex flex-col items-center justify-between rounded-md border border-slate-800/80 bg-slate-950/50 p-2.5"
-                >
-                  <div className="flex h-16 w-full items-center justify-center overflow-hidden">
-                    {src && (
-                      <img
-                        src={src}
-                        alt={frame.file}
-                        referrerPolicy="no-referrer"
-                        className="max-h-14 w-auto object-contain"
-                        style={{ imageRendering: 'pixelated', transform: 'scaleX(-1)' }}
-                      />
-                    )}
+      {Object.keys(projectiles).length > 0 && (
+        <div className="mt-6 border-t border-slate-800 pt-5">
+          <div className="text-xs font-medium text-slate-400">
+            Extracted Projectiles &amp; Impact Effects
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
+            {Object.entries(projectiles).flatMap(([projKey, projDef]) =>
+              [...projDef.frames, ...(projDef.impactFrames ?? [])].map((frame, i) => {
+                const src = urlsByFile[frame.file];
+                return (
+                  <div
+                    key={`${projKey}-${i}`}
+                    className="flex flex-col items-center justify-between rounded-md border border-slate-800/80 bg-slate-950/50 p-2.5"
+                  >
+                    <div className="flex h-16 w-full items-center justify-center overflow-hidden">
+                      {src && (
+                        <img
+                          src={src}
+                          alt={frame.file}
+                          referrerPolicy="no-referrer"
+                          className="max-h-14 w-auto object-contain"
+                          style={{ imageRendering: 'pixelated', transform: 'scaleX(-1)' }}
+                        />
+                      )}
+                    </div>
+                    <div className="mt-1.5 w-full truncate text-center font-mono text-[10px] text-slate-400">
+                      {frame.file}
+                    </div>
                   </div>
-                  <div className="mt-1.5 w-full truncate text-center font-mono text-[10px] text-slate-400">
-                    {frame.file}
-                  </div>
-                </div>
-              );
-            })
-          )}
+                );
+              })
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

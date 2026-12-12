@@ -1,7 +1,7 @@
 {
   "id": "slime_boss",
   "displayName": "Slime Boss",
-  "maxHp": 100,
+  "maxHp": 150,
   "speed": 18,
   "damage": 10,
   "attackInterval": 1.9,
@@ -13,6 +13,6 @@
   "weakSpotType": "front",
   "weakSpotOffsetX": 36,
   "weakSpotOffsetY": 26,
-  "weakSpotRadius": 17,
+  "weakSpotRadius": 8.5,
   "goldReward": 65
 }

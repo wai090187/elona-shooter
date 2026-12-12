@@ -1,7 +1,7 @@
 {
   "id": "slime",
   "displayName": "Slime",
-  "maxHp": 14,
+  "maxHp": 20,
   "speed": 40,
   "damage": 1,
   "attackInterval": 2.0,

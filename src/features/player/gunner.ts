@@ -1,5 +1,5 @@
 import gunnerAnimationsData from './gunner_animations.json';
-import gunnerStats from './gunner_stats.json';
+import { runtimeConfig, type HeroSkillConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type {
   AnimationClipMeta,
@@ -9,27 +9,10 @@ import type {
   HeroSummary,
   PersonalPassiveId,
   PlayerActionState,
-  ProjectileKind,
   TargetSnapshot,
 } from '../../shared/types';
 import type { PlayerSnapshot } from './player';
-
-interface GunSkillStat {
-  label: string;
-  hotkey: string;
-  cooldown: number;
-  projectileType: ProjectileKind;
-  damagePercent: number;
-  damage: number;
-  ammoCost?: number;
-  pelletCount?: number;
-  spreadRad?: number;
-  knockbackX?: number;
-  dotDps?: number;
-  dotDuration?: number;
-  grenadeCount?: number;
-  fuseSeconds?: number;
-}
+import { HeroBuffTracker } from './shared/hero_buffs';
 
 const ATTACK_STATES = new Set<PlayerActionState>([
   'shoot',
@@ -59,26 +42,30 @@ export class GunnerPlayer {
 
   private x: number;
   private y: number;
-  private facing: FacingDirection = gunnerStats.facing as FacingDirection;
+  private facing: FacingDirection = runtimeConfig.gunner.facing as FacingDirection;
   private state: PlayerActionState = 'idle';
   private frameIndex = 0;
   private frameTimer = 0;
   private releaseFiredForClip = false;
   private muzzleFlashTimer = 0;
   private recoilOffsetX = 0;
+  private hitFlashTimer = 0;
 
-  private hp: number = gunnerStats.maxHp;
-  private readonly maxHp: number = gunnerStats.maxHp;
+  private hp: number = runtimeConfig.gunner.maxHp;
+  private maxHp: number = runtimeConfig.gunner.maxHp;
   private shield = 0;
-  private maxShield = gunnerStats.maxHp;
+  private maxShield = runtimeConfig.gunner.maxHp;
   private level = 1;
   private exp = 0;
-  private expToNextLevel: number = gunnerStats.expBase ?? 100;
+  private expToNextLevel: number = runtimeConfig.gunner.expBase ?? 100;
   private expMultiplier = 1;
 
-  private ammo: number = gunnerStats.magSize;
+  private ammo: number = runtimeConfig.gunner.magSize ?? 30;
   private reloadRemaining = 0;
-  private reloadTotal: number = gunnerStats.reloadTime;
+  private reloadTotal: number = runtimeConfig.gunner.reloadTime ?? 4;
+  private reviveRemaining = 0;
+  private reviveTotal = 0;
+  private readonly buffs = new HeroBuffTracker();
 
   private autoFire = true;
   private paused = false;
@@ -134,7 +121,7 @@ export class GunnerPlayer {
   private bindEvents(): void {
     this.unsubscribers.push(
       this.bus.on('input:aim', ({ x, y }) => {
-        this.manualAimX = Math.min(this.x - 45, x);
+        this.manualAimX = x;
         this.manualAimY = y;
       }),
       this.bus.on('input:action', ({ action, heroId }) => {
@@ -179,6 +166,23 @@ export class GunnerPlayer {
         if (killerId !== this.id) return;
         const baseExp = Math.ceil(score / 10);
         this.gainExp(Math.ceil(baseExp * this.expMultiplier));
+      }),
+      this.bus.on('settings:updated', () => {
+        const nextMaxHp = Math.max(1, runtimeConfig.gunner.maxHp);
+        if (this.maxHp !== nextMaxHp) {
+          const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
+          this.maxHp = nextMaxHp;
+          this.maxShield = nextMaxHp;
+          this.hp =
+            this.hp <= 0 ? 0 : Math.min(nextMaxHp, Math.max(1, Math.round(nextMaxHp * ratio)));
+          this.shield = Math.min(this.shield, nextMaxHp);
+        }
+        this.reloadTotal = this.getReloadDuration();
+        this.ammo = Math.min(this.ammo, this.getMaxAmmo());
+        if (this.level === 1 && this.exp === 0) {
+          this.expToNextLevel = runtimeConfig.gunner.expBase ?? 100;
+        }
+        this.emitStateChanged();
       })
     );
   }
@@ -189,11 +193,13 @@ export class GunnerPlayer {
   }
 
   getMaxAmmo(): number {
-    return Math.round(gunnerStats.magSize * (1 + 0.1 * this.personalPassives.ammo));
+    const ammoStep = (runtimeConfig.passives.personal.ammo.stepPercent ?? 10) / 100;
+    return Math.round((runtimeConfig.gunner.magSize ?? 30) * (1 + ammoStep * this.personalPassives.ammo));
   }
 
   getReloadDuration(): number {
-    return gunnerStats.reloadTime / (1 + 0.1 * this.personalPassives.reloading);
+    const reloadStep = (runtimeConfig.passives.personal.reloading.stepPercent ?? 10) / 100;
+    return (runtimeConfig.gunner.reloadTime ?? 4) / (1 + reloadStep * this.personalPassives.reloading);
   }
 
   setFocused(focused: boolean): void {
@@ -238,11 +244,53 @@ export class GunnerPlayer {
     this.emitStateChanged();
   }
 
+  applyFlatHeal(amount: number): number {
+    if (this.hp <= 0 || amount <= 0) return 0;
+    const before = this.hp;
+    this.hp = Math.min(this.maxHp, this.hp + Math.round(amount));
+    this.emitStateChanged();
+    return this.hp - before;
+  }
+
+  applyFlatShield(amount: number): number {
+    if (this.hp <= 0 || amount <= 0) return 0;
+    const before = this.shield;
+    this.shield = Math.min(this.maxShield, this.shield + Math.round(amount));
+    this.emitStateChanged();
+    return this.shield - before;
+  }
+
+  applyTimedShield(amount: number, duration: number): number {
+    if (this.hp <= 0 || amount <= 0 || duration <= 0) return 0;
+    const { nextShield, added } = this.buffs.applyTimedShield(
+      amount,
+      duration,
+      this.shield,
+      this.maxShield
+    );
+    this.shield = nextShield;
+    this.emitStateChanged();
+    return added;
+  }
+
+  applyHealOverTime(healPerSec: number, duration: number): void {
+    if (this.hp <= 0 || healPerSec <= 0 || duration <= 0) return;
+    this.buffs.applyHealOverTime(healPerSec, duration);
+    this.emitStateChanged();
+  }
+
+  applyDamageBuff(percent: number, duration: number): void {
+    if (this.hp <= 0 || percent <= 0 || duration <= 0) return;
+    this.buffs.applyDamageBuff(percent, duration);
+    this.emitStateChanged();
+  }
+
   isAlive(): boolean {
     return this.hp > 0;
   }
 
   getSummary(): HeroSummary {
+    const buffFields = this.buffs.getFields();
     return {
       id: this.id,
       heroClass: this.heroClass,
@@ -261,6 +309,14 @@ export class GunnerPlayer {
       reloadRemaining: this.reloadRemaining,
       reloadTotal: this.getReloadDuration(),
       usesAmmo: true,
+      reviveRemaining: this.reviveRemaining,
+      reviveTotal: this.reviveTotal,
+      damageBuffPercent: buffFields.damageBuffPercent,
+      damageBuffRemaining: buffFields.damageBuffRemaining,
+      shieldBuffRemaining: buffFields.shieldBuffRemaining,
+      healBuffRemaining: buffFields.healBuffRemaining,
+      healBuffPerSec: buffFields.healBuffPerSec,
+      activeVisualBuff: buffFields.activeVisualBuff,
       personalPassives: { ...this.personalPassives },
       state: this.state,
       cooldowns: { ...this.cooldowns },
@@ -268,6 +324,7 @@ export class GunnerPlayer {
   }
 
   getSnapshot(): PlayerSnapshot {
+    const buffFields = this.buffs.getFields();
     return {
       id: this.id,
       heroClass: this.heroClass,
@@ -290,9 +347,19 @@ export class GunnerPlayer {
       reloadRemaining: this.reloadRemaining,
       reloadTotal: this.getReloadDuration(),
       usesAmmo: true,
-      spriteScale: gunnerStats.spriteScale,
+      reviveRemaining: this.reviveRemaining,
+      reviveTotal: this.reviveTotal,
+      spriteScale: runtimeConfig.gunner.spriteScale,
       muzzleFlashTimer: this.muzzleFlashTimer,
       recoilOffsetX: this.recoilOffsetX,
+      hitFlashTimer: this.hitFlashTimer,
+      damageBuffPercent: buffFields.damageBuffPercent,
+      damageBuffRemaining: buffFields.damageBuffRemaining,
+      shieldBuffRemaining: buffFields.shieldBuffRemaining,
+      healBuffRemaining: buffFields.healBuffRemaining,
+      healBuffPerSec: buffFields.healBuffPerSec,
+      activeVisualBuff: buffFields.activeVisualBuff,
+      buffVisualAge: buffFields.buffVisualAge,
       autoFire: this.autoFire,
       aimX: this.manualAimX,
       aimY: this.manualAimY,
@@ -300,7 +367,7 @@ export class GunnerPlayer {
   }
 
   private selectAutoTarget(): TargetSnapshot | null {
-    const aliveInRange = this.activeTargets.filter((t) => t.alive && t.x < this.x - 36);
+    const aliveInRange = this.activeTargets.filter((t) => t.alive);
     if (aliveInRange.length === 0) return null;
 
     if (this.slotId === 'tower') {
@@ -315,7 +382,7 @@ export class GunnerPlayer {
   }
 
   private pickRandomReadySkill(): PlayerActionState | null {
-    const skills = gunnerStats.skills as Record<string, GunSkillStat>;
+    const skills = runtimeConfig.gunner.skills;
     const ready = AUTO_SKILL_POOL.filter((skill) => {
       if ((this.cooldowns[skill] ?? 0) > 0) return false;
       const cfg = skills[skill];
@@ -341,6 +408,36 @@ export class GunnerPlayer {
 
     if (this.recoilOffsetX > 0) {
       this.recoilOffsetX = Math.max(0, this.recoilOffsetX - 42 * dt);
+    }
+
+    if (this.hitFlashTimer > 0) {
+      this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+    }
+
+    const buffStep = this.buffs.update(dt, this.shield);
+    this.shield = buffStep.nextShield;
+    if (buffStep.healTickAmount > 0 && this.hp > 0) {
+      const healed = this.applyFlatHeal(buffStep.healTickAmount);
+      if (healed > 0) {
+        this.bus.emit('monk:heal_tick', {
+          heroId: this.id,
+          x: this.x,
+          y: this.groundY,
+          amount: healed,
+        });
+      } else if (buffStep.stateDirty) {
+        this.emitStateChanged();
+      }
+    } else if (buffStep.stateDirty) {
+      this.emitStateChanged();
+    }
+
+    if (this.hp <= 0 && this.reviveRemaining > 0) {
+      this.reviveRemaining = Math.max(0, this.reviveRemaining - dt);
+      if (this.reviveRemaining <= 0) {
+        this.revive(runtimeConfig.progression.heroReviveHpPercent ?? 50);
+        return;
+      }
     }
 
     if (this.reloadRemaining > 0) {
@@ -386,16 +483,20 @@ export class GunnerPlayer {
       const absorbed = Math.min(this.shield, remaining);
       this.shield -= absorbed;
       remaining -= absorbed;
+      this.buffs.absorbShieldDamage(absorbed, this.shield);
     }
     if (remaining > 0) {
       this.hp = Math.max(0, this.hp - remaining);
     }
 
     if (this.hp <= 0) {
+      this.buffs.reset();
+      this.reviveTotal = Math.max(0.5, runtimeConfig.progression.heroReviveSeconds ?? 10);
+      this.reviveRemaining = this.reviveTotal;
       this.enterState('death', true);
       this.bus.emit('player:died', { heroId: this.id });
-    } else if (remaining > 0 && !ATTACK_STATES.has(this.state) && this.state !== 'reload') {
-      this.enterState('hurt', true);
+    } else if (remaining > 0) {
+      this.hitFlashTimer = 0.14;
     }
     this.emitStateChanged();
   }
@@ -403,7 +504,7 @@ export class GunnerPlayer {
   private gainExp(amount: number): void {
     if (amount <= 0) return;
     this.exp += amount;
-    const growthPercent = gunnerStats.expGrowthPercent ?? 10;
+    const growthPercent = runtimeConfig.gunner.expGrowthPercent ?? 10;
     let leveledUp = false;
     while (this.exp >= this.expToNextLevel) {
       this.exp -= this.expToNextLevel;
@@ -417,6 +518,8 @@ export class GunnerPlayer {
         level: this.level,
         exp: this.exp,
         expToNextLevel: this.expToNextLevel,
+        x: this.x,
+        y: this.y,
       });
     }
     this.emitStateChanged();
@@ -425,14 +528,19 @@ export class GunnerPlayer {
   resetProgress(): void {
     this.level = 1;
     this.exp = 0;
-    this.expToNextLevel = gunnerStats.expBase ?? 100;
+    this.expToNextLevel = runtimeConfig.gunner.expBase ?? 100;
     this.shield = 0;
+    this.buffs.reset();
     this.personalPassives = { damage: 0, speed: 0, reloading: 0, ammo: 0 };
     this.revive();
   }
 
-  revive(): void {
-    this.hp = this.maxHp;
+  revive(hpPercent = 100): void {
+    const pct = Math.max(1, Math.min(100, hpPercent));
+    this.hp = pct >= 100 ? this.maxHp : Math.max(1, Math.round((this.maxHp * pct) / 100));
+    this.reviveRemaining = 0;
+    this.reviveTotal = 0;
+    this.buffs.reset();
     this.x = this.spawnX;
     this.y = this.groundY;
     this.ammo = this.getMaxAmmo();
@@ -447,16 +555,18 @@ export class GunnerPlayer {
   triggerAction(action: PlayerActionState, aimMode: 'manual' | 'auto' = 'manual'): void {
     if (action === 'death') {
       this.hp = 0;
+      this.reviveTotal = Math.max(0.5, runtimeConfig.progression.heroReviveSeconds ?? 10);
+      this.reviveRemaining = this.reviveTotal;
       this.enterState('death', true);
       this.bus.emit('player:died', { heroId: this.id });
       this.emitStateChanged();
       return;
     }
     if (this.hp <= 0) {
-      this.revive();
+      return;
     }
 
-    const skills = gunnerStats.skills as Record<string, GunSkillStat>;
+    const skills = runtimeConfig.gunner.skills;
     const skillConfig = skills[action];
     if (!skillConfig) {
       if (action === 'hurt' || action === 'reload' || action === 'idle' || action === 'move') {
@@ -480,7 +590,8 @@ export class GunnerPlayer {
       }
     }
 
-    const speedMult = 1 + 0.05 * this.personalPassives.speed;
+    const speedStep = (runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100;
+    const speedMult = 1 + speedStep * this.personalPassives.speed;
     this.cooldowns[action] = skillConfig.cooldown / speedMult;
     this.pendingAimMode = aimMode;
     this.lockedFrame = null;
@@ -491,6 +602,7 @@ export class GunnerPlayer {
     if (this.reloadRemaining > 0) return;
     this.reloadTotal = this.getReloadDuration();
     this.reloadRemaining = this.reloadTotal;
+    this.bus.emit('player:reloading', { heroId: this.id, duration: this.reloadTotal });
     this.emitStateChanged();
   }
 
@@ -507,7 +619,10 @@ export class GunnerPlayer {
     if (this.lockedFrame !== null) return;
 
     const clip = this.getClipMeta(this.state);
-    const speedMult = ATTACK_STATES.has(this.state) ? 1 + 0.05 * this.personalPassives.speed : 1;
+    const speedStep = (runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100;
+    const speedMult = ATTACK_STATES.has(this.state)
+      ? 1 + speedStep * this.personalPassives.speed
+      : 1;
     const frameDuration = 1 / (clip.fps * speedMult);
     this.frameTimer += dt;
 
@@ -550,7 +665,7 @@ export class GunnerPlayer {
   }
 
   private spawnProjectileForCurrentState(clip: AnimationClipMeta): void {
-    const skills = gunnerStats.skills as Record<string, GunSkillStat>;
+    const skills = runtimeConfig.gunner.skills;
     const skillConfig = skills[this.state];
     if (!skillConfig) return;
 
@@ -570,18 +685,21 @@ export class GunnerPlayer {
 
   private fireSkillProjectiles(
     action: PlayerActionState,
-    skillConfig: GunSkillStat,
+    skillConfig: HeroSkillConfig,
     clip: AnimationClipMeta,
     aimMode: 'manual' | 'auto'
   ): void {
-    const damageMult = 1 + 0.05 * this.personalPassives.damage;
-    const baseDamage = (gunnerStats.baseDamage * skillConfig.damagePercent) / 100;
-    const scaledDamage = Math.max(1, Math.round(baseDamage * damageMult));
+    const dmgStep = (runtimeConfig.passives.personal.damage.stepPercent ?? 5) / 100;
+    const damageMult = 1 + dmgStep * this.personalPassives.damage;
+    const buffFields = this.buffs.getFields();
+    const buffMult = buffFields.damageBuffRemaining > 0 ? 1 + buffFields.damageBuffPercent / 100 : 1;
+    const baseDamage = (runtimeConfig.gunner.baseDamage * skillConfig.damagePercent) / 100;
+    const scaledDamage = Math.max(1, Math.round(baseDamage * damageMult * buffMult));
+    const critChancePercent = runtimeConfig.gunner.critChancePercent ?? 3;
+    const critDamagePercent = runtimeConfig.gunner.critDamagePercent ?? 150;
 
     const offset = clip.muzzleOffset ?? { x: 64, y: -56 };
-    const scale = gunnerStats.spriteScale;
-    const spawnX = this.x + this.facing * offset.x * scale;
-    const spawnY = this.y + offset.y * scale;
+    const scale = runtimeConfig.gunner.spriteScale;
 
     let aimX = this.manualAimX;
     let aimY = this.manualAimY;
@@ -597,8 +715,14 @@ export class GunnerPlayer {
       }
     }
 
-    const clampedAimX = Math.min(spawnX - 36, aimX);
-    const baseAngle = Math.atan2(aimY - spawnY, clampedAimX - spawnX);
+    const shootDir: FacingDirection = aimX <= this.x ? -1 : 1;
+    this.facing = shootDir;
+    const effectiveMuzzleX = Math.min(offset.x * scale, Math.max(8, Math.abs(aimX - this.x) * 0.45));
+    const spawnX = this.x + shootDir * effectiveMuzzleX;
+    const spawnY = this.y + offset.y * scale;
+    const safeAimX =
+      Math.abs(aimX - spawnX) < 12 ? spawnX + shootDir * 36 : aimX;
+    const baseAngle = Math.atan2(aimY - spawnY, safeAimX - spawnX);
 
     if (action === 'gun_shotgun') {
       const pellets = skillConfig.pelletCount ?? 7;
@@ -611,12 +735,14 @@ export class GunnerPlayer {
           projectileType: 'shotgun_pellet',
           x: spawnX,
           y: spawnY,
-          direction: this.facing,
+          direction: shootDir,
           angle: a,
-          aimX: clampedAimX,
+          aimX: safeAimX,
           aimY,
           damage: scaledDamage,
           groundY: this.groundY,
+          critChancePercent,
+          critDamagePercent,
           knockbackX: skillConfig.knockbackX ?? 68,
         });
       }
@@ -630,14 +756,16 @@ export class GunnerPlayer {
         this.bus.emit('player:projectile_spawned', {
           attackerId: this.id,
           projectileType: 'flamethrower_flame',
-          x: spawnX - i * 8,
+          x: spawnX + shootDir * i * 8,
           y: spawnY,
-          direction: this.facing,
+          direction: shootDir,
           angle: baseAngle + spreadOffset,
-          aimX: clampedAimX,
+          aimX: safeAimX,
           aimY,
           damage: scaledDamage,
           groundY: this.groundY,
+          critChancePercent,
+          critDamagePercent,
           dotDps: skillConfig.dotDps ?? 8,
           dotDuration: skillConfig.dotDuration ?? 3.0,
         });
@@ -649,19 +777,21 @@ export class GunnerPlayer {
       const count = skillConfig.grenadeCount ?? 3;
       const offsets = [-62, 0, 62];
       for (let i = 0; i < count; i++) {
-        const gx = Math.max(40, Math.min(this.x - 65, clampedAimX + (offsets[i] ?? 0)));
+        const gx = Math.max(40, Math.min(1080, safeAimX + (offsets[i] ?? 0)));
         const gy = Math.max(296, Math.min(502, aimY + (i - 1) * 14));
         this.bus.emit('player:projectile_spawned', {
           attackerId: this.id,
           projectileType: 'grenade',
           x: spawnX,
           y: spawnY - 8,
-          direction: this.facing,
+          direction: shootDir,
           angle: baseAngle,
           aimX: gx,
           aimY: gy,
           damage: scaledDamage,
           groundY: this.groundY,
+          critChancePercent,
+          critDamagePercent,
           fuseSeconds: skillConfig.fuseSeconds ?? 1.0,
         });
       }
@@ -673,12 +803,14 @@ export class GunnerPlayer {
       projectileType: skillConfig.projectileType,
       x: spawnX,
       y: spawnY,
-      direction: this.facing,
+      direction: shootDir,
       angle: baseAngle,
-      aimX: clampedAimX,
+      aimX: safeAimX,
       aimY,
       damage: scaledDamage,
       groundY: this.groundY,
+      critChancePercent,
+      critDamagePercent,
     });
   }
 
@@ -692,6 +824,7 @@ export class GunnerPlayer {
   private emitStateChanged(): void {
     if (!this.isFocusedHero) return;
     const clip = this.getClipMeta(this.state);
+    const buffFields = this.buffs.getFields();
     this.bus.emit('player:state_changed', {
       id: this.id,
       heroClass: this.heroClass,
@@ -708,6 +841,11 @@ export class GunnerPlayer {
       ammo: this.ammo,
       maxAmmo: this.getMaxAmmo(),
       reloadRemaining: this.reloadRemaining,
+      damageBuffPercent: buffFields.damageBuffPercent,
+      damageBuffRemaining: buffFields.damageBuffRemaining,
+      shieldBuffRemaining: buffFields.shieldBuffRemaining,
+      healBuffRemaining: buffFields.healBuffRemaining,
+      healBuffPerSec: buffFields.healBuffPerSec,
       cooldowns: { ...this.cooldowns },
     });
   }

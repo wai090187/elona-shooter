@@ -1,5 +1,5 @@
 import animationsData from './animations.json';
-import playerStats from './stats.json';
+import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type {
   AnimationClipMeta,
@@ -7,11 +7,12 @@ import type {
   HeroClass,
   HeroSlotId,
   HeroSummary,
+  MonkBuffKind,
   PersonalPassiveId,
   PlayerActionState,
-  ProjectileKind,
   TargetSnapshot,
 } from '../../shared/types';
+import { HeroBuffTracker } from './shared/hero_buffs';
 
 export interface PlayerSnapshot {
   id: string;
@@ -35,9 +36,19 @@ export interface PlayerSnapshot {
   reloadRemaining: number;
   reloadTotal: number;
   usesAmmo: boolean;
+  reviveRemaining: number;
+  reviveTotal: number;
   spriteScale: number;
   muzzleFlashTimer: number;
   recoilOffsetX: number;
+  hitFlashTimer: number;
+  damageBuffPercent?: number;
+  damageBuffRemaining?: number;
+  shieldBuffRemaining?: number;
+  healBuffRemaining?: number;
+  healBuffPerSec?: number;
+  activeVisualBuff?: MonkBuffKind | null;
+  buffVisualAge?: number;
   autoFire: boolean;
   aimX: number;
   aimY: number;
@@ -65,24 +76,28 @@ export class ArcherPlayer {
   private x: number;
   private y: number;
   private vy = 0;
-  private facing: FacingDirection = playerStats.facing as FacingDirection;
+  private facing: FacingDirection = runtimeConfig.archer.facing as FacingDirection;
   private state: PlayerActionState = 'idle';
   private frameIndex = 0;
   private frameTimer = 0;
   private releaseFiredForClip = false;
   private muzzleFlashTimer = 0;
+  private hitFlashTimer = 0;
 
-  private hp: number = playerStats.maxHp;
-  private readonly maxHp: number = playerStats.maxHp;
+  private hp: number = runtimeConfig.archer.maxHp;
+  private maxHp: number = runtimeConfig.archer.maxHp;
   private shield = 0;
-  private maxShield = playerStats.maxHp;
+  private maxShield = runtimeConfig.archer.maxHp;
   private level = 1;
   private exp = 0;
-  private expToNextLevel: number = playerStats.expBase ?? 100;
+  private expToNextLevel: number = runtimeConfig.archer.expBase ?? 100;
   private expMultiplier = 1;
+  private reviveRemaining = 0;
+  private reviveTotal = 0;
+  private readonly buffs = new HeroBuffTracker();
   private autoFire = true;
   private paused = false;
-  private isFocusedHero = true;
+  private isFocusedHero = false;
   private lockedFrame: number | null = null;
   private enemyTargets: TargetSnapshot[] = [];
   private bossTargets: TargetSnapshot[] = [];
@@ -130,14 +145,17 @@ export class ArcherPlayer {
     this.manualAimX = spawnX - 420;
     this.manualAimY = groundY - 24;
 
+    this.isFocusedHero = !managedBySquad;
     this.bindEvents(managedBySquad);
-    this.emitStateChanged();
+    if (this.isFocusedHero) {
+      this.emitStateChanged();
+    }
   }
 
   private bindEvents(managedBySquad: boolean): void {
     this.unsubscribers.push(
       this.bus.on('input:aim', ({ x, y }) => {
-        this.manualAimX = Math.min(this.x - 45, x);
+        this.manualAimX = x;
         this.manualAimY = y;
       }),
       this.bus.on('input:jump', () => {
@@ -186,6 +204,21 @@ export class ArcherPlayer {
         if (killerId !== this.id) return;
         const baseExp = Math.ceil(score / 10);
         this.gainExp(Math.ceil(baseExp * this.expMultiplier));
+      }),
+      this.bus.on('settings:updated', () => {
+        const nextMaxHp = Math.max(1, runtimeConfig.archer.maxHp);
+        if (this.maxHp !== nextMaxHp) {
+          const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
+          this.maxHp = nextMaxHp;
+          this.maxShield = nextMaxHp;
+          this.hp =
+            this.hp <= 0 ? 0 : Math.min(nextMaxHp, Math.max(1, Math.round(nextMaxHp * ratio)));
+          this.shield = Math.min(this.shield, nextMaxHp);
+        }
+        if (this.level === 1 && this.exp === 0) {
+          this.expToNextLevel = runtimeConfig.archer.expBase ?? 100;
+        }
+        this.emitStateChanged();
       })
     );
 
@@ -243,11 +276,53 @@ export class ArcherPlayer {
     this.emitStateChanged();
   }
 
+  applyFlatHeal(amount: number): number {
+    if (this.hp <= 0 || amount <= 0) return 0;
+    const before = this.hp;
+    this.hp = Math.min(this.maxHp, this.hp + Math.round(amount));
+    this.emitStateChanged();
+    return this.hp - before;
+  }
+
+  applyFlatShield(amount: number): number {
+    if (this.hp <= 0 || amount <= 0) return 0;
+    const before = this.shield;
+    this.shield = Math.min(this.maxShield, this.shield + Math.round(amount));
+    this.emitStateChanged();
+    return this.shield - before;
+  }
+
+  applyTimedShield(amount: number, duration: number): number {
+    if (this.hp <= 0 || amount <= 0 || duration <= 0) return 0;
+    const { nextShield, added } = this.buffs.applyTimedShield(
+      amount,
+      duration,
+      this.shield,
+      this.maxShield
+    );
+    this.shield = nextShield;
+    this.emitStateChanged();
+    return added;
+  }
+
+  applyHealOverTime(healPerSec: number, duration: number): void {
+    if (this.hp <= 0 || healPerSec <= 0 || duration <= 0) return;
+    this.buffs.applyHealOverTime(healPerSec, duration);
+    this.emitStateChanged();
+  }
+
+  applyDamageBuff(percent: number, duration: number): void {
+    if (this.hp <= 0 || percent <= 0 || duration <= 0) return;
+    this.buffs.applyDamageBuff(percent, duration);
+    this.emitStateChanged();
+  }
+
   isAlive(): boolean {
     return this.hp > 0;
   }
 
   getSummary(): HeroSummary {
+    const buffFields = this.buffs.getFields();
     return {
       id: this.id,
       heroClass: this.heroClass,
@@ -266,6 +341,14 @@ export class ArcherPlayer {
       reloadRemaining: 0,
       reloadTotal: 0,
       usesAmmo: false,
+      reviveRemaining: this.reviveRemaining,
+      reviveTotal: this.reviveTotal,
+      damageBuffPercent: buffFields.damageBuffPercent,
+      damageBuffRemaining: buffFields.damageBuffRemaining,
+      shieldBuffRemaining: buffFields.shieldBuffRemaining,
+      healBuffRemaining: buffFields.healBuffRemaining,
+      healBuffPerSec: buffFields.healBuffPerSec,
+      activeVisualBuff: buffFields.activeVisualBuff,
       personalPassives: { ...this.personalPassives },
       state: this.state,
       cooldowns: { ...this.cooldowns },
@@ -273,6 +356,7 @@ export class ArcherPlayer {
   }
 
   getSnapshot(): PlayerSnapshot {
+    const buffFields = this.buffs.getFields();
     return {
       id: this.id,
       heroClass: this.heroClass,
@@ -295,9 +379,19 @@ export class ArcherPlayer {
       reloadRemaining: 0,
       reloadTotal: 0,
       usesAmmo: false,
-      spriteScale: playerStats.spriteScale,
+      reviveRemaining: this.reviveRemaining,
+      reviveTotal: this.reviveTotal,
+      spriteScale: runtimeConfig.archer.spriteScale,
       muzzleFlashTimer: this.muzzleFlashTimer,
       recoilOffsetX: 0,
+      hitFlashTimer: this.hitFlashTimer,
+      damageBuffPercent: buffFields.damageBuffPercent,
+      damageBuffRemaining: buffFields.damageBuffRemaining,
+      shieldBuffRemaining: buffFields.shieldBuffRemaining,
+      healBuffRemaining: buffFields.healBuffRemaining,
+      healBuffPerSec: buffFields.healBuffPerSec,
+      activeVisualBuff: buffFields.activeVisualBuff,
+      buffVisualAge: buffFields.buffVisualAge,
       autoFire: this.autoFire,
       aimX: this.manualAimX,
       aimY: this.manualAimY,
@@ -317,8 +411,38 @@ export class ArcherPlayer {
       this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
     }
 
+    if (this.hitFlashTimer > 0) {
+      this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+    }
+
+    const buffStep = this.buffs.update(dt, this.shield);
+    this.shield = buffStep.nextShield;
+    if (buffStep.healTickAmount > 0 && this.hp > 0) {
+      const healed = this.applyFlatHeal(buffStep.healTickAmount);
+      if (healed > 0) {
+        this.bus.emit('monk:heal_tick', {
+          heroId: this.id,
+          x: this.x,
+          y: this.groundY,
+          amount: healed,
+        });
+      } else if (buffStep.stateDirty) {
+        this.emitStateChanged();
+      }
+    } else if (buffStep.stateDirty) {
+      this.emitStateChanged();
+    }
+
+    if (this.hp <= 0 && this.reviveRemaining > 0) {
+      this.reviveRemaining = Math.max(0, this.reviveRemaining - dt);
+      if (this.reviveRemaining <= 0) {
+        this.revive(runtimeConfig.progression.heroReviveHpPercent ?? 50);
+        return;
+      }
+    }
+
     if (this.y < this.groundY || this.vy < 0) {
-      this.vy += playerStats.gravity * dt;
+      this.vy += (runtimeConfig.archer.gravity ?? 1950) * dt;
       this.y += this.vy * dt;
       if (this.y >= this.groundY) {
         this.y = this.groundY;
@@ -360,7 +484,7 @@ export class ArcherPlayer {
   }
 
   private selectAutoTarget(): TargetSnapshot | null {
-    const aliveInRange = this.activeTargets.filter((t) => t.alive && t.x < this.x - 42);
+    const aliveInRange = this.activeTargets.filter((t) => t.alive);
     if (aliveInRange.length === 0) return null;
 
     if (this.slotId === 'tower') {
@@ -378,7 +502,7 @@ export class ArcherPlayer {
     if (this.state === 'death' || this.hp <= 0) return;
     if (this.y < this.groundY) return;
     if (ATTACK_STATES.has(this.state)) return;
-    this.vy = -playerStats.jumpVelocity;
+    this.vy = -(runtimeConfig.archer.jumpVelocity ?? 680);
     this.y -= 1;
     this.enterState('jump');
   }
@@ -390,16 +514,20 @@ export class ArcherPlayer {
       const absorbed = Math.min(this.shield, remaining);
       this.shield -= absorbed;
       remaining -= absorbed;
+      this.buffs.absorbShieldDamage(absorbed, this.shield);
     }
     if (remaining > 0) {
       this.hp = Math.max(0, this.hp - remaining);
     }
 
     if (this.hp <= 0) {
+      this.buffs.reset();
+      this.reviveTotal = Math.max(0.5, runtimeConfig.progression.heroReviveSeconds ?? 10);
+      this.reviveRemaining = this.reviveTotal;
       this.enterState('death', true);
       this.bus.emit('player:died', { heroId: this.id });
-    } else if (remaining > 0 && !ATTACK_STATES.has(this.state)) {
-      this.enterState('hurt', true);
+    } else if (remaining > 0) {
+      this.hitFlashTimer = 0.14;
     }
     this.emitStateChanged();
   }
@@ -407,7 +535,7 @@ export class ArcherPlayer {
   private gainExp(amount: number): void {
     if (amount <= 0) return;
     this.exp += amount;
-    const growthPercent = playerStats.expGrowthPercent ?? 10;
+    const growthPercent = runtimeConfig.archer.expGrowthPercent ?? 10;
     let leveledUp = false;
     while (this.exp >= this.expToNextLevel) {
       this.exp -= this.expToNextLevel;
@@ -421,6 +549,8 @@ export class ArcherPlayer {
         level: this.level,
         exp: this.exp,
         expToNextLevel: this.expToNextLevel,
+        x: this.x,
+        y: this.y,
       });
     }
     this.emitStateChanged();
@@ -429,14 +559,19 @@ export class ArcherPlayer {
   resetProgress(): void {
     this.level = 1;
     this.exp = 0;
-    this.expToNextLevel = playerStats.expBase ?? 100;
+    this.expToNextLevel = runtimeConfig.archer.expBase ?? 100;
     this.shield = 0;
+    this.buffs.reset();
     this.personalPassives = { damage: 0, speed: 0, reloading: 0, ammo: 0 };
     this.revive();
   }
 
-  revive(): void {
-    this.hp = this.maxHp;
+  revive(hpPercent = 100): void {
+    const pct = Math.max(1, Math.min(100, hpPercent));
+    this.hp = pct >= 100 ? this.maxHp : Math.max(1, Math.round((this.maxHp * pct) / 100));
+    this.reviveRemaining = 0;
+    this.reviveTotal = 0;
+    this.buffs.reset();
     this.x = this.spawnX;
     this.y = this.groundY;
     this.vy = 0;
@@ -449,6 +584,8 @@ export class ArcherPlayer {
   triggerAction(action: PlayerActionState): void {
     if (action === 'death') {
       this.hp = 0;
+      this.reviveTotal = Math.max(0.5, runtimeConfig.progression.heroReviveSeconds ?? 10);
+      this.reviveRemaining = this.reviveTotal;
       this.enterState('death', true);
       this.bus.emit('player:died', { heroId: this.id });
       this.emitStateChanged();
@@ -456,7 +593,7 @@ export class ArcherPlayer {
     }
 
     if (this.hp <= 0) {
-      this.revive();
+      return;
     }
 
     if (action === 'jump') {
@@ -464,12 +601,18 @@ export class ArcherPlayer {
       return;
     }
 
-    const skillConfig = (playerStats.skills as Record<string, { cooldown: number }>)[action];
+    if (action === 'hurt' || action === 'idle' || action === 'move') {
+      this.enterState(action, true);
+      return;
+    }
+
+    const skillConfig = runtimeConfig.archer.skills[action];
     if (!skillConfig) return;
 
     const cd = this.cooldowns[action] ?? 0;
     if (cd > 0 && !this.paused) return;
-    const speedMult = 1 + 0.05 * this.personalPassives.speed;
+    const speedStep = (runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100;
+    const speedMult = 1 + speedStep * this.personalPassives.speed;
     this.cooldowns[action] = skillConfig.cooldown / speedMult;
     this.bus.emit('player:bow_draw', { action });
 
@@ -490,7 +633,10 @@ export class ArcherPlayer {
     if (this.lockedFrame !== null) return;
 
     const clip = this.getClipMeta(this.state);
-    const speedMult = ATTACK_STATES.has(this.state) ? 1 + 0.05 * this.personalPassives.speed : 1;
+    const speedStep = (runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100;
+    const speedMult = ATTACK_STATES.has(this.state)
+      ? 1 + speedStep * this.personalPassives.speed
+      : 1;
     const frameDuration = 1 / (clip.fps * speedMult);
     this.frameTimer += dt;
 
@@ -530,29 +676,20 @@ export class ArcherPlayer {
   }
 
   private spawnProjectileForCurrentState(clip: AnimationClipMeta): void {
-    const skillConfig = (
-      playerStats.skills as Record<
-        string,
-        { projectileType: ProjectileKind; damage: number; damagePercent?: number }
-      >
-    )[this.state];
+    const skillConfig = runtimeConfig.archer.skills[this.state];
     if (!skillConfig) return;
 
     const baseDamage =
       typeof skillConfig.damagePercent === 'number'
-        ? (playerStats.baseDamage * skillConfig.damagePercent) / 100
+        ? (runtimeConfig.archer.baseDamage * skillConfig.damagePercent) / 100
         : skillConfig.damage;
-    const damageMult = 1 + 0.05 * this.personalPassives.damage;
-    const scaledDamage = Math.max(1, Math.round(baseDamage * damageMult));
-
-    const offset = clip.muzzleOffset ?? { x: 48, y: -58 };
-    const scale = playerStats.spriteScale;
-    const spawnX = this.x + this.facing * offset.x * scale;
-    const spawnY = this.y + offset.y * scale;
-
-    if (skillConfig.projectileType === 'arrow') {
-      this.muzzleFlashTimer = 0.09;
-    }
+    const dmgStep = (runtimeConfig.passives.personal.damage.stepPercent ?? 5) / 100;
+    const damageMult = 1 + dmgStep * this.personalPassives.damage;
+    const buffFields = this.buffs.getFields();
+    const buffMult = buffFields.damageBuffRemaining > 0 ? 1 + buffFields.damageBuffPercent / 100 : 1;
+    const scaledDamage = Math.max(1, Math.round(baseDamage * damageMult * buffMult));
+    const critChancePercent = runtimeConfig.archer.critChancePercent ?? 10;
+    const critDamagePercent = runtimeConfig.archer.critDamagePercent ?? 150;
 
     let aimX = this.manualAimX;
     let aimY = this.manualAimY;
@@ -569,20 +706,53 @@ export class ArcherPlayer {
       }
     }
 
-    const clampedAimX = Math.min(spawnX - 36, aimX);
-    const angle = Math.atan2(aimY - spawnY, clampedAimX - spawnX);
+    const shootDir: FacingDirection = aimX <= this.x ? -1 : 1;
+    this.facing = shootDir;
+    const offset = clip.muzzleOffset ?? { x: 48, y: -58 };
+    const scale = runtimeConfig.archer.spriteScale;
+    const effectiveMuzzleX = Math.min(offset.x * scale, Math.max(8, Math.abs(aimX - this.x) * 0.45));
+    const spawnX = this.x + shootDir * effectiveMuzzleX;
+    const spawnY = this.y + offset.y * scale;
+    const safeAimX =
+      Math.abs(aimX - spawnX) < 12 ? spawnX + shootDir * 36 : aimX;
+    const angle = Math.atan2(aimY - spawnY, safeAimX - spawnX);
+
+    if (this.state === 'skill_wind_volley') {
+      const arrowCount = skillConfig.pelletCount ?? 5;
+      const spread = skillConfig.spreadRad ?? 0.34;
+      for (let i = 0; i < arrowCount; i++) {
+        const offsetAngle = arrowCount === 1 ? 0 : (i / (arrowCount - 1) - 0.5) * spread;
+        this.bus.emit('player:projectile_spawned', {
+          attackerId: this.id,
+          projectileType: skillConfig.projectileType,
+          x: spawnX,
+          y: spawnY,
+          direction: shootDir,
+          angle: angle + offsetAngle,
+          aimX: safeAimX,
+          aimY,
+          damage: scaledDamage,
+          groundY: this.groundY,
+          critChancePercent,
+          critDamagePercent,
+        });
+      }
+      return;
+    }
 
     this.bus.emit('player:projectile_spawned', {
       attackerId: this.id,
       projectileType: skillConfig.projectileType,
       x: spawnX,
       y: spawnY,
-      direction: this.facing,
+      direction: shootDir,
       angle,
-      aimX: clampedAimX,
+      aimX: safeAimX,
       aimY,
       damage: scaledDamage,
       groundY: this.groundY,
+      critChancePercent,
+      critDamagePercent,
     });
   }
 
@@ -596,6 +766,7 @@ export class ArcherPlayer {
   private emitStateChanged(): void {
     if (!this.isFocusedHero) return;
     const clip = this.getClipMeta(this.state);
+    const buffFields = this.buffs.getFields();
     this.bus.emit('player:state_changed', {
       id: this.id,
       heroClass: this.heroClass,
@@ -612,6 +783,11 @@ export class ArcherPlayer {
       ammo: 0,
       maxAmmo: 0,
       reloadRemaining: 0,
+      damageBuffPercent: buffFields.damageBuffPercent,
+      damageBuffRemaining: buffFields.damageBuffRemaining,
+      shieldBuffRemaining: buffFields.shieldBuffRemaining,
+      healBuffRemaining: buffFields.healBuffRemaining,
+      healBuffPerSec: buffFields.healBuffPerSec,
       cooldowns: { ...this.cooldowns },
     });
   }

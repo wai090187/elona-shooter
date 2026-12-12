@@ -3,6 +3,8 @@
   "displayName": "Silver Horn Archer",
   "maxHp": 100,
   "baseDamage": 10,
+  "critChancePercent": 10,
+  "critDamagePercent": 150,
   "expBase": 100,
   "expGrowthPercent": 10,
   "moveSpeed": 0,
@@ -33,7 +35,7 @@
     "skill_ice_pierce": {
       "label": "Frost Lance",
       "hotkey": "1",
-      "cooldown": 3.5,
+      "cooldown": 7.0,
       "projectileType": "ice_pierce",
       "damagePercent": 240,
       "damage": 24
@@ -41,7 +43,7 @@
     "skill_ice_rain": {
       "label": "Glacial Volley",
       "hotkey": "2",
-      "cooldown": 5.0,
+      "cooldown": 10.0,
       "projectileType": "ice_rain",
       "damagePercent": 300,
       "damage": 30
@@ -49,7 +51,7 @@
     "skill_fire_phoenix": {
       "label": "Phoenix Arrow",
       "hotkey": "3",
-      "cooldown": 6.0,
+      "cooldown": 12.0,
       "projectileType": "fire_phoenix",
       "damagePercent": 420,
       "damage": 42
@@ -57,15 +59,17 @@
     "skill_wind_volley": {
       "label": "Gale Tri-Shot",
       "hotkey": "4",
-      "cooldown": 4.5,
+      "cooldown": 9.0,
       "projectileType": "wind_volley",
       "damagePercent": 280,
-      "damage": 28
+      "damage": 28,
+      "pelletCount": 5,
+      "spreadRad": 0.34
     },
     "skill_light_beam": {
       "label": "Solar Judgment",
       "hotkey": "5",
-      "cooldown": 8.0,
+      "cooldown": 30.0,
       "projectileType": "light_beam",
       "damagePercent": 600,
       "damage": 60

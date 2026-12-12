@@ -57,6 +57,14 @@ export function renderArcherPlayer(
     frame.height * scale
   );
 
+  if (player.hitFlashTimer > 0 && player.hp > 0) {
+    const flashAlpha = Math.min(0.55, (player.hitFlashTimer / 0.14) * 0.55);
+    ctx.fillStyle = `rgba(248, 113, 113, ${flashAlpha})`;
+    ctx.beginPath();
+    ctx.ellipse(0, -frame.anchorY * scale * 0.5, 18, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Brief bow release flash sprite on normal/quick shot release
   if (player.muzzleFlashTimer > 0) {
     const arrowDef = getProjectileDefinitions().arrow;

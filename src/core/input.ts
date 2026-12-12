@@ -5,6 +5,7 @@ export class InputController {
   private readonly bus: EventBus;
   private readonly heldKeys = new Set<string>();
   private lastMoveAxis: -1 | 0 | 1 = 0;
+  private lastMoveAxisY: -1 | 0 | 1 = 0;
   private activeHeroClass: HeroClass = 'archer';
   private unsubSquad: (() => void) | null = null;
   private attached = false;
@@ -73,9 +74,43 @@ export class InputController {
       KeyK: 'death',
     };
 
-    if (code === 'Space' || code === 'KeyW' || code === 'ArrowUp') {
+    const swordmanActions: Record<string, PlayerActionState> = {
+      KeyJ: 'shoot',
+      Digit1: 'sword_fire',
+      Digit2: 'sword_tornado',
+      Digit3: 'sword_lightning',
+      Digit4: 'sword_wave',
+      Digit5: 'sword_pillar',
+      KeyH: 'hurt',
+      KeyK: 'death',
+    };
+
+    const monkActions: Record<string, PlayerActionState> = {
+      KeyJ: 'monk_heal_single',
+      Digit1: 'monk_heal_single',
+      Digit2: 'monk_shield_single',
+      Digit3: 'monk_buff_damage',
+      Digit4: 'monk_heal_all',
+      KeyH: 'hurt',
+      KeyK: 'death',
+    };
+
+    if (
+      code === 'Space' ||
+      (this.activeHeroClass !== 'swordman' &&
+        this.activeHeroClass !== 'monk' &&
+        (code === 'KeyW' || code === 'ArrowUp'))
+    ) {
       event.preventDefault();
       this.bus.emit('input:jump', {});
+      return;
+    }
+
+    if (
+      this.activeHeroClass === 'swordman' &&
+      (code === 'KeyW' || code === 'KeyS' || code === 'ArrowUp' || code === 'ArrowDown')
+    ) {
+      event.preventDefault();
       return;
     }
 
@@ -84,7 +119,14 @@ export class InputController {
       return;
     }
 
-    const actionMap = this.activeHeroClass === 'gunner' ? gunnerActions : archerActions;
+    const actionMap =
+      this.activeHeroClass === 'gunner'
+        ? gunnerActions
+        : this.activeHeroClass === 'swordman'
+        ? swordmanActions
+        : this.activeHeroClass === 'monk'
+        ? monkActions
+        : archerActions;
     const mapped = actionMap[code];
     if (mapped) {
       event.preventDefault();
@@ -100,10 +142,14 @@ export class InputController {
   private syncMoveAxis(): void {
     const left = this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft');
     const right = this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight');
+    const up = this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp');
+    const down = this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown');
     const axis: -1 | 0 | 1 = left && !right ? -1 : right && !left ? 1 : 0;
-    if (axis !== this.lastMoveAxis) {
+    const axisY: -1 | 0 | 1 = up && !down ? -1 : down && !up ? 1 : 0;
+    if (axis !== this.lastMoveAxis || axisY !== this.lastMoveAxisY) {
       this.lastMoveAxis = axis;
-      this.bus.emit('input:move', { axis });
+      this.lastMoveAxisY = axisY;
+      this.bus.emit('input:move', { axis, axisY });
     }
   }
 }

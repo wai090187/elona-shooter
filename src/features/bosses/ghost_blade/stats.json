@@ -1,7 +1,7 @@
 {
   "id": "ghost_blade",
   "displayName": "Ghost Blade Boss",
-  "maxHp": 180,
+  "maxHp": 255,
   "speed": 18,
   "damage": 10,
   "attackInterval": 1.85,
@@ -13,6 +13,6 @@
   "weakSpotType": "front",
   "weakSpotOffsetX": 28,
   "weakSpotOffsetY": 46,
-  "weakSpotRadius": 14,
+  "weakSpotRadius": 7,
   "goldReward": 80
 }

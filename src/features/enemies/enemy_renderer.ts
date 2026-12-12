@@ -97,25 +97,6 @@ export function renderEnemyActor(
     };
     ctx.fillStyle = hpRatio <= 0.35 ? '#ef4444' : colorByKind[kind] ?? '#10b981';
     ctx.fillRect(x - barW / 2 + 1, barY + 1, (barW - 2) * hpRatio, barH - 2);
-
-    // Subtle front weak-spot marker when aiming close to this enemy
-    if (typeof aimX === 'number' && typeof aimY === 'number') {
-      const weakX = enemy.x + enemy.weakSpotOffsetX;
-      const weakY = enemy.y - enemy.hoverHeight - enemy.weakSpotOffsetY;
-      if (Math.hypot(aimX - weakX, aimY - weakY) <= 105) {
-        const ringR = Math.max(5, Math.min(13, enemy.weakSpotRadius * 0.72));
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(Math.round(weakX), Math.round(weakY), ringR, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(244, 63, 94, 0.9)';
-        ctx.beginPath();
-        ctx.arc(Math.round(weakX), Math.round(weakY), 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
   }
 
   ctx.restore();
