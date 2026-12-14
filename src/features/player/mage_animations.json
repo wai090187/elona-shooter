@@ -1,0 +1,1106 @@
+{
+  "sourceSheet": "public/assets/aistudio/Wizard-B_252000c7.png",
+  "sheetWidth": 1752,
+  "sheetHeight": 2336,
+  "defaultFacing": "right",
+  "animations": {
+    "idle": {
+      "fps": 8,
+      "loop": true,
+      "frames": [
+        {
+          "file": "idle_00.png",
+          "width": 160,
+          "height": 177,
+          "anchorX": 68,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 37,
+            "y": 28,
+            "w": 160,
+            "h": 177
+          }
+        },
+        {
+          "file": "idle_01.png",
+          "width": 158,
+          "height": 178,
+          "anchorX": 68,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 256,
+            "y": 28,
+            "w": 158,
+            "h": 178
+          }
+        },
+        {
+          "file": "idle_02.png",
+          "width": 157,
+          "height": 178,
+          "anchorX": 67,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 475,
+            "y": 28,
+            "w": 157,
+            "h": 178
+          }
+        },
+        {
+          "file": "idle_03.png",
+          "width": 161,
+          "height": 178,
+          "anchorX": 67,
+          "anchorY": 176,
+          "sourceBox": {
+            "x": 694,
+            "y": 28,
+            "w": 161,
+            "h": 178
+          }
+        },
+        {
+          "file": "idle_04.png",
+          "width": 161,
+          "height": 177,
+          "anchorX": 68,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 912,
+            "y": 28,
+            "w": 161,
+            "h": 177
+          }
+        },
+        {
+          "file": "idle_05.png",
+          "width": 162,
+          "height": 177,
+          "anchorX": 67,
+          "anchorY": 175,
+          "sourceBox": {
+            "x": 1132,
+            "y": 28,
+            "w": 162,
+            "h": 177
+          }
+        }
+      ]
+    },
+    "move": {
+      "fps": 11,
+      "loop": true,
+      "frames": [
+        {
+          "file": "move_00.png",
+          "width": 199,
+          "height": 173,
+          "anchorX": 79,
+          "anchorY": 171,
+          "sourceBox": {
+            "x": 17,
+            "y": 241,
+            "w": 199,
+            "h": 173
+          }
+        },
+        {
+          "file": "move_01.png",
+          "width": 199,
+          "height": 168,
+          "anchorX": 80,
+          "anchorY": 166,
+          "sourceBox": {
+            "x": 235,
+            "y": 241,
+            "w": 199,
+            "h": 168
+          }
+        },
+        {
+          "file": "move_02.png",
+          "width": 200,
+          "height": 172,
+          "anchorX": 79,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 454,
+            "y": 242,
+            "w": 200,
+            "h": 172
+          }
+        },
+        {
+          "file": "move_03.png",
+          "width": 199,
+          "height": 171,
+          "anchorX": 79,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 672,
+            "y": 243,
+            "w": 199,
+            "h": 171
+          }
+        },
+        {
+          "file": "move_04.png",
+          "width": 199,
+          "height": 166,
+          "anchorX": 82,
+          "anchorY": 164,
+          "sourceBox": {
+            "x": 891,
+            "y": 243,
+            "w": 199,
+            "h": 166
+          }
+        },
+        {
+          "file": "move_05.png",
+          "width": 200,
+          "height": 171,
+          "anchorX": 79,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 1110,
+            "y": 243,
+            "w": 200,
+            "h": 171
+          }
+        },
+        {
+          "file": "move_06.png",
+          "width": 198,
+          "height": 167,
+          "anchorX": 80,
+          "anchorY": 165,
+          "sourceBox": {
+            "x": 1330,
+            "y": 243,
+            "w": 198,
+            "h": 167
+          }
+        },
+        {
+          "file": "move_07.png",
+          "width": 199,
+          "height": 171,
+          "anchorX": 80,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 1547,
+            "y": 243,
+            "w": 199,
+            "h": 171
+          }
+        }
+      ]
+    },
+    "jump": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "jump_00.png",
+          "width": 184,
+          "height": 178,
+          "anchorX": 73,
+          "anchorY": 176,
+          "sourceBox": {
+            "x": 21,
+            "y": 450,
+            "w": 184,
+            "h": 178
+          }
+        },
+        {
+          "file": "jump_01.png",
+          "width": 175,
+          "height": 174,
+          "anchorX": 69,
+          "anchorY": 172,
+          "sourceBox": {
+            "x": 244,
+            "y": 446,
+            "w": 175,
+            "h": 174
+          }
+        },
+        {
+          "file": "jump_02.png",
+          "width": 180,
+          "height": 175,
+          "anchorX": 71,
+          "anchorY": 173,
+          "sourceBox": {
+            "x": 462,
+            "y": 453,
+            "w": 180,
+            "h": 175
+          }
+        },
+        {
+          "file": "jump_03.png",
+          "width": 185,
+          "height": 174,
+          "anchorX": 73,
+          "anchorY": 172,
+          "sourceBox": {
+            "x": 679,
+            "y": 453,
+            "w": 185,
+            "h": 174
+          }
+        },
+        {
+          "file": "jump_04.png",
+          "width": 181,
+          "height": 168,
+          "anchorX": 74,
+          "anchorY": 166,
+          "sourceBox": {
+            "x": 901,
+            "y": 466,
+            "w": 181,
+            "h": 168
+          }
+        },
+        {
+          "file": "jump_05.png",
+          "width": 184,
+          "height": 165,
+          "anchorX": 75,
+          "anchorY": 163,
+          "sourceBox": {
+            "x": 1115,
+            "y": 469,
+            "w": 184,
+            "h": 165
+          }
+        }
+      ]
+    },
+    "shoot": {
+      "fps": 13,
+      "loop": false,
+      "frames": [
+        {
+          "file": "shoot_00.png",
+          "width": 162,
+          "height": 173,
+          "anchorX": 66,
+          "anchorY": 171,
+          "sourceBox": {
+            "x": 36,
+            "y": 665,
+            "w": 162,
+            "h": 173
+          }
+        },
+        {
+          "file": "shoot_01.png",
+          "width": 173,
+          "height": 172,
+          "anchorX": 64,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 253,
+            "y": 665,
+            "w": 173,
+            "h": 172
+          }
+        },
+        {
+          "file": "shoot_02.png",
+          "width": 178,
+          "height": 172,
+          "anchorX": 62,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 472,
+            "y": 666,
+            "w": 178,
+            "h": 172
+          }
+        },
+        {
+          "file": "shoot_03.png",
+          "width": 182,
+          "height": 171,
+          "anchorX": 63,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 690,
+            "y": 666,
+            "w": 182,
+            "h": 171
+          }
+        },
+        {
+          "file": "shoot_04.png",
+          "width": 187,
+          "height": 171,
+          "anchorX": 66,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 906,
+            "y": 666,
+            "w": 187,
+            "h": 171
+          }
+        },
+        {
+          "file": "shoot_05.png",
+          "width": 190,
+          "height": 171,
+          "anchorX": 66,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 1124,
+            "y": 666,
+            "w": 190,
+            "h": 171
+          }
+        },
+        {
+          "file": "shoot_06.png",
+          "width": 219,
+          "height": 171,
+          "anchorX": 92,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 1314,
+            "y": 666,
+            "w": 219,
+            "h": 171
+          }
+        }
+      ],
+      "releaseFrame": 5
+    },
+    "mage_beam": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "mage_beam_00.png",
+          "width": 184,
+          "height": 173,
+          "anchorX": 62,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 35,
+            "y": 877,
+            "w": 184,
+            "h": 173
+          }
+        },
+        {
+          "file": "mage_beam_01.png",
+          "width": 214,
+          "height": 172,
+          "anchorX": 94,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 219,
+            "y": 877,
+            "w": 214,
+            "h": 172
+          }
+        },
+        {
+          "file": "mage_beam_02.png",
+          "width": 185,
+          "height": 172,
+          "anchorX": 60,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 469,
+            "y": 877,
+            "w": 185,
+            "h": 172
+          }
+        },
+        {
+          "file": "mage_beam_03.png",
+          "width": 189,
+          "height": 172,
+          "anchorX": 60,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 687,
+            "y": 877,
+            "w": 189,
+            "h": 172
+          }
+        },
+        {
+          "file": "mage_beam_04.png",
+          "width": 188,
+          "height": 172,
+          "anchorX": 53,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 907,
+            "y": 877,
+            "w": 188,
+            "h": 172
+          }
+        },
+        {
+          "file": "mage_beam_05.png",
+          "width": 178,
+          "height": 173,
+          "anchorX": 85,
+          "anchorY": 170,
+          "sourceBox": {
+            "x": 1095,
+            "y": 877,
+            "w": 178,
+            "h": 173
+          }
+        }
+      ],
+      "releaseFrame": 4
+    },
+    "mage_lightning_chain": {
+      "fps": 9,
+      "loop": false,
+      "frames": [
+        {
+          "file": "mage_lightning_chain_00.png",
+          "width": 189,
+          "height": 213,
+          "anchorX": 79,
+          "anchorY": 196,
+          "sourceBox": {
+            "x": 20,
+            "y": 1068,
+            "w": 189,
+            "h": 213
+          }
+        },
+        {
+          "file": "mage_lightning_chain_01.png",
+          "width": 206,
+          "height": 201,
+          "anchorX": 83,
+          "anchorY": 199,
+          "sourceBox": {
+            "x": 230,
+            "y": 1065,
+            "w": 206,
+            "h": 201
+          }
+        },
+        {
+          "file": "mage_lightning_chain_02.png",
+          "width": 207,
+          "height": 199,
+          "anchorX": 84,
+          "anchorY": 197,
+          "sourceBox": {
+            "x": 450,
+            "y": 1067,
+            "w": 207,
+            "h": 199
+          }
+        },
+        {
+          "file": "mage_lightning_chain_03.png",
+          "width": 219,
+          "height": 200,
+          "anchorX": 94,
+          "anchorY": 198,
+          "sourceBox": {
+            "x": 657,
+            "y": 1066,
+            "w": 219,
+            "h": 200
+          }
+        },
+        {
+          "file": "mage_lightning_chain_04.png",
+          "width": 219,
+          "height": 201,
+          "anchorX": 93,
+          "anchorY": 199,
+          "sourceBox": {
+            "x": 876,
+            "y": 1065,
+            "w": 219,
+            "h": 201
+          }
+        },
+        {
+          "file": "mage_lightning_chain_05.png",
+          "width": 195,
+          "height": 171,
+          "anchorX": 83,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 1550,
+            "y": 1095,
+            "w": 195,
+            "h": 171
+          }
+        }
+      ],
+      "releaseFrame": 4
+    },
+    "mage_frozen": {
+      "fps": 9,
+      "loop": false,
+      "frames": [
+        {
+          "file": "mage_frozen_00.png",
+          "width": 183,
+          "height": 209,
+          "anchorX": 64,
+          "anchorY": 194,
+          "sourceBox": {
+            "x": 31,
+            "y": 1282,
+            "w": 183,
+            "h": 209
+          }
+        },
+        {
+          "file": "mage_frozen_01.png",
+          "width": 180,
+          "height": 181,
+          "anchorX": 59,
+          "anchorY": 159,
+          "sourceBox": {
+            "x": 252,
+            "y": 1310,
+            "w": 180,
+            "h": 181
+          }
+        },
+        {
+          "file": "mage_frozen_02.png",
+          "width": 213,
+          "height": 181,
+          "anchorX": 81,
+          "anchorY": 160,
+          "sourceBox": {
+            "x": 444,
+            "y": 1310,
+            "w": 213,
+            "h": 181
+          }
+        },
+        {
+          "file": "mage_frozen_03.png",
+          "width": 219,
+          "height": 182,
+          "anchorX": 88,
+          "anchorY": 159,
+          "sourceBox": {
+            "x": 657,
+            "y": 1309,
+            "w": 219,
+            "h": 182
+          }
+        },
+        {
+          "file": "mage_frozen_04.png",
+          "width": 193,
+          "height": 171,
+          "anchorX": 83,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 1550,
+            "y": 1310,
+            "w": 193,
+            "h": 171
+          }
+        }
+      ],
+      "releaseFrame": 3
+    },
+    "mage_flame": {
+      "fps": 9,
+      "loop": false,
+      "frames": [
+        {
+          "file": "mage_flame_00.png",
+          "width": 175,
+          "height": 179,
+          "anchorX": 54,
+          "anchorY": 164,
+          "sourceBox": {
+            "x": 35,
+            "y": 1730,
+            "w": 175,
+            "h": 179
+          }
+        },
+        {
+          "file": "mage_flame_01.png",
+          "width": 205,
+          "height": 186,
+          "anchorX": 63,
+          "anchorY": 160,
+          "sourceBox": {
+            "x": 232,
+            "y": 1732,
+            "w": 205,
+            "h": 186
+          }
+        },
+        {
+          "file": "mage_flame_02.png",
+          "width": 205,
+          "height": 186,
+          "anchorX": 70,
+          "anchorY": 161,
+          "sourceBox": {
+            "x": 449,
+            "y": 1731,
+            "w": 205,
+            "h": 186
+          }
+        }
+      ],
+      "releaseFrame": 2
+    },
+    "mage_lightning_strike": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        {
+          "file": "mage_lightning_strike_00.png",
+          "width": 175,
+          "height": 198,
+          "anchorX": 63,
+          "anchorY": 196,
+          "sourceBox": {
+            "x": 32,
+            "y": 1491,
+            "w": 175,
+            "h": 198
+          }
+        },
+        {
+          "file": "mage_lightning_strike_01.png",
+          "width": 205,
+          "height": 198,
+          "anchorX": 82,
+          "anchorY": 196,
+          "sourceBox": {
+            "x": 228,
+            "y": 1491,
+            "w": 205,
+            "h": 198
+          }
+        },
+        {
+          "file": "mage_lightning_strike_02.png",
+          "width": 212,
+          "height": 196,
+          "anchorX": 91,
+          "anchorY": 194,
+          "sourceBox": {
+            "x": 445,
+            "y": 1491,
+            "w": 212,
+            "h": 196
+          }
+        },
+        {
+          "file": "mage_lightning_strike_03.png",
+          "width": 219,
+          "height": 214,
+          "anchorX": 108,
+          "anchorY": 193,
+          "sourceBox": {
+            "x": 1314,
+            "y": 1491,
+            "w": 219,
+            "h": 214
+          }
+        }
+      ],
+      "releaseFrame": 2
+    },
+    "hurt": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "hurt_00.png",
+          "width": 158,
+          "height": 175,
+          "anchorX": 65,
+          "anchorY": 173,
+          "sourceBox": {
+            "x": 40,
+            "y": 1937,
+            "w": 158,
+            "h": 175
+          }
+        },
+        {
+          "file": "hurt_01.png",
+          "width": 151,
+          "height": 163,
+          "anchorX": 83,
+          "anchorY": 161,
+          "sourceBox": {
+            "x": 245,
+            "y": 1951,
+            "w": 151,
+            "h": 163
+          }
+        },
+        {
+          "file": "hurt_02.png",
+          "width": 165,
+          "height": 168,
+          "anchorX": 84,
+          "anchorY": 166,
+          "sourceBox": {
+            "x": 461,
+            "y": 1946,
+            "w": 165,
+            "h": 168
+          }
+        },
+        {
+          "file": "hurt_03.png",
+          "width": 156,
+          "height": 168,
+          "anchorX": 82,
+          "anchorY": 166,
+          "sourceBox": {
+            "x": 670,
+            "y": 1946,
+            "w": 156,
+            "h": 168
+          }
+        }
+      ]
+    },
+    "death": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        {
+          "file": "death_00.png",
+          "width": 159,
+          "height": 174,
+          "anchorX": 59,
+          "anchorY": 172,
+          "sourceBox": {
+            "x": 48,
+            "y": 2143,
+            "w": 159,
+            "h": 174
+          }
+        },
+        {
+          "file": "death_01.png",
+          "width": 191,
+          "height": 158,
+          "anchorX": 83,
+          "anchorY": 156,
+          "sourceBox": {
+            "x": 239,
+            "y": 2165,
+            "w": 191,
+            "h": 158
+          }
+        },
+        {
+          "file": "death_02.png",
+          "width": 196,
+          "height": 138,
+          "anchorX": 98,
+          "anchorY": 134,
+          "sourceBox": {
+            "x": 453,
+            "y": 2188,
+            "w": 196,
+            "h": 138
+          }
+        },
+        {
+          "file": "death_03.png",
+          "width": 195,
+          "height": 101,
+          "anchorX": 108,
+          "anchorY": 99,
+          "sourceBox": {
+            "x": 667,
+            "y": 2213,
+            "w": 195,
+            "h": 101
+          }
+        },
+        {
+          "file": "death_04.png",
+          "width": 192,
+          "height": 74,
+          "anchorX": 100,
+          "anchorY": 72,
+          "sourceBox": {
+            "x": 887,
+            "y": 2241,
+            "w": 192,
+            "h": 74
+          }
+        }
+      ]
+    }
+  },
+  "effects": {
+    "mage_bolt": {
+      "fps": 10,
+      "loop": true,
+      "frames": [
+        {
+          "file": "fx_mage_bolt_00.png",
+          "width": 189,
+          "height": 71,
+          "anchorX": 95,
+          "anchorY": 36,
+          "sourceBox": {
+            "x": 1533,
+            "y": 723,
+            "w": 189,
+            "h": 71
+          }
+        }
+      ]
+    },
+    "mage_beam": {
+      "fps": 10,
+      "loop": true,
+      "frames": [
+        {
+          "file": "fx_mage_beam_00.png",
+          "width": 332,
+          "height": 171,
+          "anchorX": 166,
+          "anchorY": 86,
+          "sourceBox": {
+            "x": 1268,
+            "y": 879,
+            "w": 332,
+            "h": 171
+          }
+        }
+      ]
+    },
+    "mage_lightning_chain": {
+      "fps": 12,
+      "loop": true,
+      "frames": [
+        {
+          "file": "fx_mage_lightning_chain_00.png",
+          "width": 219,
+          "height": 210,
+          "anchorX": 110,
+          "anchorY": 105,
+          "sourceBox": {
+            "x": 1095,
+            "y": 1068,
+            "w": 219,
+            "h": 210
+          }
+        },
+        {
+          "file": "fx_mage_lightning_chain_01.png",
+          "width": 219,
+          "height": 211,
+          "anchorX": 110,
+          "anchorY": 106,
+          "sourceBox": {
+            "x": 1314,
+            "y": 1068,
+            "w": 219,
+            "h": 211
+          }
+        }
+      ]
+    },
+    "mage_frozen": {
+      "fps": 9,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_mage_frozen_00.png",
+          "width": 212,
+          "height": 156,
+          "anchorX": 106,
+          "anchorY": 144,
+          "sourceBox": {
+            "x": 879,
+            "y": 1327,
+            "w": 212,
+            "h": 156
+          }
+        },
+        {
+          "file": "fx_mage_frozen_01.png",
+          "width": 219,
+          "height": 186,
+          "anchorX": 110,
+          "anchorY": 171,
+          "sourceBox": {
+            "x": 1095,
+            "y": 1303,
+            "w": 219,
+            "h": 186
+          }
+        },
+        {
+          "file": "fx_mage_frozen_02.png",
+          "width": 214,
+          "height": 207,
+          "anchorX": 107,
+          "anchorY": 190,
+          "sourceBox": {
+            "x": 1319,
+            "y": 1282,
+            "w": 214,
+            "h": 207
+          }
+        }
+      ]
+    },
+    "mage_flame": {
+      "fps": 10,
+      "loop": true,
+      "frames": [
+        {
+          "file": "fx_mage_flame_00.png",
+          "width": 209,
+          "height": 173,
+          "anchorX": 105,
+          "anchorY": 156,
+          "sourceBox": {
+            "x": 665,
+            "y": 1744,
+            "w": 209,
+            "h": 173
+          }
+        },
+        {
+          "file": "fx_mage_flame_01.png",
+          "width": 207,
+          "height": 176,
+          "anchorX": 104,
+          "anchorY": 158,
+          "sourceBox": {
+            "x": 883,
+            "y": 1738,
+            "w": 207,
+            "h": 176
+          }
+        },
+        {
+          "file": "fx_mage_flame_02.png",
+          "width": 206,
+          "height": 187,
+          "anchorX": 103,
+          "anchorY": 168,
+          "sourceBox": {
+            "x": 1103,
+            "y": 1723,
+            "w": 206,
+            "h": 187
+          }
+        },
+        {
+          "file": "fx_mage_flame_03.png",
+          "width": 202,
+          "height": 184,
+          "anchorX": 101,
+          "anchorY": 166,
+          "sourceBox": {
+            "x": 1322,
+            "y": 1725,
+            "w": 202,
+            "h": 184
+          }
+        },
+        {
+          "file": "fx_mage_flame_04.png",
+          "width": 185,
+          "height": 128,
+          "anchorX": 93,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 1548,
+            "y": 1779,
+            "w": 185,
+            "h": 128
+          }
+        }
+      ]
+    },
+    "mage_lightning_strike": {
+      "fps": 12,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_mage_lightning_strike_00.png",
+          "width": 219,
+          "height": 205,
+          "anchorX": 110,
+          "anchorY": 189,
+          "sourceBox": {
+            "x": 657,
+            "y": 1491,
+            "w": 219,
+            "h": 205
+          }
+        },
+        {
+          "file": "fx_mage_lightning_strike_01.png",
+          "width": 219,
+          "height": 205,
+          "anchorX": 110,
+          "anchorY": 189,
+          "sourceBox": {
+            "x": 876,
+            "y": 1491,
+            "w": 219,
+            "h": 205
+          }
+        },
+        {
+          "file": "fx_mage_lightning_strike_02.png",
+          "width": 219,
+          "height": 205,
+          "anchorX": 110,
+          "anchorY": 189,
+          "sourceBox": {
+            "x": 1095,
+            "y": 1491,
+            "w": 219,
+            "h": 205
+          }
+        },
+        {
+          "file": "fx_mage_lightning_strike_03.png",
+          "width": 198,
+          "height": 158,
+          "anchorX": 99,
+          "anchorY": 145,
+          "sourceBox": {
+            "x": 1542,
+            "y": 1538,
+            "w": 198,
+            "h": 158
+          }
+        }
+      ]
+    }
+  }
+}

@@ -26,6 +26,7 @@ interface SquadPanelProps {
   onNudgePosition: (slotId: HeroSlotId, dx: number, dy: number) => void;
   onUpgradeTeamPassive: (passiveId: TeamPassiveId) => void;
   onUpgradePersonalPassive: (heroId: string, passiveId: PersonalPassiveId) => void;
+  onToggleHeroSkill: (heroId: string, skillKey: string, enabled: boolean) => void;
 }
 
 const TEAM_PASSIVE_ORDER: TeamPassiveId[] = ['cook', 'insurance', 'rich', 'heal', 'shield'];
@@ -34,7 +35,9 @@ const PERSONAL_PASSIVE_ORDER: PersonalPassiveId[] = ['damage', 'speed', 'reloadi
 function formatHeroClassLabel(heroClass: HeroClass): string {
   if (heroClass === 'gunner') return 'Gunner';
   if (heroClass === 'swordman') return 'Swordman';
+  if (heroClass === 'paladin') return 'Paladin';
   if (heroClass === 'monk') return 'Monk';
+  if (heroClass === 'mage') return 'Mage';
   return 'Archer';
 }
 
@@ -54,6 +57,7 @@ export function SquadPanel({
   onNudgePosition,
   onUpgradeTeamPassive,
   onUpgradePersonalPassive,
+  onToggleHeroSkill,
 }: SquadPanelProps) {
   const activeHero = heroes.find((h) => h.id === activeHeroId) ?? heroes[0] ?? null;
   const backlineSlots = slots.filter((s) => !s.meleeOnly);
@@ -122,7 +126,9 @@ export function SquadPanel({
             <>
               {!slot.meleeOnly && <option value="archer">Archer (Cung)</option>}
               {!slot.meleeOnly && <option value="gunner">Gunner (Súng)</option>}
+              {!slot.meleeOnly && <option value="mage">Mage (Pháp sư)</option>}
               {!slot.isTower && <option value="swordman">Swordman (Kiếm sĩ)</option>}
+              {!slot.isTower && <option value="paladin">Paladin (Hộ vệ)</option>}
             </>
           )}
         </select>
@@ -232,6 +238,36 @@ export function SquadPanel({
                 </button>
               </div>
             )}
+            <div className="flex flex-wrap items-center gap-1 border-t border-slate-800/70 pt-1.5">
+              <span className="text-[10px] text-slate-400">Skill:</span>
+              {Object.entries(runtimeConfig[hero.heroClass].skills)
+                .filter(([skillKey]) => skillKey !== 'shoot')
+                .map(([skillKey, skillCfg]) => {
+                  const globalOff = skillCfg.enabled === false;
+                  const instanceOff = hero.disabledSkills?.includes(skillKey) ?? false;
+                  const enabled = !globalOff && !instanceOff;
+                  return (
+                    <button
+                      key={skillKey}
+                      type="button"
+                      disabled={globalOff}
+                      title={`${skillCfg.label}: ${
+                        globalOff ? 'Đang tắt trong Settings' : enabled ? 'Đang bật (nhấn để tắt)' : 'Đang tắt (nhấn để bật)'
+                      }`}
+                      onClick={() => onToggleHeroSkill(hero.id, skillKey, instanceOff)}
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors cursor-pointer ${
+                        globalOff
+                          ? 'bg-slate-900 text-slate-600 line-through cursor-not-allowed'
+                          : enabled
+                          ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
+                          : 'bg-slate-800 text-slate-500 line-through hover:bg-slate-700'
+                      }`}
+                    >
+                      {skillCfg.hotkey}
+                    </button>
+                  );
+                })}
+            </div>
           </div>
         ) : (
           <div className="text-[11px] text-slate-500">

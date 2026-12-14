@@ -15,6 +15,7 @@
   "facing": -1,
   "spriteScale": 0.525,
   "attackCooldown": 0.93,
+  "normalRange": 1150,
   "stationaryPost": true,
   "skills": {
     "shoot": {

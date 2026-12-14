@@ -98,6 +98,7 @@ export class GunnerPlayer {
     gun_flamethrower: 0,
     gun_grenade_trio: 0,
   };
+  private readonly disabledSkills = new Set<string>();
 
   private unsubscribers: Array<() => void> = [];
 
@@ -251,6 +252,19 @@ export class GunnerPlayer {
     return true;
   }
 
+  setSkillEnabled(skillKey: string, enabled: boolean): void {
+    if (skillKey === 'shoot') return;
+    if (enabled) this.disabledSkills.delete(skillKey);
+    else this.disabledSkills.add(skillKey);
+    this.emitStateChanged();
+  }
+
+  isSkillEnabled(skillKey: string): boolean {
+    const cfg = runtimeConfig.gunner.skills[skillKey];
+    if (cfg && cfg.enabled === false) return false;
+    return !this.disabledSkills.has(skillKey);
+  }
+
   applyPhaseHeal(fraction: number): void {
     if (this.hp <= 0 || fraction <= 0) return;
     const healAmount = Math.max(1, Math.round(this.maxHp * fraction));
@@ -341,6 +355,7 @@ export class GunnerPlayer {
       personalPassives: { ...this.personalPassives },
       state: this.state,
       cooldowns: { ...this.cooldowns },
+      disabledSkills: Array.from(this.disabledSkills),
     };
   }
 
@@ -388,7 +403,10 @@ export class GunnerPlayer {
   }
 
   getNormalRange(): number {
-    return Math.round(this.stageWidth * (2 / 3));
+    return Math.max(
+      80,
+      runtimeConfig.gunner.normalRange ?? Math.round(this.stageWidth * (2 / 3))
+    );
   }
 
   private clampToNormalRange(targetX: number, targetY: number, originY: number): { x: number; y: number } {
@@ -409,7 +427,7 @@ export class GunnerPlayer {
   private selectAutoTarget(maxRange?: number): TargetSnapshot | null {
     const originY = this.y - 30;
     const aliveInRange = this.activeTargets.filter((t) => {
-      if (!t.alive) return false;
+      if (!t.alive || t.stealthed) return false;
       if (typeof maxRange === 'number') {
         const targetCenterY = t.y - t.hoverHeight - t.hitboxOffsetY - t.hitboxHeight * 0.5;
         if (Math.hypot(t.x - this.x, targetCenterY - originY) > maxRange) {
@@ -422,7 +440,7 @@ export class GunnerPlayer {
 
     if (this.slotId === 'tower') {
       const flying = aliveInRange
-        .filter((t) => t.hoverHeight > 20 || t.kind === 'bird')
+        .filter((t) => t.hoverHeight >= 60 || t.kind === 'bird' || t.kind === 'bird_big')
         .sort((a, b) => b.x - a.x);
       if (flying.length > 0) return flying[0];
     }
@@ -434,6 +452,7 @@ export class GunnerPlayer {
   private pickRandomReadySkill(): PlayerActionState | null {
     const skills = runtimeConfig.gunner.skills;
     const ready = AUTO_SKILL_POOL.filter((skill) => {
+      if (!this.isSkillEnabled(skill)) return false;
       if ((this.cooldowns[skill] ?? 0) > 0) return false;
       const cfg = skills[skill];
       if (cfg?.ammoCost && this.ammo < cfg.ammoCost) return false;
@@ -526,17 +545,27 @@ export class GunnerPlayer {
     this.advanceAnimation(dt);
   }
 
-  takeDamage(damage: number, damageType: DamageType = 'slash'): void {
-    if (this.state === 'death' || this.hp <= 0 || damage <= 0) return;
-    let remaining = computeArmorDamage(damage, damageType, runtimeConfig.gunner.armorType);
-    if (this.shield > 0) {
-      const absorbed = Math.min(this.shield, remaining);
-      this.shield -= absorbed;
-      remaining -= absorbed;
-      this.buffs.absorbShieldDamage(absorbed, this.shield);
+  takeDamage(
+    damage: number,
+    damageType: DamageType = 'slash'
+  ): { mitigatedDamage: number; shieldAbsorbed: number; hpDamage: number } {
+    if (this.state === 'death' || this.hp <= 0 || damage <= 0) {
+      return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0 };
     }
+    const mitigatedDamage = computeArmorDamage(damage, damageType, runtimeConfig.gunner.armorType);
+    let remaining = mitigatedDamage;
+    let shieldAbsorbed = 0;
+    if (this.shield > 0) {
+      shieldAbsorbed = Math.min(this.shield, remaining);
+      this.shield -= shieldAbsorbed;
+      remaining -= shieldAbsorbed;
+      this.buffs.absorbShieldDamage(shieldAbsorbed, this.shield);
+    }
+    let hpDamage = 0;
     if (remaining > 0) {
+      const prevHp = this.hp;
       this.hp = Math.max(0, this.hp - remaining);
+      hpDamage = prevHp - this.hp;
     }
 
     if (this.hp <= 0) {
@@ -550,6 +579,7 @@ export class GunnerPlayer {
       this.hitFlashTimer = 0.14;
     }
     this.emitStateChanged();
+    return { mitigatedDamage, shieldAbsorbed, hpDamage };
   }
 
   private gainExp(amount: number): void {
@@ -626,6 +656,7 @@ export class GunnerPlayer {
       }
       return;
     }
+    if (!this.isSkillEnabled(action)) return;
 
     const bypassCd = this.noCooldown && this.isFocusedHero;
     const cd = this.cooldowns[action] ?? 0;
@@ -887,6 +918,7 @@ export class GunnerPlayer {
       critChancePercent,
       critDamagePercent,
       useLinearBullet: useAutoLinearBullet,
+      maxRange: action === 'shoot' ? this.getNormalRange() : undefined,
     });
   }
 
@@ -923,6 +955,7 @@ export class GunnerPlayer {
       healBuffRemaining: buffFields.healBuffRemaining,
       healBuffPerSec: buffFields.healBuffPerSec,
       cooldowns: { ...this.cooldowns },
+      disabledSkills: Array.from(this.disabledSkills),
     });
   }
 }

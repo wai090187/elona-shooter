@@ -14,6 +14,7 @@
   "facing": -1,
   "spriteScale": 0.56,
   "attackCooldown": 0.2,
+  "normalRange": 747,
   "usesAmmo": true,
   "skills": {
     "shoot": {

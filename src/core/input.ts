@@ -94,9 +94,34 @@ export class InputController {
       KeyK: 'death',
     };
 
+    const mageActions: Record<string, PlayerActionState> = {
+      KeyJ: 'shoot',
+      Digit1: 'mage_beam',
+      Digit2: 'mage_lightning_chain',
+      Digit3: 'mage_frozen',
+      Digit4: 'mage_flame',
+      Digit5: 'mage_lightning_strike',
+      KeyH: 'hurt',
+      KeyK: 'death',
+    };
+
+    const paladinActions: Record<string, PlayerActionState> = {
+      KeyJ: 'shoot',
+      Digit1: 'pala_earth_wave',
+      Digit2: 'pala_shield',
+      Digit3: 'pala_shield_bash',
+      Digit4: 'pala_holy_jump',
+      Digit5: 'pala_immortal',
+      KeyH: 'hurt',
+      KeyK: 'death',
+    };
+
+    const isMeleeMovable =
+      this.activeHeroClass === 'swordman' || this.activeHeroClass === 'paladin';
+
     if (
       code === 'Space' ||
-      (this.activeHeroClass !== 'swordman' &&
+      (!isMeleeMovable &&
         this.activeHeroClass !== 'monk' &&
         (code === 'KeyW' || code === 'ArrowUp'))
     ) {
@@ -106,7 +131,7 @@ export class InputController {
     }
 
     if (
-      this.activeHeroClass === 'swordman' &&
+      isMeleeMovable &&
       (code === 'KeyW' || code === 'KeyS' || code === 'ArrowUp' || code === 'ArrowDown')
     ) {
       event.preventDefault();
@@ -123,8 +148,12 @@ export class InputController {
         ? gunnerActions
         : this.activeHeroClass === 'swordman'
         ? swordmanActions
+        : this.activeHeroClass === 'paladin'
+        ? paladinActions
         : this.activeHeroClass === 'monk'
         ? monkActions
+        : this.activeHeroClass === 'mage'
+        ? mageActions
         : archerActions;
     const mapped = actionMap[code];
     if (mapped) {

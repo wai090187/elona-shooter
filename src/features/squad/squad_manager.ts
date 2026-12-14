@@ -12,10 +12,18 @@ import type {
 } from '../../shared/types';
 import { ArcherPlayer, type PlayerSnapshot } from '../player/player';
 import { GunnerPlayer } from '../player/gunner';
+import { MagePlayer } from '../player/mage';
 import { MonkPlayer, type MonkSkillId } from '../player/monk';
+import { PaladinPlayer } from '../player/paladin';
 import { SwordmanPlayer } from '../player/swordman';
 
-export type HeroController = ArcherPlayer | GunnerPlayer | SwordmanPlayer | MonkPlayer;
+export type HeroController =
+  | ArcherPlayer
+  | GunnerPlayer
+  | SwordmanPlayer
+  | PaladinPlayer
+  | MonkPlayer
+  | MagePlayer;
 
 export const GROUND_SLOT_IDS: readonly HeroSlotId[] = [
   'ground_0',
@@ -33,7 +41,7 @@ export const ALL_SLOT_IDS: readonly HeroSlotId[] = [
 ];
 
 export function isMeleeHeroClass(heroClass: HeroClass): boolean {
-  return heroClass === 'swordman';
+  return heroClass === 'swordman' || heroClass === 'paladin';
 }
 
 export function isMeleeOnlySlot(slotId: HeroSlotId): boolean {
@@ -136,6 +144,9 @@ export class SquadManager {
       this.bus.on('squad:upgrade_team_passive', ({ passiveId }) => this.upgradeTeamPassive(passiveId)),
       this.bus.on('squad:upgrade_personal_passive', ({ heroId, passiveId }) =>
         this.upgradePersonalPassive(heroId, passiveId)
+      ),
+      this.bus.on('squad:toggle_hero_skill', ({ heroId, skillKey, enabled }) =>
+        this.toggleHeroSkill(heroId, skillKey, enabled)
       ),
       this.bus.on('economy:currency_updated', ({ totalCopper }) => {
         this.totalCopper = totalCopper;
@@ -246,7 +257,7 @@ export class SquadManager {
       const hero = this.heroes.get(slotId);
       if (!hero || !hero.isAlive()) continue;
       const snap = hero.getSnapshot();
-      const maxRangeY = hero.heroClass === 'swordman' ? 46 : 38;
+      const maxRangeY = isMeleeHeroClass(hero.heroClass) ? 46 : 38;
       const dy = Math.abs(snap.groundY - laneY);
       if (dy <= maxRangeY || this.nearestGroundRowIndex(snap.groundY) === rowIndex) {
         candidates.push({
@@ -270,7 +281,19 @@ export class SquadManager {
 
   private applyHeroDamage(hero: HeroController, damage: number, damageType: DamageType): void {
     if (hero.heroClass === 'monk') return;
-    hero.takeDamage(damage, damageType);
+    const result = hero.takeDamage(damage, damageType);
+    if (result.shieldAbsorbed > 0 || result.hpDamage > 0) {
+      this.bus.emit('hero:damaged', {
+        heroId: hero.id,
+        heroClass: hero.heroClass,
+        slotId: hero.slotId,
+        damageType,
+        rawDamage: damage,
+        mitigatedDamage: result.mitigatedDamage,
+        shieldAbsorbed: result.shieldAbsorbed,
+        hpDamage: result.hpDamage,
+      });
+    }
     this.emitSquadUpdated();
   }
 
@@ -379,6 +402,10 @@ export class SquadManager {
           ? new GunnerPlayer(this.bus, this.stageWidth, pos.y, pos.x, id, slotId)
           : heroClass === 'swordman'
           ? new SwordmanPlayer(this.bus, this.stageWidth, pos.y, pos.x, id, slotId)
+          : heroClass === 'paladin'
+          ? new PaladinPlayer(this.bus, this.stageWidth, pos.y, pos.x, id, slotId)
+          : heroClass === 'mage'
+          ? new MagePlayer(this.bus, this.stageWidth, pos.y, pos.x, id, slotId)
           : new MonkPlayer(
               this.bus,
               pos.y,
@@ -443,11 +470,12 @@ export class SquadManager {
       );
     }
     if (skill === 'monk_heal_single') {
-      return nonMonk.some((entry) => entry.snap.hp < entry.snap.maxHp * 0.9);
+      return nonMonk.some((entry) => entry.snap.hp < entry.snap.maxHp);
     }
     if (skill === 'monk_shield_single') {
       if (!hasEnemies) return false;
-      return nonMonk.some(
+      const shieldCandidates = nonMonk.filter((entry) => entry.slotId !== 'tower');
+      return shieldCandidates.some(
         (entry) =>
           (entry.snap.shieldBuffRemaining ?? 0) <= 0.5 &&
           entry.snap.shield < entry.snap.maxShield * 0.5
@@ -510,8 +538,10 @@ export class SquadManager {
     }
 
     if (params.skill === 'monk_shield_single') {
-      const unbuffed = nonMonk.filter((entry) => (entry.snap.shieldBuffRemaining ?? 0) <= 0.25);
-      const pool = unbuffed.length > 0 ? unbuffed : nonMonk;
+      const shieldCandidates = nonMonk.filter((entry) => entry.slotId !== 'tower');
+      if (shieldCandidates.length === 0) return [];
+      const unbuffed = shieldCandidates.filter((entry) => (entry.snap.shieldBuffRemaining ?? 0) <= 0.25);
+      const pool = unbuffed.length > 0 ? unbuffed : shieldCandidates;
       const chosen = this.pickRandomEntry(pool);
       const shielded = chosen.hero.applyTimedShield(params.power, params.buffDuration);
       targetsOut.push({
@@ -526,8 +556,13 @@ export class SquadManager {
 
     if (params.skill === 'monk_buff_damage') {
       const dpsPool = nonMonk.filter(
-        (entry): entry is { slotId: HeroSlotId; hero: ArcherPlayer | GunnerPlayer | SwordmanPlayer; snap: PlayerSnapshot } =>
-          entry.hero.heroClass !== 'monk'
+        (
+          entry
+        ): entry is {
+          slotId: HeroSlotId;
+          hero: ArcherPlayer | GunnerPlayer | SwordmanPlayer | PaladinPlayer | MagePlayer;
+          snap: PlayerSnapshot;
+        } => entry.hero.heroClass !== 'monk'
       );
       if (dpsPool.length === 0) return [];
       const unbuffed = dpsPool.filter((entry) => (entry.snap.damageBuffRemaining ?? 0) <= 0.25);
@@ -552,7 +587,7 @@ export class SquadManager {
     const hero = this.heroes.get(slotId);
     const bounds = isMeleeOnlySlot(slotId)
       ? squadStats.meleeBounds
-      : hero?.heroClass === 'swordman'
+      : hero && isMeleeHeroClass(hero.heroClass)
       ? squadStats.swordmanBounds
       : squadStats.groundBounds;
     const clampedX = Math.round(Math.max(bounds.minX, Math.min(bounds.maxX, x)));
@@ -567,7 +602,7 @@ export class SquadManager {
 
   moveHeroTo(heroId: string, x: number, y: number): void {
     const hero = this.getHeroById(heroId);
-    if (!hero || !(hero instanceof SwordmanPlayer)) return;
+    if (!hero || !(hero instanceof SwordmanPlayer || hero instanceof PaladinPlayer)) return;
     hero.moveTo(x, y);
   }
 
@@ -577,12 +612,13 @@ export class SquadManager {
       const hero = this.heroes.get(slotId);
       if (!hero || !hero.isAlive()) continue;
       const snap = hero.getSnapshot();
+      const melee = isMeleeHeroClass(hero.heroClass);
       blockers.push({
         heroId: hero.id,
         x: snap.x,
         y: snap.groundY,
-        hitRangeY: hero.heroClass === 'swordman' ? 46 : 38,
-        isMelee: hero.heroClass === 'swordman',
+        hitRangeY: melee ? 46 : 38,
+        isMelee: melee,
       });
     }
     return blockers;
@@ -610,7 +646,7 @@ export class SquadManager {
     if (toSlotId !== 'tower' && toSlotId !== 'wall' && typeof dropX === 'number' && typeof dropY === 'number') {
       const bounds = isMeleeOnlySlot(toSlotId)
         ? squadStats.meleeBounds
-        : fromHero.heroClass === 'swordman'
+        : isMeleeHeroClass(fromHero.heroClass)
         ? squadStats.swordmanBounds
         : squadStats.groundBounds;
       this.slotPositions.set(toSlotId, {
@@ -685,6 +721,13 @@ export class SquadManager {
     this.bus.emit('economy:add_copper', { amount: -cost });
     this.emitSquadUpdated();
     return true;
+  }
+
+  toggleHeroSkill(heroId: string, skillKey: string, enabled: boolean): void {
+    const hero = this.getHeroById(heroId);
+    if (!hero) return;
+    hero.setSkillEnabled(skillKey, enabled);
+    this.emitSquadUpdated();
   }
 
   resetCastle(): void {

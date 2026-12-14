@@ -105,6 +105,43 @@ export function renderBossActor(
     }
   }
 
+  if (boss.alive && boss.frozen) {
+    const iceW = Math.max(58, Math.round(drawW * 0.86));
+    const iceH = Math.max(66, Math.round(drawH * 0.92));
+    ctx.fillStyle = 'rgba(103, 232, 249, 0.28)';
+    ctx.strokeStyle = 'rgba(207, 250, 254, 0.94)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - iceW * 0.48, drawY + 2);
+    ctx.lineTo(x - iceW * 0.54, drawY - iceH * 0.78);
+    ctx.lineTo(x - iceW * 0.16, drawY - iceH);
+    ctx.lineTo(x + iceW * 0.22, drawY - iceH * 0.96);
+    ctx.lineTo(x + iceW * 0.52, drawY - iceH * 0.72);
+    ctx.lineTo(x + iceW * 0.46, drawY + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  if (boss.alive && boss.stunned) {
+    const t = Date.now() * 0.008;
+    const headY = meta ? drawY - meta.anchorY * scale - 4 : drawY - drawH - 4;
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(x, headY, 22, 6.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const ang = t + (i * Math.PI * 2) / 3;
+      const sx = x + Math.cos(ang) * 22;
+      const sy = headY + Math.sin(ang) * 6.5;
+      ctx.fillStyle = i === 0 ? '#fef08a' : '#facc15';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // Boss HP bar
   if (boss.alive) {
     const barW = 68;

@@ -1,14 +1,20 @@
 import type { LoadedEnemyAtlas } from '../enemies/enemy_atlas';
 import type { LoadedGunnerAtlas } from '../player/gunner_atlas';
 import { getGunnerProjectileDefinitions } from '../player/gunner_atlas';
+import type { LoadedMageAtlas } from '../player/mage_atlas';
+import type { LoadedPaladinAtlas } from '../player/paladin_atlas';
 import type { LoadedSpriteAtlas } from '../player/sprite_atlas';
 import { getProjectileDefinitions } from '../player/sprite_atlas';
 import type { ActiveEffect, ActiveProjectile, EnemyProjectile } from './combat';
+import { renderMageEffect, renderMageProjectile } from './mage_fx_renderer';
+import { renderPaladinEffect, renderPaladinProjectile } from './paladin_fx_renderer';
 
 export function renderCombatProjectiles(
   ctx: CanvasRenderingContext2D,
   atlas: LoadedSpriteAtlas,
   gunnerAtlas: LoadedGunnerAtlas,
+  mageAtlas: LoadedMageAtlas,
+  paladinAtlas: LoadedPaladinAtlas,
   enemyAtlas: LoadedEnemyAtlas,
   projectiles: readonly ActiveProjectile[],
   enemyProjectiles: readonly EnemyProjectile[],
@@ -21,22 +27,49 @@ export function renderCombatProjectiles(
   ctx.save();
   ctx.imageSmoothingEnabled = false;
 
-  // Render ranged enemy stone projectiles
+  // Render ranged enemy projectiles (stone, bomb, pellet, fireball)
   for (const ep of enemyProjectiles) {
-    const stoneImg = enemyAtlas.getProjectileImage('monkey_thrower', 'projectile_stone_00.png');
-    if (!stoneImg) continue;
-    const stoneScale = 0.15;
-    const w = stoneImg.naturalWidth * stoneScale;
-    const h = stoneImg.naturalHeight * stoneScale;
+    const atlasLookup =
+      ep.kind === 'bomb'
+        ? { enemy: 'monkey_bomb' as const, file: 'projectile_bomb_00.png', scale: 0.145 }
+        : ep.kind === 'pellet'
+        ? { enemy: 'cat_shot' as const, file: 'projectile_pellet_00.png', scale: 0.14 }
+        : ep.kind === 'fireball'
+        ? { enemy: 'dragon_baby' as const, file: 'projectile_fireball_00.png', scale: 0.17 }
+        : { enemy: 'monkey_thrower' as const, file: 'projectile_stone_00.png', scale: 0.15 };
+
+    const img = enemyAtlas.getProjectileImage(atlasLookup.enemy, atlasLookup.file);
+    if (!img) continue;
+    const w = img.naturalWidth * atlasLookup.scale;
+    const h = img.naturalHeight * atlasLookup.scale;
 
     ctx.save();
     ctx.translate(Math.round(ep.x), Math.round(ep.y));
-    ctx.rotate(ep.rotation);
-    ctx.drawImage(stoneImg, -w / 2, -h / 2, w, h);
+    if (ep.kind === 'fireball') {
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(w, h) * 0.72);
+      glow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+      glow.addColorStop(0.55, 'rgba(249, 115, 22, 0.32)');
+      glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(w, h) * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.rotate(Math.atan2(ep.targetY - ep.startY, ep.targetX - ep.startX));
+    } else {
+      ctx.rotate(ep.rotation);
+    }
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
     ctx.restore();
   }
 
   for (const proj of projectiles) {
+    if (renderMageProjectile(ctx, mageAtlas, proj, spriteScale)) {
+      continue;
+    }
+    if (renderPaladinProjectile(ctx, paladinAtlas, proj, spriteScale)) {
+      continue;
+    }
+
     if (proj.type === 'bullet') {
       ctx.save();
       ctx.translate(Math.round(proj.x), Math.round(proj.y));
@@ -233,7 +266,8 @@ export function renderCombatProjectiles(
       const segH = frame.height * spriteScale;
       const stepX = Math.max(12, segW * 0.82);
       const beamLength = 1550;
-      const segCount = Math.ceil(beamLength / stepX) + 1;
+      const effectiveBeamLength = proj.maxRange > 0 ? proj.maxRange : beamLength;
+      const segCount = Math.ceil(effectiveBeamLength / stepX) + 1;
       for (let i = 0; i < segCount; i++) {
         ctx.drawImage(img, i * stepX, -segH * 0.5, segW, segH);
       }
@@ -285,6 +319,13 @@ export function renderCombatProjectiles(
   }
 
   for (const ef of effects) {
+    if (renderMageEffect(ctx, mageAtlas, ef, spriteScale)) {
+      continue;
+    }
+    if (renderPaladinEffect(ctx, paladinAtlas, ef, spriteScale)) {
+      continue;
+    }
+
     const progress = ef.age / ef.lifetime;
     const alpha = progress > 0.65 ? 1 - (progress - 0.65) / 0.35 : 1;
 
@@ -384,7 +425,34 @@ export function renderCombatProjectiles(
       continue;
     }
 
-    if (ef.type === 'bazooka_explosion' || ef.type === 'grenade_explosion') {
+    if (
+      ef.type === 'bazooka_explosion' ||
+      ef.type === 'grenade_explosion' ||
+      ef.type === 'enemy_bomb_explosion' ||
+      ef.type === 'enemy_fireball_impact'
+    ) {
+      if (ef.type === 'enemy_bomb_explosion' || ef.type === 'enemy_fireball_impact') {
+        const isBomb = ef.type === 'enemy_bomb_explosion';
+        const maxR = isBomb ? 38 : 24;
+        const r = 8 + progress * maxR;
+        ctx.save();
+        ctx.translate(Math.round(ef.x), Math.round(ef.y));
+        const blast = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
+        blast.addColorStop(0, `rgba(254, 240, 138, ${alpha * 0.9})`);
+        blast.addColorStop(0.55, `rgba(249, 115, 22, ${alpha * 0.75})`);
+        blast.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = blast;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(251, 146, 60, ${alpha * 0.85})`;
+        ctx.lineWidth = 2.4 * (1 - progress * 0.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       const impactFrames =
         ef.type === 'bazooka_explosion'
           ? gunnerDefs.bazooka_rocket?.impactFrames

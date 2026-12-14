@@ -1,12 +1,22 @@
+import levelStats from '../levels/stats.json';
 import { computeArmorDamage, getArmorDamageMultiplier } from '../../shared/damage_matrix';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type {
   DamageType,
+  EnemyProjectileKind,
   FacingDirection,
   ProjectileKind,
   TargetSnapshot,
 } from '../../shared/types';
+
+function isAirborneTarget(target: TargetSnapshot): boolean {
+  return target.hoverHeight >= 60 || target.kind === 'bird' || target.kind === 'bird_big';
+}
+
+function clampGroundY(y: number): number {
+  return Math.max(levelStats.laneTopY, Math.min(levelStats.laneBottomY, y));
+}
 
 export interface ActiveProjectile {
   id: number;
@@ -34,7 +44,17 @@ export interface ActiveProjectile {
   slowDuration: number;
   age: number;
   lifetime: number;
-  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade' | 'crosshair';
+  maxRange: number;
+  kind:
+    | 'linear'
+    | 'sky_drop'
+    | 'beam'
+    | 'flame'
+    | 'grenade'
+    | 'crosshair'
+    | 'chain'
+    | 'ground_zone'
+    | 'aoe_burst';
   groundY: number;
   targetX: number;
   targetY: number;
@@ -47,7 +67,7 @@ export interface ActiveProjectile {
 
 export interface EnemyProjectile {
   id: number;
-  kind: 'stone';
+  kind: EnemyProjectileKind;
   startX: number;
   startY: number;
   targetX: number;
@@ -71,6 +91,8 @@ export interface ActiveEffect {
     | 'fire_explosion'
     | 'bazooka_explosion'
     | 'grenade_explosion'
+    | 'enemy_bomb_explosion'
+    | 'enemy_fireball_impact'
     | 'muzzle_gun_burst'
     | 'muzzle_pierce_rail'
     | 'pierce_hit_spark'
@@ -86,12 +108,23 @@ export interface ActiveEffect {
     | 'sword_tornado_ring'
     | 'sword_lightning_bolt'
     | 'sword_combo_slash'
-    | 'sword_pillar_shock';
+    | 'sword_pillar_shock'
+    | 'mage_bolt_splash'
+    | 'mage_lightning_chain'
+    | 'mage_frozen_impact'
+    | 'mage_lightning_strike_impact'
+    | 'pala_normal_cleave'
+    | 'pala_shield_aura'
+    | 'pala_shield_bash_fx'
+    | 'pala_holy_jump_fx'
+    | 'pala_immortal_fx';
   x: number;
   y: number;
   direction: FacingDirection;
   comboStep?: 1 | 2 | 3;
   length?: number;
+  radius?: number;
+  chainPoints?: Array<{ x: number; y: number }>;
   age: number;
   lifetime: number;
 }
@@ -110,7 +143,17 @@ interface ProjectileStatEntry {
   slowDuration?: number;
   fuseSeconds?: number;
   lifetime: number;
-  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade' | 'crosshair';
+  maxRange?: number;
+  kind:
+    | 'linear'
+    | 'sky_drop'
+    | 'beam'
+    | 'flame'
+    | 'grenade'
+    | 'crosshair'
+    | 'chain'
+    | 'ground_zone'
+    | 'aoe_burst';
 }
 
 function pointToSegmentDistance(
@@ -253,6 +296,62 @@ export class CombatSystem {
             age: 0,
             lifetime: 0.56,
           });
+        } else if (kind === 'pala_normal') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'pala_normal_cleave',
+            x,
+            y,
+            direction,
+            radius,
+            age: 0,
+            lifetime: 0.28,
+          });
+        } else if (kind === 'pala_shield') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'pala_shield_aura',
+            x,
+            y,
+            direction,
+            radius,
+            age: 0,
+            lifetime: 0.48,
+          });
+        } else if (kind === 'pala_shield_bash') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'pala_shield_bash_fx',
+            x,
+            y,
+            direction,
+            length: radius,
+            age: 0,
+            lifetime: 0.34,
+          });
+        } else if (kind === 'pala_holy_jump') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'pala_holy_jump_fx',
+            x,
+            y,
+            direction,
+            length: radius,
+            comboStep: comboStep ?? 2,
+            age: 0,
+            lifetime: (comboStep ?? 2) >= 2 ? 0.48 : 0.26,
+          });
+        } else if (kind === 'pala_immortal') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'pala_immortal_fx',
+            x,
+            y,
+            direction,
+            radius,
+            age: 0,
+            lifetime: 0.6,
+          });
         }
       }),
       this.bus.on('enemy:projectile_spawned', (payload) => this.spawnEnemyProjectile(payload)),
@@ -304,7 +403,7 @@ export class CombatSystem {
   }
 
   private spawnEnemyProjectile(payload: {
-    kind: 'stone';
+    kind: EnemyProjectileKind;
     x: number;
     y: number;
     targetX: number;
@@ -357,8 +456,11 @@ export class CombatSystem {
     dotDuration?: number;
     slowPercent?: number;
     slowDuration?: number;
+    freezeDuration?: number;
+    chainCount?: number;
     fuseSeconds?: number;
     useLinearBullet?: boolean;
+    maxRange?: number;
   }): void {
     const stat = (runtimeConfig.projectiles as Record<string, ProjectileStatEntry>)[
       payload.projectileType
@@ -369,6 +471,7 @@ export class CombatSystem {
     const critDamagePercent = Math.max(100, payload.critDamagePercent ?? 150);
     const slowPercent = payload.slowPercent ?? stat.slowPercent ?? 0;
     const slowDuration = payload.slowDuration ?? stat.slowDuration ?? 0;
+    const configuredRange = Math.max(0, payload.maxRange ?? stat.maxRange ?? 0);
 
     this.totalFired++;
     this.bus.emit('combat:projectile_fired_count', { totalFired: this.totalFired });
@@ -406,8 +509,18 @@ export class CombatSystem {
     }
 
     if (stat.kind === 'sky_drop') {
-      const dropX = payload.aimX;
-      const dropY = payload.aimY;
+      let dropX = payload.aimX;
+      let dropY = payload.aimY;
+      if (configuredRange > 0) {
+        const dx = dropX - payload.x;
+        const dy = dropY - payload.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > configuredRange && dist > 1e-6) {
+          const ratio = configuredRange / dist;
+          dropX = payload.x + dx * ratio;
+          dropY = payload.y + dy * ratio;
+        }
+      }
       this.projectiles.push({
         id: this.nextId++,
         attackerId: payload.attackerId,
@@ -434,6 +547,7 @@ export class CombatSystem {
         slowDuration,
         age: 0,
         lifetime: stat.lifetime,
+        maxRange: 0,
         kind: 'sky_drop',
         groundY: payload.groundY,
         targetX: dropX,
@@ -448,6 +562,7 @@ export class CombatSystem {
     }
 
     if (stat.kind === 'beam') {
+      const beamLength = configuredRange > 0 ? configuredRange : 1550;
       this.projectiles.push({
         id: this.nextId++,
         attackerId: payload.attackerId,
@@ -474,6 +589,7 @@ export class CombatSystem {
         slowDuration,
         age: 0,
         lifetime: stat.lifetime,
+        maxRange: beamLength,
         kind: 'beam',
         groundY: payload.groundY,
         targetX: payload.aimX,
@@ -485,31 +601,150 @@ export class CombatSystem {
         beamTicks: 0,
       });
 
-      this.effects.push(
-        {
-          id: this.nextId++,
-          type: 'light_rain',
-          x: payload.aimX,
-          y: payload.aimY - 46,
-          direction: payload.direction,
-          age: 0,
-          lifetime: 0.72,
-        },
-        {
-          id: this.nextId++,
-          type: 'light_impact',
-          x: payload.aimX,
-          y: payload.aimY,
-          direction: payload.direction,
-          age: 0,
-          lifetime: 0.85,
-        }
+      if (payload.projectileType === 'light_beam') {
+        this.effects.push(
+          {
+            id: this.nextId++,
+            type: 'light_rain',
+            x: payload.aimX,
+            y: payload.aimY - 46,
+            direction: payload.direction,
+            age: 0,
+            lifetime: 0.72,
+          },
+          {
+            id: this.nextId++,
+            type: 'light_impact',
+            x: payload.aimX,
+            y: payload.aimY,
+            direction: payload.direction,
+            age: 0,
+            lifetime: 0.85,
+          }
+        );
+      }
+      return;
+    }
+
+    if (stat.kind === 'chain') {
+      this.resolveChainHit(
+        payload,
+        stat,
+        damageType,
+        critChancePercent,
+        critDamagePercent
       );
       return;
     }
 
+    if (stat.kind === 'aoe_burst') {
+      if (payload.projectileType === 'mage_lightning_strike') {
+        const groundY = clampGroundY(payload.aimY);
+        this.projectiles.push({
+          id: this.nextId++,
+          attackerId: payload.attackerId,
+          type: payload.projectileType,
+          damageType,
+          x: payload.aimX,
+          y: groundY,
+          startX: payload.x,
+          startY: payload.y,
+          vx: 0,
+          vy: 0,
+          angle: payload.angle,
+          direction: payload.direction,
+          damage: payload.damage || stat.damage,
+          critChancePercent,
+          critDamagePercent,
+          pierceLeft: stat.pierce,
+          hitRadius: stat.hitRadius,
+          splashRadius: 0,
+          knockbackX: 0,
+          dotDps: 0,
+          dotDuration: 0,
+          slowPercent: 0,
+          slowDuration: 0,
+          age: 0,
+          lifetime: Math.max(1.25, stat.lifetime || 1.25),
+          maxRange: 0,
+          kind: 'aoe_burst',
+          groundY: payload.groundY,
+          targetX: payload.aimX,
+          targetY: groundY,
+          flightDuration: 0,
+          fuseTimer: 0,
+          landed: true,
+          hitTargetIds: new Set(),
+          beamTicks: 0,
+        });
+        return;
+      }
+      this.resolveAoeBurstHit(
+        payload,
+        stat,
+        damageType,
+        critChancePercent,
+        critDamagePercent
+      );
+      return;
+    }
+
+    if (stat.kind === 'ground_zone') {
+      const groundAimY = clampGroundY(payload.aimY);
+      this.projectiles.push({
+        id: this.nextId++,
+        attackerId: payload.attackerId,
+        type: payload.projectileType,
+        damageType,
+        x: payload.aimX,
+        y: groundAimY,
+        startX: payload.x,
+        startY: payload.y,
+        vx: 0,
+        vy: 0,
+        angle: payload.angle,
+        direction: payload.direction,
+        damage: payload.damage || stat.damage,
+        critChancePercent,
+        critDamagePercent,
+        pierceLeft: stat.pierce,
+        hitRadius: stat.hitRadius,
+        splashRadius: 0,
+        knockbackX: 0,
+        dotDps: payload.dotDps ?? stat.dotDps ?? 16,
+        dotDuration: payload.dotDuration ?? stat.dotDuration ?? 4.5,
+        slowPercent: 0,
+        slowDuration: 0,
+        age: 0,
+        lifetime: payload.dotDuration ?? stat.lifetime,
+        maxRange: 0,
+        kind: 'ground_zone',
+        groundY: payload.groundY,
+        targetX: payload.aimX,
+        targetY: groundAimY,
+        flightDuration: 0,
+        fuseTimer: 0,
+        landed: true,
+        hitTargetIds: new Set(),
+        beamTicks: 0,
+      });
+      return;
+    }
+
     if (stat.kind === 'grenade') {
-      const dist = Math.hypot(payload.aimX - payload.x, payload.aimY - payload.y);
+      let targetX = payload.aimX;
+      let targetY = payload.aimY;
+      if (configuredRange > 0) {
+        const dx = targetX - payload.x;
+        const dy = targetY - payload.y;
+        const d = Math.hypot(dx, dy);
+        if (d > configuredRange && d > 1e-6) {
+          const ratio = configuredRange / d;
+          targetX = payload.x + dx * ratio;
+          targetY = payload.y + dy * ratio;
+        }
+      }
+      const dist = Math.hypot(targetX - payload.x, targetY - payload.y);
       const flightDuration = Math.max(0.28, Math.min(0.58, dist / Math.max(240, stat.speed)));
       const fuseSeconds = payload.fuseSeconds ?? stat.fuseSeconds ?? 1.0;
       this.projectiles.push({
@@ -538,10 +773,11 @@ export class CombatSystem {
         slowDuration,
         age: 0,
         lifetime: flightDuration + fuseSeconds + 0.4,
+        maxRange: 0,
         kind: 'grenade',
         groundY: payload.groundY,
-        targetX: payload.aimX,
-        targetY: payload.aimY,
+        targetX,
+        targetY,
         flightDuration,
         fuseTimer: fuseSeconds,
         landed: false,
@@ -555,7 +791,9 @@ export class CombatSystem {
       if (payload.useLinearBullet) {
         const vx = Math.cos(payload.angle) * stat.speed;
         const vy = Math.sin(payload.angle) * stat.speed;
-        const rangeLifetime = (this.stageWidth * (2 / 3)) / Math.max(1, stat.speed);
+        const bulletRange =
+          configuredRange > 0 ? configuredRange : Math.round(this.stageWidth * (2 / 3));
+        const rangeLifetime = bulletRange / Math.max(1, stat.speed);
         this.projectiles.push({
           id: this.nextId++,
           attackerId: payload.attackerId,
@@ -581,7 +819,8 @@ export class CombatSystem {
           slowPercent,
           slowDuration,
           age: 0,
-          lifetime: Math.min(stat.lifetime, rangeLifetime),
+          lifetime: rangeLifetime,
+          maxRange: bulletRange,
           kind: 'linear',
           groundY: payload.groundY,
           targetX: payload.aimX,
@@ -609,6 +848,8 @@ export class CombatSystem {
 
     const vx = Math.cos(payload.angle) * stat.speed;
     const vy = Math.sin(payload.angle) * stat.speed;
+    const effectiveLifetime =
+      configuredRange > 0 && stat.speed > 0 ? configuredRange / stat.speed : stat.lifetime;
 
     this.projectiles.push({
       id: this.nextId++,
@@ -635,7 +876,8 @@ export class CombatSystem {
       slowPercent,
       slowDuration,
       age: 0,
-      lifetime: stat.lifetime,
+      lifetime: effectiveLifetime,
+      maxRange: configuredRange,
       kind: stat.kind,
       groundY: payload.groundY,
       targetX: payload.aimX,
@@ -728,11 +970,199 @@ export class CombatSystem {
     }
   }
 
+  private resolveChainHit(
+    payload: {
+      attackerId: string;
+      projectileType: ProjectileKind;
+      x: number;
+      y: number;
+      direction: FacingDirection;
+      aimX: number;
+      aimY: number;
+      damage: number;
+      chainCount?: number;
+    },
+    stat: ProjectileStatEntry,
+    damageType: DamageType,
+    critChancePercent: number,
+    critDamagePercent: number
+  ): void {
+    const aliveTargets = this.targets.filter((t) => t.alive && !t.stealthed);
+    const maxTargets = Math.max(1, payload.chainCount ?? stat.pierce ?? 5);
+    const bounceRange = Math.max(140, stat.hitRadius);
+    const chainPoints: Array<{ x: number; y: number }> = [{ x: payload.x, y: payload.y }];
+
+    if (aliveTargets.length === 0) {
+      chainPoints.push({ x: payload.aimX, y: payload.aimY });
+      this.effects.push({
+        id: this.nextId++,
+        type: 'mage_lightning_chain',
+        x: payload.x,
+        y: payload.y,
+        direction: payload.direction,
+        chainPoints,
+        age: 0,
+        lifetime: stat.lifetime || 0.65,
+      });
+      return;
+    }
+
+    const hitIds = new Set<number>();
+    let firstTarget: TargetSnapshot | null = null;
+    let bestFirstDist = Infinity;
+    for (const target of aliveTargets) {
+      const cap = getTargetCapsule(target);
+      const clampedY = Math.max(cap.topY, Math.min(cap.bottomY, payload.aimY));
+      const d = Math.hypot(target.x - payload.aimX, clampedY - payload.aimY);
+      if (d < bestFirstDist) {
+        bestFirstDist = d;
+        firstTarget = target;
+      }
+    }
+
+    const baseDamage = payload.damage || stat.damage;
+    let currentTarget = firstTarget;
+
+    while (currentTarget && hitIds.size < maxTargets) {
+      hitIds.add(currentTarget.id);
+      const cap = getTargetCapsule(currentTarget);
+      chainPoints.push({ x: currentTarget.x, y: cap.centerY });
+
+      const { finalDamage, isCrit } = this.rollCritDamage(baseDamage, {
+        critChancePercent,
+        critDamagePercent,
+      });
+      const adjustedDamage = computeArmorDamage(finalDamage, damageType, currentTarget.armorType);
+      this.bus.emit('combat:projectile_hit', {
+        targetId: currentTarget.id,
+        attackerId: payload.attackerId,
+        damage: adjustedDamage,
+        damageType,
+        damageMultiplier: getArmorDamageMultiplier(damageType, currentTarget.armorType),
+        projectileType: payload.projectileType,
+        x: currentTarget.x,
+        y: cap.centerY,
+        isCrit,
+        isWeakSpot: isCrit,
+      });
+      if (isCrit) {
+        this.effects.push({
+          id: this.nextId++,
+          type: 'weak_spot_crit',
+          x: currentTarget.x,
+          y: cap.centerY,
+          direction: payload.direction,
+          age: 0,
+          lifetime: 0.36,
+        });
+      }
+
+      if (hitIds.size >= maxTargets) break;
+
+      const curCap = cap;
+      let nextTarget: TargetSnapshot | null = null;
+      let bestNextDist = bounceRange;
+      for (const candidate of aliveTargets) {
+        if (hitIds.has(candidate.id)) continue;
+        const candCap = getTargetCapsule(candidate);
+        const dist = Math.hypot(candidate.x - currentTarget.x, candCap.centerY - curCap.centerY);
+        if (dist <= bestNextDist) {
+          bestNextDist = dist;
+          nextTarget = candidate;
+        }
+      }
+      currentTarget = nextTarget;
+    }
+
+    this.effects.push({
+      id: this.nextId++,
+      type: 'mage_lightning_chain',
+      x: payload.x,
+      y: payload.y,
+      direction: payload.direction,
+      chainPoints,
+      age: 0,
+      lifetime: stat.lifetime || 0.65,
+    });
+  }
+
+  private resolveAoeBurstHit(
+    payload: {
+      attackerId: string;
+      projectileType: ProjectileKind;
+      direction: FacingDirection;
+      aimX: number;
+      aimY: number;
+      damage: number;
+      freezeDuration?: number;
+    },
+    stat: ProjectileStatEntry,
+    damageType: DamageType,
+    critChancePercent: number,
+    critDamagePercent: number
+  ): void {
+    const radius = Math.max(40, stat.hitRadius);
+    const isFreeze = payload.projectileType === 'mage_frozen';
+    const freezeDuration = isFreeze ? Math.max(0.5, payload.freezeDuration ?? 2.0) : 0;
+    const targetY = isFreeze ? clampGroundY(payload.aimY) : payload.aimY;
+
+    this.effects.push({
+      id: this.nextId++,
+      type: isFreeze ? 'mage_frozen_impact' : 'mage_lightning_strike_impact',
+      x: payload.aimX,
+      y: targetY,
+      direction: payload.direction,
+      radius,
+      age: 0,
+      lifetime: isFreeze ? 0.95 : 0.85,
+    });
+
+    const baseDamage = payload.damage || stat.damage;
+    for (const target of this.targets) {
+      if (!target.alive) continue;
+      if (isFreeze && isAirborneTarget(target)) continue;
+      const cap = getTargetCapsule(target);
+      const clampedY = Math.max(cap.topY, Math.min(cap.bottomY, targetY));
+      const dist = Math.hypot(target.x - payload.aimX, clampedY - targetY);
+      if (dist <= radius + target.radius) {
+        const { finalDamage, isCrit } = this.rollCritDamage(baseDamage, {
+          critChancePercent,
+          critDamagePercent,
+        });
+        const adjustedDamage = computeArmorDamage(finalDamage, damageType, target.armorType);
+        this.bus.emit('combat:projectile_hit', {
+          targetId: target.id,
+          attackerId: payload.attackerId,
+          damage: adjustedDamage,
+          damageType,
+          damageMultiplier: getArmorDamageMultiplier(damageType, target.armorType),
+          projectileType: payload.projectileType,
+          x: target.x,
+          y: cap.centerY,
+          isCrit,
+          isWeakSpot: isCrit,
+          freezeDuration: freezeDuration > 0 ? freezeDuration : undefined,
+        });
+        if (isCrit) {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'weak_spot_crit',
+            x: target.x,
+            y: cap.centerY,
+            direction: payload.direction,
+            age: 0,
+            lifetime: 0.36,
+          });
+        }
+      }
+    }
+  }
+
   private detonateArea(
     proj: ActiveProjectile,
     centerX: number,
     centerY: number,
-    effectType: 'fire_explosion' | 'bazooka_explosion' | 'grenade_explosion',
+    effectType: 'fire_explosion' | 'bazooka_explosion' | 'grenade_explosion' | 'mage_bolt_splash',
     splashMultiplier: number,
     skipTargetId?: number
   ): void {
@@ -742,19 +1172,22 @@ export class CombatSystem {
       x: centerX,
       y: centerY,
       direction: proj.direction,
+      radius: proj.splashRadius,
       age: 0,
-      lifetime: 0.58,
+      lifetime: effectType === 'mage_bolt_splash' ? 0.34 : 0.58,
     });
-    this.bus.emit('combat:explosion', {
-      kind:
-        effectType === 'bazooka_explosion'
-          ? 'bazooka'
-          : effectType === 'grenade_explosion'
-          ? 'grenade'
-          : 'fire',
-      x: centerX,
-      y: centerY,
-    });
+    if (effectType !== 'mage_bolt_splash') {
+      this.bus.emit('combat:explosion', {
+        kind:
+          effectType === 'bazooka_explosion'
+            ? 'bazooka'
+            : effectType === 'grenade_explosion'
+            ? 'grenade'
+            : 'fire',
+        x: centerX,
+        y: centerY,
+      });
+    }
     for (const splashTarget of this.targets) {
       if (!splashTarget.alive || splashTarget.id === skipTargetId) continue;
       const splashCap = getTargetCapsule(splashTarget);
@@ -838,6 +1271,12 @@ export class CombatSystem {
 
         for (const target of this.targets) {
           if (!target.alive || proj.hitTargetIds.has(target.id)) continue;
+          if (
+            proj.type === 'pala_earth_wave' &&
+            (isAirborneTarget(target) || Math.abs(target.y - proj.groundY) > 54)
+          ) {
+            continue;
+          }
           const cap = getTargetCapsule(target);
           const dist = segmentToVerticalSegmentDistance(
             target.x,
@@ -905,6 +1344,8 @@ export class CombatSystem {
               this.detonateArea(proj, target.x, cap.centerY, 'fire_explosion', 0.65, target.id);
             } else if (proj.type === 'bazooka_rocket') {
               this.detonateArea(proj, target.x, cap.centerY, 'bazooka_explosion', 0.75, target.id);
+            } else if (proj.type === 'mage_bolt') {
+              this.detonateArea(proj, target.x, cap.centerY, 'mage_bolt_splash', 0.7, target.id);
             }
 
             if (proj.pierceLeft <= 0) break;
@@ -965,8 +1406,9 @@ export class CombatSystem {
         const expectedTicks = Math.floor(proj.age / tickInterval) + 1;
         if (expectedTicks > proj.beamTicks) {
           proj.beamTicks = expectedTicks;
-          const beamEndX = proj.x + Math.cos(proj.angle) * 1550;
-          const beamEndY = proj.y + Math.sin(proj.angle) * 1550;
+          const beamLength = proj.maxRange > 0 ? proj.maxRange : 1550;
+          const beamEndX = proj.x + Math.cos(proj.angle) * beamLength;
+          const beamEndY = proj.y + Math.sin(proj.angle) * beamLength;
           for (const target of this.targets) {
             if (!target.alive) continue;
             const cap = getTargetCapsule(target);
@@ -1002,11 +1444,123 @@ export class CombatSystem {
             }
           }
         }
+      } else if (proj.kind === 'aoe_burst' && proj.type === 'mage_lightning_strike') {
+        const waveInterval = Math.min(0.24, Math.max(0.12, (proj.lifetime - 0.15) / 4));
+        const expectedWaves = Math.min(5, Math.floor(proj.age / waveInterval) + 1);
+        const waveOffsets = [0, -75, 75, -40, 40];
+        while (proj.beamTicks < expectedWaves) {
+          const waveIdx = proj.beamTicks;
+          const offset = waveOffsets[waveIdx] ?? 0;
+          proj.beamTicks++;
+          const waveX = Math.max(60, Math.min(this.stageWidth - 60, proj.targetX + offset));
+          const waveY = clampGroundY(proj.targetY);
+          const radius = Math.max(40, proj.hitRadius);
+          this.effects.push({
+            id: this.nextId++,
+            type: 'mage_lightning_strike_impact',
+            x: waveX,
+            y: waveY,
+            direction: proj.direction,
+            radius,
+            age: 0,
+            lifetime: 0.72,
+          });
+          const baseWave = Math.floor(proj.damage / 5);
+          const remainder = proj.damage % 5;
+          const waveDamage = Math.max(1, baseWave + (waveIdx < remainder ? 1 : 0));
+          for (const target of this.targets) {
+            if (!target.alive) continue;
+            if (Math.abs(target.x - waveX) <= radius + target.radius) {
+              const cap = getTargetCapsule(target);
+              const { finalDamage, isCrit } = this.rollCritDamage(waveDamage, proj);
+              const adjustedDamage = computeArmorDamage(
+                finalDamage,
+                proj.damageType,
+                target.armorType
+              );
+              this.bus.emit('combat:projectile_hit', {
+                targetId: target.id,
+                attackerId: proj.attackerId,
+                damage: adjustedDamage,
+                damageType: proj.damageType,
+                damageMultiplier: getArmorDamageMultiplier(proj.damageType, target.armorType),
+                projectileType: proj.type,
+                x: target.x,
+                y: cap.centerY,
+                isCrit,
+                isWeakSpot: isCrit,
+              });
+              if (isCrit) {
+                this.effects.push({
+                  id: this.nextId++,
+                  type: 'weak_spot_crit',
+                  x: target.x,
+                  y: cap.centerY,
+                  direction: proj.direction,
+                  age: 0,
+                  lifetime: 0.36,
+                });
+              }
+            }
+          }
+        }
+      } else if (proj.kind === 'ground_zone') {
+        const tickInterval = 0.5;
+        const expectedTicks = Math.floor(proj.age / tickInterval) + 1;
+        if (expectedTicks > proj.beamTicks) {
+          proj.beamTicks = expectedTicks;
+          const isInitial = expectedTicks === 1;
+          const tickDamage = isInitial
+            ? proj.damage
+            : Math.max(1, Math.round(proj.dotDps * tickInterval));
+          for (const target of this.targets) {
+            if (!target.alive || isAirborneTarget(target)) continue;
+            const cap = getTargetCapsule(target);
+            const clampedY = Math.max(cap.topY, Math.min(cap.bottomY, proj.targetY));
+            const dist = Math.hypot(target.x - proj.targetX, clampedY - proj.targetY);
+            if (dist <= proj.hitRadius + target.radius) {
+              const { finalDamage, isCrit } = this.rollCritDamage(tickDamage, proj);
+              const adjustedDamage = computeArmorDamage(
+                finalDamage,
+                proj.damageType,
+                target.armorType
+              );
+              this.bus.emit('combat:projectile_hit', {
+                targetId: target.id,
+                attackerId: proj.attackerId,
+                damage: adjustedDamage,
+                damageType: proj.damageType,
+                damageMultiplier: getArmorDamageMultiplier(proj.damageType, target.armorType),
+                projectileType: proj.type,
+                x: target.x,
+                y: cap.centerY,
+                isCrit,
+                isWeakSpot: isCrit,
+                dotDps: proj.dotDps > 0 ? proj.dotDps : undefined,
+                dotDuration: proj.dotDps > 0 ? 1.0 : undefined,
+              });
+            }
+          }
+        }
       }
 
       const outOfBounds =
         proj.x < -180 || proj.x > this.stageWidth + 180 || proj.y < -360 || proj.y > 760;
-      if (proj.age < proj.lifetime && !outOfBounds && (proj.kind === 'beam' || proj.pierceLeft > 0)) {
+      const exceededRange =
+        proj.maxRange > 0 &&
+        proj.kind !== 'beam' &&
+        proj.kind !== 'ground_zone' &&
+        proj.kind !== 'aoe_burst' &&
+        Math.hypot(proj.x - proj.startX, proj.y - proj.startY) >= proj.maxRange;
+      if (
+        proj.age < proj.lifetime &&
+        !exceededRange &&
+        !outOfBounds &&
+        (proj.kind === 'beam' ||
+          proj.kind === 'ground_zone' ||
+          proj.kind === 'aoe_burst' ||
+          proj.pierceLeft > 0)
+      ) {
         survivingProjectiles.push(proj);
       }
     }
@@ -1017,11 +1571,38 @@ export class CombatSystem {
       const t = Math.min(1, ep.age / ep.duration);
       ep.x = ep.startX + (ep.targetX - ep.startX) * t;
       const linearY = ep.startY + (ep.targetY - ep.startY) * t;
-      const arcOffset = 4 * 58 * t * (1 - t);
+      const arcPeak = ep.kind === 'pellet' ? 14 : ep.kind === 'fireball' ? 18 : 58;
+      const arcOffset = 4 * arcPeak * t * (1 - t);
       ep.y = linearY - arcOffset;
-      ep.rotation += dt * 9;
+      ep.rotation += dt * (ep.kind === 'pellet' ? 14 : ep.kind === 'fireball' ? 0 : 9);
 
       if (t >= 1) {
+        if (ep.kind === 'bomb') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'enemy_bomb_explosion',
+            x: ep.targetX,
+            y: ep.targetY,
+            direction: 1,
+            age: 0,
+            lifetime: 0.42,
+          });
+          this.bus.emit('combat:explosion', {
+            kind: 'grenade',
+            x: ep.targetX,
+            y: ep.targetY,
+          });
+        } else if (ep.kind === 'fireball') {
+          this.effects.push({
+            id: this.nextId++,
+            type: 'enemy_fireball_impact',
+            x: ep.targetX,
+            y: ep.targetY,
+            direction: 1,
+            age: 0,
+            lifetime: 0.34,
+          });
+        }
         this.bus.emit('level:target_attacked_player', {
           damage: ep.damage,
           damageType: ep.damageType,

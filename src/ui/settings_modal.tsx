@@ -109,20 +109,58 @@ export function SettingsModal({
   };
 
   const updateHeroField = (
-    heroKey: 'archer' | 'gunner' | 'swordman' | 'monk',
+    heroKey: 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage',
     patch: Partial<HeroStatsConfig>
   ) => {
-    setDraft((prev) => ({
-      ...prev,
-      [heroKey]: {
-        ...prev[heroKey],
-        ...patch,
-      },
-    }));
+    setDraft((prev) => {
+      const nextHero = { ...prev[heroKey], ...patch };
+      let nextProjectiles = prev.projectiles;
+      if (typeof patch.normalRange === 'number') {
+        if (heroKey === 'archer') {
+          const arrow = prev.projectiles.arrow;
+          nextProjectiles = {
+            ...prev.projectiles,
+            arrow: {
+              ...arrow,
+              maxRange: patch.normalRange,
+              ...(arrow.speed > 0
+                ? { lifetime: Math.round((patch.normalRange / arrow.speed) * 100) / 100 }
+                : {}),
+            },
+          };
+        } else if (heroKey === 'gunner') {
+          const bullet = prev.projectiles.bullet;
+          nextProjectiles = {
+            ...prev.projectiles,
+            bullet: {
+              ...bullet,
+              maxRange: patch.normalRange,
+            },
+          };
+        } else if (heroKey === 'mage') {
+          const bolt = prev.projectiles.mage_bolt;
+          nextProjectiles = {
+            ...prev.projectiles,
+            mage_bolt: {
+              ...bolt,
+              maxRange: patch.normalRange,
+              ...(bolt.speed > 0
+                ? { lifetime: Math.round((patch.normalRange / bolt.speed) * 100) / 100 }
+                : {}),
+            },
+          };
+        }
+      }
+      return {
+        ...prev,
+        [heroKey]: nextHero,
+        projectiles: nextProjectiles,
+      };
+    });
   };
 
   const updateSkillField = (
-    heroKey: 'archer' | 'gunner' | 'swordman' | 'monk',
+    heroKey: 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage',
     skillKey: string,
     patch: Partial<HeroSkillConfig>
   ) => {
@@ -192,16 +230,29 @@ export function SettingsModal({
     projKey: keyof RuntimeGameConfig['projectiles'],
     patch: Partial<ProjectileStatConfig>
   ) => {
-    setDraft((prev) => ({
-      ...prev,
-      projectiles: {
-        ...prev.projectiles,
-        [projKey]: {
-          ...prev.projectiles[projKey],
-          ...patch,
+    setDraft((prev) => {
+      const nextProj = {
+        ...prev.projectiles[projKey],
+        ...patch,
+      };
+      const syncedRange = nextProj.maxRange;
+      return {
+        ...prev,
+        ...(projKey === 'arrow' && typeof syncedRange === 'number'
+          ? { archer: { ...prev.archer, normalRange: syncedRange } }
+          : {}),
+        ...(projKey === 'bullet' && typeof syncedRange === 'number'
+          ? { gunner: { ...prev.gunner, normalRange: syncedRange } }
+          : {}),
+        ...(projKey === 'mage_bolt' && typeof syncedRange === 'number'
+          ? { mage: { ...prev.mage, normalRange: syncedRange } }
+          : {}),
+        projectiles: {
+          ...prev.projectiles,
+          [projKey]: nextProj,
         },
-      },
-    }));
+      };
+    });
   };
 
   const updateMonsterField = (
@@ -400,7 +451,20 @@ export function SettingsModal({
             });
           }}
           onClose={onClose}
+          onSaveOnly={() => {
+            if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur();
+            }
+            onApply(draft);
+            setNotice({
+              text: 'Đã lưu và áp dụng cài đặt.',
+              tone: 'info',
+            });
+          }}
           onApply={() => {
+            if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur();
+            }
             onApply(draft);
             onClose();
           }}

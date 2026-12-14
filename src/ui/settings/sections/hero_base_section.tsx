@@ -7,7 +7,7 @@ import {
 import type { HeroStatsConfig } from '../../../shared/runtime_config';
 import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
 
-type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+type HeroKey = 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage';
 
 const ARMOR_OPTIONS = ARMOR_TYPES.map((value) => ({ value, label: ARMOR_LABELS[value] }));
 const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
@@ -81,6 +81,17 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
             onChange={(val) => onUpdateHero(heroKey, { attackCooldown: val })}
           />
         )}
+        {(heroKey === 'archer' || heroKey === 'gunner' || heroKey === 'mage') && (
+          <NumberInput
+            label="Tầm bay xa đạn thường (px)"
+            value={hero.normalRange ?? (heroKey === 'gunner' ? 747 : heroKey === 'mage' ? 1050 : 1150)}
+            step={20}
+            min={80}
+            onChange={(val) =>
+              onUpdateHero(heroKey, { normalRange: Math.max(80, Math.round(val)) })
+            }
+          />
+        )}
         {heroKey === 'gunner' && (
           <>
             <NumberInput
@@ -98,7 +109,7 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
             />
           </>
         )}
-        {heroKey === 'swordman' && (
+        {(heroKey === 'swordman' || heroKey === 'paladin') && (
           <>
             <NumberInput
               label="Tốc độ di chuyển"

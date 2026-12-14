@@ -71,7 +71,7 @@ export class DefenseStage {
       }),
       this.bus.on('level:target_defeated', ({ score, x, y }) => {
         this.mapDefeatedCount++;
-        if (Math.random() < runtimeConfig.progression.dropChance) {
+        if (score > 0 && Math.random() < runtimeConfig.progression.dropChance) {
           const baseCopper = computeDropCopper(score);
           const dropCopper = Math.max(1, Math.ceil(baseCopper * this.coinMultiplier));
           this.totalCopper += dropCopper;
@@ -260,6 +260,18 @@ export class DefenseStage {
       monk_shield_single: '#38bdf8',
       monk_buff_damage: '#fb923c',
       monk_heal_all: '#4ade80',
+      mage_bolt: '#c084fc',
+      mage_beam: '#a855f7',
+      mage_lightning_chain: '#fde047',
+      mage_frozen: '#67e8f9',
+      mage_flame: '#fb923c',
+      mage_lightning_strike: '#facc15',
+      pala_normal: '#fef08a',
+      pala_earth_wave: '#d6d3d1',
+      pala_shield: '#fde047',
+      pala_shield_bash: '#facc15',
+      pala_holy_jump: '#fef08a',
+      pala_immortal: '#fde047',
     };
 
     this.popups.push({
@@ -332,7 +344,10 @@ export class DefenseStage {
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0 && totalActive < levelStats.targetDummy.maxActive) {
           const kind = this.currentPhaseQueue.shift()!;
-          const spawnY = kind === 'bird' ? this.skyLaneY() : this.groundLaneY(kind);
+          const spawnY =
+            kind === 'bird' || kind === 'bird_big'
+              ? this.skyLaneY()
+              : this.groundLaneY(kind);
           this.emitSpawn(kind, levelStats.spawnX, spawnY);
           this.spawnTimer = levelStats.targetDummy.spawnInterval;
           this.emitStageProgress();

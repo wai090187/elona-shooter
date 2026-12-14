@@ -1,0 +1,20 @@
+{
+  "id": "monkey_bomb",
+  "displayName": "Bomb Monkey",
+  "armorType": "light",
+  "damageType": "crush",
+  "maxHp": 19,
+  "speed": 148,
+  "damage": 2,
+  "attackInterval": 0.6,
+  "radius": 16,
+  "spriteScale": 0.135,
+  "hoverHeight": 0,
+  "suicideBomb": true,
+  "leapDistance": 95,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 14,
+  "weakSpotOffsetY": 17,
+  "weakSpotRadius": 8,
+  "goldReward": 24
+}

@@ -1,8 +1,4 @@
-function sanitizeNumber(value: string, fallback: number, min = 0): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.max(min, parsed);
-}
+import { useEffect, useState } from 'react';
 
 interface NumberInputProps {
   label: string;
@@ -21,6 +17,50 @@ export function NumberInput({
   disabled = false,
   onChange,
 }: NumberInputProps) {
+  const normalizedValue = Number.isFinite(value) ? value : min;
+  const [focused, setFocused] = useState(false);
+  const [draftText, setDraftText] = useState(() => String(normalizedValue));
+
+  useEffect(() => {
+    if (!focused) {
+      setDraftText(String(normalizedValue));
+    }
+  }, [normalizedValue, focused]);
+
+  const handleFocus = () => {
+    setFocused(true);
+    setDraftText(String(normalizedValue));
+  };
+
+  const handleChange = (raw: string) => {
+    setDraftText(raw);
+    if (raw.trim() === '') return;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return;
+    if (parsed >= min) {
+      onChange(parsed);
+    }
+  };
+
+  const handleBlur = () => {
+    setFocused(false);
+    const trimmed = draftText.trim();
+    if (trimmed === '') {
+      setDraftText(String(normalizedValue));
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      setDraftText(String(normalizedValue));
+      return;
+    }
+    const clamped = Math.max(min, parsed);
+    setDraftText(String(clamped));
+    if (clamped !== normalizedValue) {
+      onChange(clamped);
+    }
+  };
+
   return (
     <label className="flex flex-col gap-1">
       <span className="text-[11px] font-medium text-slate-400">{label}</span>
@@ -29,8 +69,10 @@ export function NumberInput({
         step={step}
         min={min}
         disabled={disabled}
-        value={Number.isFinite(value) ? value : 0}
-        onChange={(e) => onChange(sanitizeNumber(e.target.value, value, min))}
+        value={focused ? draftText : String(normalizedValue)}
+        onFocus={handleFocus}
+        onChange={(e) => handleChange(e.target.value)}
+        onBlur={handleBlur}
         className={`w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-xs tabular-nums focus:border-amber-500 focus:outline-none ${
           disabled ? 'cursor-not-allowed text-slate-500 opacity-70' : 'text-slate-100'
         }`}

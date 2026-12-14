@@ -380,7 +380,16 @@ export function renderDefenseSlotGuides(
     const barW = 38;
     const bx = Math.round(snap.x - barW / 2);
     const by = Math.round(
-      snap.y - (snap.heroClass === 'archer' ? 74 : snap.heroClass === 'monk' ? 68 : 64)
+      snap.y -
+        (snap.heroClass === 'archer'
+          ? 74
+          : snap.heroClass === 'mage'
+          ? 70
+          : snap.heroClass === 'monk'
+          ? 68
+          : snap.heroClass === 'paladin'
+          ? 70
+          : 64)
     );
 
     if (snap.activeVisualBuff === 'monk_buff_damage' && snap.hp > 0) {
@@ -399,8 +408,12 @@ export function renderDefenseSlotGuides(
         ? '#ef4444'
         : snap.heroClass === 'gunner'
         ? '#38bdf8'
+        : snap.heroClass === 'mage'
+        ? '#c084fc'
         : snap.heroClass === 'swordman'
         ? '#f59e0b'
+        : snap.heroClass === 'paladin'
+        ? '#facc15'
         : '#10b981';
     ctx.fillRect(bx + 1, by + 1, (barW - 2) * hpRatio, 3);
 

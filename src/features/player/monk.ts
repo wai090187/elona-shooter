@@ -33,8 +33,8 @@ export interface MonkSupportHandlers {
 }
 
 const MONK_SKILLS: readonly MonkSkillId[] = [
-  'monk_heal_all',
   'monk_heal_single',
+  'monk_heal_all',
   'monk_shield_single',
   'monk_buff_damage',
 ];
@@ -89,6 +89,7 @@ export class MonkPlayer {
     monk_buff_damage: 0,
     monk_heal_all: 0,
   };
+  private readonly disabledSkills = new Set<string>();
 
   private unsubscribers: Array<() => void> = [];
 
@@ -207,6 +208,21 @@ export class MonkPlayer {
     return true;
   }
 
+  setSkillEnabled(skillKey: string, enabled: boolean): void {
+    if (skillKey === 'shoot') return;
+    if (enabled) this.disabledSkills.delete(skillKey);
+    else this.disabledSkills.add(skillKey);
+    if (this.isFocusedHero) {
+      this.emitStateChanged();
+    }
+  }
+
+  isSkillEnabled(skillKey: string): boolean {
+    const cfg = runtimeConfig.monk.skills[skillKey];
+    if (cfg && cfg.enabled === false) return false;
+    return !this.disabledSkills.has(skillKey);
+  }
+
   applyPhaseShield(fractionOfMaxHp: number): void {
     if (fractionOfMaxHp <= 0) return;
     const bonus = Math.max(1, Math.round(this.maxHp * fractionOfMaxHp));
@@ -257,15 +273,20 @@ export class MonkPlayer {
   }
 
   // Wall Monk is strictly untargetable and never takes damage from monsters or bosses.
-  takeDamage(_damage: number, _damageType?: DamageType): void {
+  takeDamage(
+    _damage: number,
+    _damageType?: DamageType
+  ): { mitigatedDamage: number; shieldAbsorbed: number; hpDamage: number } {
     // Intentional no-op: Monk stands safely atop the Stone Castle Wall.
+    return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0 };
   }
 
   triggerAction(action: PlayerActionState): void {
     if (this.hp <= 0) return;
 
-    const normalizedAction: PlayerActionState =
-      action === 'shoot' ? this.pickBestReadySkill() ?? 'monk_heal_single' : action;
+    const picked = action === 'shoot' ? this.pickBestReadySkill() : action;
+    if (!picked) return;
+    const normalizedAction: PlayerActionState = picked;
 
     if (
       normalizedAction === 'hurt' ||
@@ -277,6 +298,7 @@ export class MonkPlayer {
     }
 
     if (!CAST_STATES.has(normalizedAction)) return;
+    if (!this.isSkillEnabled(normalizedAction)) return;
     const bypassCd = this.noCooldown && this.isFocusedHero;
     if ((this.cooldowns[normalizedAction] ?? 0) > 0.05 && !bypassCd) return;
     if (CAST_STATES.has(this.state) && !bypassCd) return;
@@ -286,7 +308,7 @@ export class MonkPlayer {
 
   private pickBestReadySkill(): MonkSkillId | null {
     for (const skill of MONK_SKILLS) {
-      if ((this.cooldowns[skill] ?? 0) <= 0.05) {
+      if (this.isSkillEnabled(skill) && (this.cooldowns[skill] ?? 0) <= 0.05) {
         return skill;
       }
     }
@@ -419,6 +441,7 @@ export class MonkPlayer {
 
     if (this.autoFire && this.state === 'idle') {
       for (const skill of MONK_SKILLS) {
+        if (!this.isSkillEnabled(skill)) continue;
         if ((this.cooldowns[skill] ?? 0) <= 0.05) {
           if (this.supportHandlers.shouldAutoCast(skill, this.hasActiveEnemies)) {
             this.enterState(skill);
@@ -516,6 +539,7 @@ export class MonkPlayer {
       personalPassives: { ...this.personalPassives },
       state: this.state,
       cooldowns: { ...this.cooldowns },
+      disabledSkills: Array.from(this.disabledSkills),
     };
   }
 
@@ -587,6 +611,7 @@ export class MonkPlayer {
       healBuffRemaining: buffFields.healBuffRemaining,
       healBuffPerSec: buffFields.healBuffPerSec,
       cooldowns: { ...this.cooldowns },
+      disabledSkills: Array.from(this.disabledSkills),
     });
   }
 }

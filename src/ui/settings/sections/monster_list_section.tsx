@@ -4,12 +4,17 @@ import {
   DAMAGE_LABELS,
   DAMAGE_TYPES,
 } from '../../../shared/damage_matrix';
-import { MONSTER_TIER_ORDER, type RuntimeGameConfig } from '../../../shared/runtime_config';
+import {
+  MONSTER_TIER_ORDER,
+  cloneDefaults,
+  type RuntimeGameConfig,
+} from '../../../shared/runtime_config';
 import type { RegularEnemyKind } from '../../../shared/types';
 import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
 
 const ARMOR_OPTIONS = ARMOR_TYPES.map((value) => ({ value, label: ARMOR_LABELS[value] }));
 const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
+const DEFAULT_MONSTERS = cloneDefaults().monsters;
 
 interface MonsterListSectionProps {
   draft: RuntimeGameConfig;
@@ -31,6 +36,8 @@ export function MonsterListSection({
     <div className="grid gap-4 md:grid-cols-2">
       {kinds.map((kind) => {
         const monster = draft.monsters[kind];
+        const baseScale = DEFAULT_MONSTERS[kind].spriteScale || 1;
+        const sizePercent = Math.round((monster.spriteScale / baseScale) * 100);
         const score = monster.maxHp + monster.damage * 10;
         return (
           <div key={kind} className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
@@ -95,24 +102,67 @@ export function MonsterListSection({
                 onChange={(val) => onUpdateMonster(kind, { radius: val })}
               />
               <NumberInput
+                label="Kích cỡ (%)"
+                value={sizePercent}
+                step={5}
+                min={25}
+                onChange={(val) =>
+                  onUpdateMonster(kind, {
+                    spriteScale: Math.round(baseScale * (Math.max(25, val) / 100) * 10000) / 10000,
+                  })
+                }
+              />
+              <NumberInput
                 label="Độ cao bay"
                 value={monster.hoverHeight ?? 0}
                 min={0}
                 onChange={(val) => onUpdateMonster(kind, { hoverHeight: val })}
               />
-              {kind === 'monkey_thrower' && (
+              {(typeof monster.attackRangeX === 'number' ||
+                kind === 'monkey_thrower' ||
+                kind === 'cat_shot' ||
+                kind === 'dragon_baby') && (
                 <>
                   <NumberInput
-                    label="Tầm ném đá"
+                    label="Tầm bắn / ném"
                     value={monster.attackRangeX ?? 460}
                     min={40}
                     onChange={(val) => onUpdateMonster(kind, { attackRangeX: val })}
                   />
                   <NumberInput
-                    label="Tốc độ đá ném"
+                    label="Tốc độ đạn"
                     value={monster.stoneSpeed ?? 430}
                     min={60}
                     onChange={(val) => onUpdateMonster(kind, { stoneSpeed: val })}
+                  />
+                </>
+              )}
+              {monster.suicideBomb && (
+                <NumberInput
+                  label="Tầm nhảy ôm bom (px)"
+                  value={monster.leapDistance ?? 95}
+                  step={5}
+                  min={24}
+                  onChange={(val) =>
+                    onUpdateMonster(kind, { leapDistance: Math.max(24, Math.round(val)) })
+                  }
+                />
+              )}
+              {(kind === 'goblin' || typeof monster.stealthDuration === 'number') && (
+                <>
+                  <NumberInput
+                    label="Tàng hình (s)"
+                    value={monster.stealthDuration ?? 2.2}
+                    step={0.1}
+                    min={0}
+                    onChange={(val) => onUpdateMonster(kind, { stealthDuration: val })}
+                  />
+                  <NumberInput
+                    label="Hồi tàng hình (s)"
+                    value={monster.stealthCooldown ?? 4.2}
+                    step={0.1}
+                    min={0.5}
+                    onChange={(val) => onUpdateMonster(kind, { stealthCooldown: val })}
                   />
                 </>
               )}

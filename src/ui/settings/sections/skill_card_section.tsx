@@ -5,10 +5,11 @@ import type {
   RuntimeGameConfig,
 } from '../../../shared/runtime_config';
 import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
+import { SkillAudioSection } from './skill_audio_section';
 
 const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
 
-type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+type HeroKey = 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage';
 
 interface SkillCardSectionProps {
   heroKey: HeroKey;
@@ -37,9 +38,17 @@ export function SkillCardSection({
   onUpdateProjectile,
 }: SkillCardSectionProps) {
   const effectiveDmg = Math.max(1, Math.round((baseDamage * skill.damagePercent) / 100));
+  const canToggle = skillKey !== 'shoot';
+  const skillEnabled = skill.enabled !== false;
 
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3.5">
+    <div
+      className={`rounded-lg border p-3.5 transition-opacity ${
+        skillEnabled
+          ? 'border-slate-800 bg-slate-900/70'
+          : 'border-slate-800/60 bg-slate-950/60 opacity-75'
+      }`}
+    >
       <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
         <div className="flex items-center gap-2">
           <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
@@ -47,13 +56,30 @@ export function SkillCardSection({
           </span>
           <span className="text-xs font-semibold text-slate-100">{skill.label}</span>
         </div>
-        <span className="font-mono text-[11px] text-emerald-400 tabular-nums">
-          {heroKey === 'monk'
-            ? `PWR: ${effectiveDmg}`
-            : typeof skill.comboHits === 'number' && skill.comboHits > 1
-              ? `DMG: ${effectiveDmg} × ${skill.comboHits} = ${effectiveDmg * skill.comboHits}`
-              : `DMG: ${effectiveDmg}`}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[11px] text-emerald-400 tabular-nums">
+            {heroKey === 'monk'
+              ? `PWR: ${effectiveDmg}`
+              : typeof skill.comboHits === 'number' && skill.comboHits > 1
+                ? `DMG: ${effectiveDmg} × ${skill.comboHits} = ${effectiveDmg * skill.comboHits}`
+                : skill.projectileType === 'mage_lightning_strike'
+                  ? `DMG: ~${Math.max(1, Math.round(effectiveDmg / 5))} × 5 đợt = ${effectiveDmg}`
+                  : `DMG: ${effectiveDmg}`}
+          </span>
+          {canToggle && (
+            <button
+              type="button"
+              onClick={() => onUpdateSkill(heroKey, skillKey, { enabled: !skillEnabled })}
+              className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                skillEnabled
+                  ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
+                  : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+              }`}
+            >
+              {skillEnabled ? 'Bật' : 'Tắt'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -209,6 +235,49 @@ export function SkillCardSection({
             onChange={(val) => onUpdateSkill(heroKey, skillKey, { slowDuration: val })}
           />
         )}
+        {typeof skill.castTime === 'number' && (
+          <NumberInput
+            label="Thời gian cast (s)"
+            value={skill.castTime}
+            step={0.1}
+            min={0}
+            onChange={(val) =>
+              onUpdateSkill(heroKey, skillKey, { castTime: Math.max(0, val) })
+            }
+          />
+        )}
+        {typeof skill.chainCount === 'number' && (
+          <NumberInput
+            label="Số quái giật lan"
+            value={skill.chainCount}
+            min={1}
+            onChange={(val) =>
+              onUpdateSkill(heroKey, skillKey, { chainCount: Math.max(1, Math.round(val)) })
+            }
+          />
+        )}
+        {typeof skill.freezeDuration === 'number' && (
+          <NumberInput
+            label="Thời gian đóng băng (s)"
+            value={skill.freezeDuration}
+            step={0.1}
+            min={0.1}
+            onChange={(val) =>
+              onUpdateSkill(heroKey, skillKey, { freezeDuration: Math.max(0.1, val) })
+            }
+          />
+        )}
+        {typeof skill.stunDuration === 'number' && (
+          <NumberInput
+            label="Thời gian choáng (s)"
+            value={skill.stunDuration}
+            step={0.1}
+            min={0.1}
+            onChange={(val) =>
+              onUpdateSkill(heroKey, skillKey, { stunDuration: Math.max(0.1, val) })
+            }
+          />
+        )}
       </div>
 
       {projectile && (
@@ -222,7 +291,14 @@ export function SkillCardSection({
               value={projectile.speed}
               step={20}
               min={0}
-              onChange={(val) => onUpdateProjectile(skill.projectileType, { speed: val })}
+              onChange={(val) =>
+                onUpdateProjectile(skill.projectileType, {
+                  speed: val,
+                  ...(val > 0 && typeof projectile.maxRange === 'number' && projectile.maxRange > 0
+                    ? { lifetime: Math.round((projectile.maxRange / val) * 100) / 100 }
+                    : {}),
+                })
+              }
             />
             <NumberInput
               label="Xuyên mục tiêu"
@@ -243,7 +319,7 @@ export function SkillCardSection({
                 onUpdateProjectile(skill.projectileType, { hitRadius: val })
               }
             />
-            {typeof projectile.splashRadius === 'number' ? (
+            {typeof projectile.splashRadius === 'number' && (
               <NumberInput
                 label="Tầm nổ (Splash)"
                 value={projectile.splashRadius}
@@ -252,20 +328,55 @@ export function SkillCardSection({
                   onUpdateProjectile(skill.projectileType, { splashRadius: val })
                 }
               />
-            ) : (
+            )}
+            {(heroKey === 'archer' || heroKey === 'gunner' || heroKey === 'mage') && (
+              <NumberInput
+                label="Tầm bay xa (px)"
+                value={
+                  projectile.maxRange ??
+                  (projectile.speed > 0
+                    ? Math.round(projectile.speed * projectile.lifetime)
+                    : 1200)
+                }
+                step={20}
+                min={40}
+                onChange={(val) => {
+                  const nextRange = Math.max(40, Math.round(val));
+                  onUpdateProjectile(skill.projectileType, {
+                    maxRange: nextRange,
+                    ...(projectile.speed > 0
+                      ? { lifetime: Math.round((nextRange / projectile.speed) * 100) / 100 }
+                      : {}),
+                  });
+                }}
+              />
+            )}
+            {typeof projectile.splashRadius !== 'number' && (
               <NumberInput
                 label="Tồn tại (s)"
                 value={projectile.lifetime}
                 step={0.1}
                 min={0.1}
                 onChange={(val) =>
-                  onUpdateProjectile(skill.projectileType, { lifetime: val })
+                  onUpdateProjectile(skill.projectileType, {
+                    lifetime: val,
+                    ...(projectile.speed > 0
+                      ? { maxRange: Math.max(40, Math.round(projectile.speed * val)) }
+                      : {}),
+                  })
                 }
               />
             )}
           </div>
         </div>
       )}
+
+      <SkillAudioSection
+        heroKey={heroKey}
+        skillKey={skillKey}
+        skill={skill}
+        onUpdateAudio={(nextAudio) => onUpdateSkill(heroKey, skillKey, { audio: nextAudio })}
+      />
     </div>
   );
 }

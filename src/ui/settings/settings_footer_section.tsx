@@ -14,6 +14,7 @@ interface SettingsFooterSectionProps {
   onReset: () => void;
   onResetFactory: () => void;
   onClose: () => void;
+  onSaveOnly: () => void;
   onApply: () => void;
 }
 
@@ -26,6 +27,7 @@ export function SettingsFooterSection({
   onReset,
   onResetFactory,
   onClose,
+  onSaveOnly,
   onApply,
 }: SettingsFooterSectionProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -99,6 +101,13 @@ export function SettingsFooterSection({
             className="rounded-md bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-700 cursor-pointer"
           >
             Hủy
+          </button>
+          <button
+            type="button"
+            onClick={onSaveOnly}
+            className="rounded-md bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-sky-500 cursor-pointer"
+          >
+            Lưu
           </button>
           <button
             type="button"

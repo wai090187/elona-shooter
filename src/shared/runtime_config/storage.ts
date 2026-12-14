@@ -56,6 +56,8 @@ export function applyRuntimeConfig(next: RuntimeGameConfig): void {
   runtimeConfig.gunner = fresh.gunner;
   runtimeConfig.swordman = fresh.swordman;
   runtimeConfig.monk = fresh.monk;
+  runtimeConfig.mage = fresh.mage;
+  runtimeConfig.paladin = fresh.paladin;
   runtimeConfig.passives = fresh.passives;
   runtimeConfig.projectiles = fresh.projectiles;
   runtimeConfig.monsters = fresh.monsters;
@@ -132,6 +134,8 @@ export function parseImportedRuntimeConfig(jsonText: string): RuntimeGameConfig 
     'gunner',
     'swordman',
     'monk',
+    'mage',
+    'paladin',
     'passives',
     'projectiles',
     'monsters',

@@ -97,6 +97,7 @@ export class SwordmanPlayer {
     sword_wave: 0,
     sword_pillar: 0,
   };
+  private readonly disabledSkills = new Set<string>();
 
   private unsubscribers: Array<() => void> = [];
 
@@ -271,6 +272,19 @@ export class SwordmanPlayer {
     return true;
   }
 
+  setSkillEnabled(skillKey: string, enabled: boolean): void {
+    if (skillKey === 'shoot') return;
+    if (enabled) this.disabledSkills.delete(skillKey);
+    else this.disabledSkills.add(skillKey);
+    this.emitStateChanged();
+  }
+
+  isSkillEnabled(skillKey: string): boolean {
+    const cfg = runtimeConfig.swordman.skills[skillKey];
+    if (cfg && cfg.enabled === false) return false;
+    return !this.disabledSkills.has(skillKey);
+  }
+
   applyPhaseHeal(fraction: number): void {
     if (this.hp <= 0 || fraction <= 0) return;
     const healAmount = Math.max(1, Math.round(this.maxHp * fraction));
@@ -361,6 +375,7 @@ export class SwordmanPlayer {
       personalPassives: { ...this.personalPassives },
       state: this.state,
       cooldowns: { ...this.cooldowns },
+      disabledSkills: Array.from(this.disabledSkills),
     };
   }
 
@@ -417,7 +432,12 @@ export class SwordmanPlayer {
 
   private selectMeleePursuitTarget(): TargetSnapshot | null {
     const aliveGround = this.activeTargets.filter(
-      (t) => t.alive && t.hoverHeight <= 24 && t.kind !== 'bird'
+      (t) =>
+        t.alive &&
+        !t.stealthed &&
+        t.hoverHeight < 60 &&
+        t.kind !== 'bird' &&
+        t.kind !== 'bird_big'
     );
     if (aliveGround.length === 0) {
       this.pursuitTargetId = null;
@@ -444,7 +464,8 @@ export class SwordmanPlayer {
     const candidates = this.activeTargets.filter(
       (t) =>
         t.alive &&
-        t.hoverHeight <= 36 &&
+        !t.stealthed &&
+        t.hoverHeight <= 42 &&
         Math.abs(t.x - this.x) <= this.getCloseEngageDist(t) &&
         Math.abs(t.y - this.groundY) <= 20
     );
@@ -599,7 +620,9 @@ export class SwordmanPlayer {
         this.y >= this.groundY
       ) {
         this.facing = meleeTarget.x <= this.x ? -1 : 1;
-        const readySkills = AUTO_SKILL_POOL.filter((skill) => (this.cooldowns[skill] ?? 0) <= 0);
+        const readySkills = AUTO_SKILL_POOL.filter(
+          (skill) => this.isSkillEnabled(skill) && (this.cooldowns[skill] ?? 0) <= 0
+        );
         if (readySkills.length > 0) {
           const chosen = readySkills[Math.floor(Math.random() * readySkills.length)];
           this.triggerAction(chosen);
@@ -621,17 +644,27 @@ export class SwordmanPlayer {
     this.enterState('jump');
   }
 
-  takeDamage(damage: number, damageType: DamageType = 'slash'): void {
-    if (this.state === 'death' || this.hp <= 0 || damage <= 0) return;
-    let remaining = computeArmorDamage(damage, damageType, runtimeConfig.swordman.armorType);
-    if (this.shield > 0) {
-      const absorbed = Math.min(this.shield, remaining);
-      this.shield -= absorbed;
-      remaining -= absorbed;
-      this.buffs.absorbShieldDamage(absorbed, this.shield);
+  takeDamage(
+    damage: number,
+    damageType: DamageType = 'slash'
+  ): { mitigatedDamage: number; shieldAbsorbed: number; hpDamage: number } {
+    if (this.state === 'death' || this.hp <= 0 || damage <= 0) {
+      return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0 };
     }
+    const mitigatedDamage = computeArmorDamage(damage, damageType, runtimeConfig.swordman.armorType);
+    let remaining = mitigatedDamage;
+    let shieldAbsorbed = 0;
+    if (this.shield > 0) {
+      shieldAbsorbed = Math.min(this.shield, remaining);
+      this.shield -= shieldAbsorbed;
+      remaining -= shieldAbsorbed;
+      this.buffs.absorbShieldDamage(shieldAbsorbed, this.shield);
+    }
+    let hpDamage = 0;
     if (remaining > 0) {
+      const prevHp = this.hp;
       this.hp = Math.max(0, this.hp - remaining);
+      hpDamage = prevHp - this.hp;
     }
 
     if (this.hp <= 0) {
@@ -646,6 +679,7 @@ export class SwordmanPlayer {
       this.hitFlashTimer = 0.14;
     }
     this.emitStateChanged();
+    return { mitigatedDamage, shieldAbsorbed, hpDamage };
   }
 
   private gainExp(amount: number): void {
@@ -726,7 +760,7 @@ export class SwordmanPlayer {
     }
 
     const skillConfig = runtimeConfig.swordman.skills[action];
-    if (!skillConfig) return;
+    if (!skillConfig || !this.isSkillEnabled(action)) return;
 
     const bypassCd = this.noCooldown && this.isFocusedHero;
     const cd = this.cooldowns[action] ?? 0;
@@ -965,6 +999,7 @@ export class SwordmanPlayer {
       healBuffRemaining: buffFields.healBuffRemaining,
       healBuffPerSec: buffFields.healBuffPerSec,
       cooldowns: { ...this.cooldowns },
+      disabledSkills: Array.from(this.disabledSkills),
     });
   }
 }

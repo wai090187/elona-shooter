@@ -10,9 +10,19 @@ import type {
   TeamPassiveId,
 } from '../types';
 
+export interface SkillAudioConfig {
+  volumePercent: number;
+  customAudioId?: string;
+  customAudioName?: string;
+  durationSec?: number;
+  trimStartSec?: number;
+  trimEndSec?: number;
+}
+
 export interface HeroSkillConfig {
   label: string;
   hotkey: string;
+  enabled?: boolean;
   cooldown: number;
   projectileType: ProjectileKind;
   damageType?: DamageType;
@@ -32,6 +42,11 @@ export interface HeroSkillConfig {
   buffDuration?: number;
   slowPercent?: number;
   slowDuration?: number;
+  castTime?: number;
+  chainCount?: number;
+  freezeDuration?: number;
+  stunDuration?: number;
+  audio?: SkillAudioConfig;
 }
 
 export interface HeroStatsConfig {
@@ -52,6 +67,7 @@ export interface HeroStatsConfig {
   facing: number;
   spriteScale: number;
   attackCooldown: number;
+  normalRange?: number;
   magSize?: number;
   reloadTime?: number;
   usesAmmo?: boolean;
@@ -73,7 +89,8 @@ export interface ProjectileStatConfig {
   slowDuration?: number;
   fuseSeconds?: number;
   lifetime: number;
-  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade' | 'crosshair';
+  maxRange?: number;
+  kind: 'linear' | 'sky_drop' | 'beam' | 'flame' | 'grenade' | 'crosshair' | 'chain' | 'ground_zone' | 'aoe_burst';
 }
 
 export interface TeamPassiveConfig {
@@ -122,10 +139,13 @@ export interface TierScalingConfig {
 }
 
 export interface RuntimeGameConfig {
+  configRevision?: number;
   archer: HeroStatsConfig;
   gunner: HeroStatsConfig;
   swordman: HeroStatsConfig;
   monk: HeroStatsConfig;
+  mage: HeroStatsConfig;
+  paladin: HeroStatsConfig;
   passives: PassivesConfig;
   projectiles: Record<ProjectileKind, ProjectileStatConfig>;
   monsters: Record<RegularEnemyKind, EnemyStats>;

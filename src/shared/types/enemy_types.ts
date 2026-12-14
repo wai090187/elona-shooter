@@ -1,18 +1,24 @@
 import type { ArmorType, DamageType, SpriteFrameMeta } from './hero_types';
 
 export type RegularEnemyKind =
+  | 'mouse_pike'
   | 'goblin'
-  | 'slime'
+  | 'cat_shot'
   | 'bird'
   | 'monkey_thrower'
+  | 'slime'
   | 'white_bear'
-  | 'mouse_pike';
+  | 'monkey_bomb'
+  | 'dragon_baby'
+  | 'bird_big';
 
 export type BossKind = 'slime_boss' | 'ghost_blade';
 
 export type EnemyKind = RegularEnemyKind | BossKind;
 
-export type EnemyAnimState = 'move' | 'attack' | 'hurt' | 'death';
+export type EnemyAnimState = 'move' | 'attack' | 'hurt' | 'death' | 'stealth';
+
+export type EnemyProjectileKind = 'stone' | 'bomb' | 'pellet' | 'fireball';
 
 export interface EnemyStats {
   id: EnemyKind;
@@ -36,6 +42,11 @@ export interface EnemyStats {
   attackRangeX?: number;
   throwReleaseFrame?: number;
   stoneSpeed?: number;
+  projectileType?: EnemyProjectileKind;
+  suicideBomb?: boolean;
+  leapDistance?: number;
+  stealthDuration?: number;
+  stealthCooldown?: number;
 }
 
 export interface EnemyAnimClip {
@@ -66,6 +77,9 @@ export interface TargetSnapshot {
   dying: boolean;
   burning: boolean;
   slowed?: boolean;
+  frozen?: boolean;
+  stunned?: boolean;
+  stealthed?: boolean;
   animState: EnemyAnimState;
   frameIndex: number;
   spriteScale: number;

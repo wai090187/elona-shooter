@@ -1,0 +1,22 @@
+{
+  "id": "cat_shot",
+  "displayName": "Slingshot Cat",
+  "armorType": "light",
+  "damageType": "thrust",
+  "maxHp": 13,
+  "speed": 82,
+  "damage": 1,
+  "attackInterval": 1.9,
+  "radius": 15,
+  "spriteScale": 0.135,
+  "hoverHeight": 0,
+  "attackRangeX": 560,
+  "throwReleaseFrame": 3,
+  "stoneSpeed": 540,
+  "projectileType": "pellet",
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 12,
+  "weakSpotOffsetY": 16,
+  "weakSpotRadius": 8,
+  "goldReward": 18
+}

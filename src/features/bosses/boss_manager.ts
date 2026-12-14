@@ -5,7 +5,7 @@ import {
 } from '../../shared/actor_factory';
 import { computeArmorDamage } from '../../shared/damage_matrix';
 import type { EventBus } from '../../shared/event_bus';
-import type { BossKind, EnemyKind, TargetSnapshot } from '../../shared/types';
+import type { BossKind, EnemyKind, ProjectileKind, TargetSnapshot } from '../../shared/types';
 import type { GroundBlocker } from '../squad/squad_manager';
 import { createGhostBlade } from './ghost_blade/ghost_blade';
 import { createSlimeBoss } from './slime_boss/slime_boss';
@@ -36,8 +36,34 @@ export class BossManager {
     this.unsubscribers.push(
       this.bus.on('level:spawn_boss', ({ kind, x, y }) => this.spawnBoss(kind, x, y)),
       this.bus.on('level:reset_enemies', () => this.reset()),
-      this.bus.on('combat:projectile_hit', ({ targetId, damage, attackerId, knockbackX, dotDps, dotDuration, slowPercent, slowDuration }) =>
-        this.applyHit(targetId, damage, attackerId, knockbackX, dotDps, dotDuration, slowPercent, slowDuration)
+      this.bus.on(
+        'combat:projectile_hit',
+        ({
+          targetId,
+          damage,
+          attackerId,
+          projectileType,
+          knockbackX,
+          dotDps,
+          dotDuration,
+          slowPercent,
+          slowDuration,
+          freezeDuration,
+          stunDuration,
+        }) =>
+          this.applyHit(
+            targetId,
+            damage,
+            attackerId,
+            projectileType,
+            knockbackX,
+            dotDps,
+            dotDuration,
+            slowPercent,
+            slowDuration,
+            freezeDuration,
+            stunDuration
+          )
       ),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
@@ -75,11 +101,14 @@ export class BossManager {
     targetId: number,
     damage: number,
     attackerId?: string,
+    projectileType?: ProjectileKind,
     knockbackX?: number,
     dotDps?: number,
     dotDuration?: number,
     slowPercent?: number,
-    slowDuration?: number
+    slowDuration?: number,
+    freezeDuration?: number,
+    stunDuration?: number
   ): void {
     const boss = this.bosses.find((b) => b.id === targetId && b.alive);
     if (!boss) return;
@@ -88,10 +117,16 @@ export class BossManager {
       boss.applyKnockback(Math.round(knockbackX * 0.55));
     }
     if (dotDps && dotDuration) {
-      boss.applyBurn(dotDps, dotDuration, attackerId);
+      boss.applyBurn(dotDps, dotDuration, attackerId, projectileType);
     }
     if (slowPercent && slowDuration) {
       boss.applySlow(slowPercent, slowDuration);
+    }
+    if (freezeDuration && freezeDuration > 0) {
+      boss.applyFreeze(freezeDuration);
+    }
+    if (stunDuration && stunDuration > 0) {
+      boss.applyStun(stunDuration);
     }
 
     const died = boss.takeHit(damage);
@@ -156,13 +191,15 @@ export class BossManager {
           });
         },
         undefined,
-        (actor, tickDamage, killerId) => {
+        (actor, tickDamage, killerId, burnProjectileType) => {
           const adjustedBurn = computeArmorDamage(tickDamage, 'magic', actor.armorType);
           const died = actor.takeHit(adjustedBurn);
           this.bus.emit('combat:dot_tick', {
             x: actor.x,
             y: actor.y - actor.hoverHeight - 38,
             damage: adjustedBurn,
+            attackerId: killerId,
+            projectileType: burnProjectileType,
           });
           if (died) {
             this.totalDefeated++;

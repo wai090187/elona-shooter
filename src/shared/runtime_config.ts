@@ -6,6 +6,7 @@ export type {
   ProjectileStatConfig,
   ProgressionConfig,
   RuntimeGameConfig,
+  SkillAudioConfig,
   TeamPassiveConfig,
   TierScalingConfig,
 } from './runtime_config/types';
@@ -13,6 +14,7 @@ export type {
 export {
   MONSTER_TIER_ORDER,
   BOSS_TIER_ORDER,
+  cloneDefaults,
 } from './runtime_config/defaults';
 
 export {

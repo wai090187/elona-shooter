@@ -1,6 +1,7 @@
 import type {
   BossKind,
   EnemyKind,
+  EnemyProjectileKind,
   RegularEnemyKind,
   TargetSnapshot,
 } from './enemy_types';
@@ -48,7 +49,11 @@ export interface GameEvents {
     shieldBuffRemaining?: number;
     healBuffRemaining?: number;
     healBuffPerSec?: number;
+    damageReductionPercent?: number;
+    damageReductionRemaining?: number;
+    invulnerableRemaining?: number;
     cooldowns: Record<string, number>;
+    disabledSkills?: string[];
   };
   'player:leveled_up': {
     id: string;
@@ -78,8 +83,11 @@ export interface GameEvents {
     dotDuration?: number;
     slowPercent?: number;
     slowDuration?: number;
+    freezeDuration?: number;
+    chainCount?: number;
     fuseSeconds?: number;
     useLinearBullet?: boolean;
+    maxRange?: number;
   };
   'player:died': { heroId?: string };
   'player:revived': { heroId?: string };
@@ -94,6 +102,9 @@ export interface GameEvents {
     comboStep?: 1 | 2 | 3;
     suppressAudio?: boolean;
   };
+  'player:paladin_audio': {
+    sound: 'pala_holy_jump_takeoff' | 'pala_holy_jump_land';
+  };
   'monk:support_cast': {
     casterId: string;
     skill: 'monk_heal_single' | 'monk_shield_single' | 'monk_buff_damage' | 'monk_heal_all';
@@ -104,6 +115,16 @@ export interface GameEvents {
     x: number;
     y: number;
     amount: number;
+  };
+  'hero:damaged': {
+    heroId: string;
+    heroClass: HeroClass;
+    slotId: HeroSlotId;
+    damageType: DamageType;
+    rawDamage: number;
+    mitigatedDamage: number;
+    shieldAbsorbed: number;
+    hpDamage: number;
   };
 
   'level:spawn_enemy': { kind: RegularEnemyKind; x: number; y: number };
@@ -151,7 +172,7 @@ export interface GameEvents {
   };
 
   'enemy:projectile_spawned': {
-    kind: 'stone';
+    kind: EnemyProjectileKind;
     x: number;
     y: number;
     targetX: number;
@@ -187,11 +208,15 @@ export interface GameEvents {
     dotDuration?: number;
     slowPercent?: number;
     slowDuration?: number;
+    freezeDuration?: number;
+    stunDuration?: number;
   };
   'combat:dot_tick': {
     x: number;
     y: number;
     damage: number;
+    attackerId?: string;
+    projectileType?: ProjectileKind;
   };
   'combat:explosion': {
     kind: 'fire' | 'bazooka' | 'grenade';
@@ -221,5 +246,6 @@ export interface GameEvents {
   'squad:swap_slots': { fromSlotId: HeroSlotId; toSlotId: HeroSlotId; x?: number; y?: number };
   'squad:upgrade_team_passive': { passiveId: TeamPassiveId };
   'squad:upgrade_personal_passive': { heroId: string; passiveId: PersonalPassiveId };
+  'squad:toggle_hero_skill': { heroId: string; skillKey: string; enabled: boolean };
   'settings:updated': Record<string, never>;
 }

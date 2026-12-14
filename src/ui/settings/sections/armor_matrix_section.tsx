@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   ARMOR_LABELS,
   ARMOR_TYPES,
@@ -12,6 +13,65 @@ function multiplierColorClass(mult: number): string {
   if (mult > 1) return 'text-emerald-400 font-semibold';
   if (mult < 1) return 'text-rose-400';
   return 'text-slate-200';
+}
+
+interface MatrixPercentInputProps {
+  ariaLabel: string;
+  pct: number;
+  mult: number;
+  onCommit: (nextMult: number) => void;
+}
+
+function MatrixPercentInput({ ariaLabel, pct, mult, onCommit }: MatrixPercentInputProps) {
+  const [focused, setFocused] = useState(false);
+  const [draftText, setDraftText] = useState(() => String(pct));
+
+  useEffect(() => {
+    if (!focused) {
+      setDraftText(String(pct));
+    }
+  }, [pct, focused]);
+
+  return (
+    <input
+      type="number"
+      min={0}
+      step={5}
+      aria-label={ariaLabel}
+      value={focused ? draftText : String(pct)}
+      onFocus={() => {
+        setFocused(true);
+        setDraftText(String(pct));
+      }}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraftText(raw);
+        if (raw.trim() === '') return;
+        const parsed = Number(raw);
+        if (!Number.isFinite(parsed) || parsed < 0) return;
+        onCommit(parsed / 100);
+      }}
+      onBlur={() => {
+        setFocused(false);
+        const trimmed = draftText.trim();
+        if (trimmed === '') {
+          setDraftText(String(pct));
+          return;
+        }
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed)) {
+          setDraftText(String(pct));
+          return;
+        }
+        const clamped = Math.max(0, parsed);
+        setDraftText(String(clamped));
+        if (clamped !== pct) {
+          onCommit(clamped / 100);
+        }
+      }}
+      className={`w-14 bg-transparent text-center font-mono text-xs tabular-nums focus:outline-none ${multiplierColorClass(mult)}`}
+    />
+  );
 }
 
 interface ArmorMatrixSectionProps {
@@ -68,18 +128,11 @@ export function ArmorMatrixSection({
                   return (
                     <td key={armor} className="px-2 py-1.5 text-center">
                       <div className="inline-flex items-center justify-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 focus-within:border-amber-500">
-                        <input
-                          type="number"
-                          min={0}
-                          step={5}
-                          aria-label={`${DAMAGE_LABELS[dmg]} vs ${ARMOR_LABELS[armor]} (%)`}
-                          value={pct}
-                          onChange={(e) => {
-                            const parsed = Number(e.target.value);
-                            if (!Number.isFinite(parsed)) return;
-                            onUpdateCell(dmg, armor, Math.max(0, parsed) / 100);
-                          }}
-                          className={`w-14 bg-transparent text-center font-mono text-xs tabular-nums focus:outline-none ${multiplierColorClass(mult)}`}
+                        <MatrixPercentInput
+                          ariaLabel={`${DAMAGE_LABELS[dmg]} vs ${ARMOR_LABELS[armor]} (%)`}
+                          pct={pct}
+                          mult={mult}
+                          onCommit={(nextMult) => onUpdateCell(dmg, armor, nextMult)}
                         />
                         <span className="text-[11px] text-slate-400">%</span>
                       </div>

@@ -8,6 +8,7 @@ interface ActionBarProps {
   ammo: number;
   maxAmmo: number;
   reloadRemaining: number;
+  disabledSkills?: readonly string[];
   onTriggerAction: (action: PlayerActionState) => void;
 }
 
@@ -71,6 +72,34 @@ function getMonkButtons(): ActionButtonDef[] {
   ];
 }
 
+function getMageButtons(): ActionButtonDef[] {
+  const skills = runtimeConfig.mage.skills;
+  return [
+    { action: 'mage_beam', label: skills.mage_beam.label, hotkey: '1', group: 'weapon' },
+    { action: 'mage_lightning_chain', label: skills.mage_lightning_chain.label, hotkey: '2', group: 'weapon' },
+    { action: 'mage_frozen', label: skills.mage_frozen.label, hotkey: '3', group: 'weapon' },
+    { action: 'mage_flame', label: skills.mage_flame.label, hotkey: '4', group: 'weapon' },
+    { action: 'mage_lightning_strike', label: skills.mage_lightning_strike.label, hotkey: '5', group: 'weapon' },
+    { action: 'jump', label: 'Jump', hotkey: 'Space', group: 'stance' },
+    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
+    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
+  ];
+}
+
+function getPaladinButtons(): ActionButtonDef[] {
+  const skills = runtimeConfig.paladin.skills;
+  return [
+    { action: 'pala_earth_wave', label: skills.pala_earth_wave.label, hotkey: '1', group: 'weapon' },
+    { action: 'pala_shield', label: skills.pala_shield.label, hotkey: '2', group: 'weapon' },
+    { action: 'pala_shield_bash', label: skills.pala_shield_bash.label, hotkey: '3', group: 'weapon' },
+    { action: 'pala_holy_jump', label: skills.pala_holy_jump.label, hotkey: '4', group: 'weapon' },
+    { action: 'pala_immortal', label: skills.pala_immortal.label, hotkey: '5', group: 'weapon' },
+    { action: 'jump', label: 'Jump', hotkey: 'Space', group: 'stance' },
+    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
+    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
+  ];
+}
+
 export function ActionBar({
   heroClass,
   activeState,
@@ -78,6 +107,7 @@ export function ActionBar({
   ammo,
   maxAmmo,
   reloadRemaining,
+  disabledSkills,
   onTriggerAction,
 }: ActionBarProps) {
   const buttons =
@@ -85,8 +115,12 @@ export function ActionBar({
       ? getGunnerButtons()
       : heroClass === 'swordman'
       ? getSwordmanButtons()
+      : heroClass === 'paladin'
+      ? getPaladinButtons()
       : heroClass === 'monk'
       ? getMonkButtons()
+      : heroClass === 'mage'
+      ? getMageButtons()
       : getArcherButtons();
   const weaponButtons = buttons.filter((b) => b.group === 'weapon');
   const stanceButtons = buttons.filter((b) => b.group === 'stance');
@@ -100,18 +134,25 @@ export function ActionBar({
               ? 'Gunner Arsenal'
               : heroClass === 'swordman'
               ? 'Swordman Blade Arts'
+              : heroClass === 'paladin'
+              ? 'Paladin Holy Arts'
               : heroClass === 'monk'
               ? 'Monk Wall Support'
+              : heroClass === 'mage'
+              ? 'Mage Arcane'
               : 'Archer Bow'}
           </span>
           {weaponButtons.map((btn) => {
             const cd = cooldowns[btn.action] ?? 0;
             const isActive = activeState === btn.action;
+            const skillCfg = runtimeConfig[heroClass].skills[btn.action];
+            const isSkillDisabled =
+              skillCfg?.enabled === false || Boolean(disabledSkills?.includes(btn.action));
             const isReloadBlocked =
               heroClass === 'gunner' &&
               (btn.action === 'shoot' || btn.action === 'gun_pierce_recoil') &&
               reloadRemaining > 0;
-            const isCooling = cd > 0.05 || isReloadBlocked;
+            const isCooling = cd > 0.05 || isReloadBlocked || isSkillDisabled;
             return (
               <button
                 key={btn.action}
@@ -119,7 +160,9 @@ export function ActionBar({
                 onClick={() => onTriggerAction(btn.action)}
                 disabled={isCooling}
                 className={`inline-flex min-h-[38px] items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isActive
+                  isSkillDisabled
+                    ? 'bg-slate-900/70 text-slate-600 line-through cursor-not-allowed'
+                    : isActive
                     ? 'bg-amber-500 text-slate-950'
                     : isCooling
                     ? 'bg-slate-800/60 text-slate-500 cursor-not-allowed'
@@ -132,7 +175,9 @@ export function ActionBar({
                     isActive ? 'text-slate-900' : 'text-slate-400'
                   }`}
                 >
-                  {isReloadBlocked
+                  {isSkillDisabled
+                    ? 'Tắt'
+                    : isReloadBlocked
                     ? `Reload ${Math.ceil(reloadRemaining)}s`
                     : cd > 0.05
                     ? `${Math.ceil(cd)}s`

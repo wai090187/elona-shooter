@@ -1,6 +1,10 @@
 import type { EnemyAnimClip, EnemyAnimState, RegularEnemyKind, SpriteFrameMeta } from '../../shared/types';
 import birdAnimations from './bird/animations.json';
+import birdBigAnimations from './bird_big/animations.json';
+import catShotAnimations from './cat_shot/animations.json';
+import dragonBabyAnimations from './dragon_baby/animations.json';
 import goblinAnimations from './goblin/animations.json';
+import monkeyBombAnimations from './monkey_bomb/animations.json';
 import monkeyAnimations from './monkey_thrower/animations.json';
 import mousePikeAnimations from './mouse_pike/animations.json';
 import slimeAnimations from './slime/animations.json';
@@ -25,7 +29,11 @@ const ANIMATIONS_BY_KIND: Record<RegularEnemyKind, Partial<Record<EnemyAnimState
   goblin: goblinAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   slime: slimeAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   bird: birdAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
+  bird_big: birdBigAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   monkey_thrower: monkeyAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
+  monkey_bomb: monkeyBombAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
+  cat_shot: catShotAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
+  dragon_baby: dragonBabyAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   white_bear: whiteBearAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   mouse_pike: mousePikeAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
 };

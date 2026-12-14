@@ -49,11 +49,16 @@ export interface PlayerSnapshot {
   shieldBuffRemaining?: number;
   healBuffRemaining?: number;
   healBuffPerSec?: number;
+  damageReductionPercent?: number;
+  damageReductionRemaining?: number;
+  invulnerableRemaining?: number;
   activeVisualBuff?: MonkBuffKind | null;
   buffVisualAge?: number;
   autoFire: boolean;
   aimX: number;
   aimY: number;
+  castRemaining?: number;
+  castTotal?: number;
 }
 
 const ATTACK_STATES = new Set<PlayerActionState>([
@@ -124,6 +129,7 @@ export class ArcherPlayer {
     skill_wind_volley: 0,
     skill_light_beam: 0,
   };
+  private readonly disabledSkills = new Set<string>();
 
   private unsubscribers: Array<() => void> = [];
 
@@ -279,6 +285,19 @@ export class ArcherPlayer {
     return true;
   }
 
+  setSkillEnabled(skillKey: string, enabled: boolean): void {
+    if (skillKey === 'shoot') return;
+    if (enabled) this.disabledSkills.delete(skillKey);
+    else this.disabledSkills.add(skillKey);
+    this.emitStateChanged();
+  }
+
+  isSkillEnabled(skillKey: string): boolean {
+    const cfg = runtimeConfig.archer.skills[skillKey];
+    if (cfg && cfg.enabled === false) return false;
+    return !this.disabledSkills.has(skillKey);
+  }
+
   applyPhaseHeal(fraction: number): void {
     if (this.hp <= 0 || fraction <= 0) return;
     const healAmount = Math.max(1, Math.round(this.maxHp * fraction));
@@ -369,6 +388,7 @@ export class ArcherPlayer {
       personalPassives: { ...this.personalPassives },
       state: this.state,
       cooldowns: { ...this.cooldowns },
+      disabledSkills: Array.from(this.disabledSkills),
     };
   }
 
@@ -486,12 +506,17 @@ export class ArcherPlayer {
         'skill_wind_volley',
         'skill_light_beam',
       ];
-      const readySkills = autoSkills.filter((skill) => (this.cooldowns[skill] ?? 0) <= 0);
+      const readySkills = autoSkills.filter(
+        (skill) => this.isSkillEnabled(skill) && (this.cooldowns[skill] ?? 0) <= 0
+      );
       if (readySkills.length > 0) {
         const chosen = readySkills[Math.floor(Math.random() * readySkills.length)];
         this.pendingAimMode = 'auto';
         this.triggerAction(chosen);
-      } else if (this.cooldowns.shoot <= 0) {
+      } else if (
+        this.cooldowns.shoot <= 0 &&
+        this.selectAutoTarget(this.getNormalRange()) !== null
+      ) {
         this.pendingAimMode = 'auto';
         this.triggerAction('shoot');
       }
@@ -500,13 +525,27 @@ export class ArcherPlayer {
     this.advanceAnimation(dt);
   }
 
-  private selectAutoTarget(): TargetSnapshot | null {
-    const aliveInRange = this.activeTargets.filter((t) => t.alive);
+  getNormalRange(): number {
+    return Math.max(80, runtimeConfig.archer.normalRange ?? 1150);
+  }
+
+  private selectAutoTarget(maxRange?: number): TargetSnapshot | null {
+    const originY = this.y - 30;
+    const aliveInRange = this.activeTargets.filter((t) => {
+      if (!t.alive || t.stealthed) return false;
+      if (typeof maxRange === 'number') {
+        const targetCenterY = t.y - t.hoverHeight - t.hitboxOffsetY - t.hitboxHeight * 0.5;
+        if (Math.hypot(t.x - this.x, targetCenterY - originY) > maxRange) {
+          return false;
+        }
+      }
+      return true;
+    });
     if (aliveInRange.length === 0) return null;
 
     if (this.slotId === 'tower') {
       const flying = aliveInRange
-        .filter((t) => t.hoverHeight > 20 || t.kind === 'bird')
+        .filter((t) => t.hoverHeight >= 60 || t.kind === 'bird' || t.kind === 'bird_big')
         .sort((a, b) => b.x - a.x);
       if (flying.length > 0) return flying[0];
     }
@@ -524,17 +563,27 @@ export class ArcherPlayer {
     this.enterState('jump');
   }
 
-  takeDamage(damage: number, damageType: DamageType = 'slash'): void {
-    if (this.state === 'death' || this.hp <= 0 || damage <= 0) return;
-    let remaining = computeArmorDamage(damage, damageType, runtimeConfig.archer.armorType);
-    if (this.shield > 0) {
-      const absorbed = Math.min(this.shield, remaining);
-      this.shield -= absorbed;
-      remaining -= absorbed;
-      this.buffs.absorbShieldDamage(absorbed, this.shield);
+  takeDamage(
+    damage: number,
+    damageType: DamageType = 'slash'
+  ): { mitigatedDamage: number; shieldAbsorbed: number; hpDamage: number } {
+    if (this.state === 'death' || this.hp <= 0 || damage <= 0) {
+      return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0 };
     }
+    const mitigatedDamage = computeArmorDamage(damage, damageType, runtimeConfig.archer.armorType);
+    let remaining = mitigatedDamage;
+    let shieldAbsorbed = 0;
+    if (this.shield > 0) {
+      shieldAbsorbed = Math.min(this.shield, remaining);
+      this.shield -= shieldAbsorbed;
+      remaining -= shieldAbsorbed;
+      this.buffs.absorbShieldDamage(shieldAbsorbed, this.shield);
+    }
+    let hpDamage = 0;
     if (remaining > 0) {
+      const prevHp = this.hp;
       this.hp = Math.max(0, this.hp - remaining);
+      hpDamage = prevHp - this.hp;
     }
 
     if (this.hp <= 0) {
@@ -548,6 +597,7 @@ export class ArcherPlayer {
       this.hitFlashTimer = 0.14;
     }
     this.emitStateChanged();
+    return { mitigatedDamage, shieldAbsorbed, hpDamage };
   }
 
   private gainExp(amount: number): void {
@@ -626,7 +676,7 @@ export class ArcherPlayer {
     }
 
     const skillConfig = runtimeConfig.archer.skills[action];
-    if (!skillConfig) return;
+    if (!skillConfig || !this.isSkillEnabled(action)) return;
 
     const bypassCd = this.noCooldown && this.isFocusedHero;
     const cd = this.cooldowns[action] ?? 0;
@@ -808,6 +858,7 @@ export class ArcherPlayer {
       groundY: this.groundY,
       critChancePercent,
       critDamagePercent,
+      maxRange: this.state === 'shoot' ? this.getNormalRange() : undefined,
     });
   }
 
@@ -844,6 +895,7 @@ export class ArcherPlayer {
       healBuffRemaining: buffFields.healBuffRemaining,
       healBuffPerSec: buffFields.healBuffPerSec,
       cooldowns: { ...this.cooldowns },
+      disabledSkills: Array.from(this.disabledSkills),
     });
   }
 }

@@ -1,12 +1,14 @@
 import { getRuntimeUnitStats } from './runtime_config';
-import type { EnemyAnimClip, EnemyAnimState, EnemyStats } from './types';
+import type { EnemyAnimClip, EnemyAnimState, EnemyStats, ProjectileKind } from './types';
 import { computeUnitScore, type EnemyActor } from './actor/actor_types';
 import {
   advanceEnemyActorUpdate,
   applyEnemyActorBurn,
+  applyEnemyActorFreeze,
   applyEnemyActorHit,
   applyEnemyActorKnockback,
   applyEnemyActorSlow,
+  applyEnemyActorStun,
 } from './actor/actor_updater';
 
 export {
@@ -65,9 +67,29 @@ export function createEnemyActorFromData(
     burnTimer: 0,
     burnTickTimer: 0,
     burnKillerId: undefined,
+    burnProjectileType: undefined,
     slowPercent: 0,
     slowTimer: 0,
-    update(dt, barricadeStopX, onAttackPlayer, onSpawnProjectile, onBurnTick) {
+    freezeTimer: 0,
+    stunTimer: 0,
+    stealthed: false,
+    stealthTimer: 0,
+    stealthCooldownTimer: stats.stealthCooldown ? 1.2 : 0,
+    stealthDuration: stats.stealthDuration ?? 0,
+    stealthCooldown: stats.stealthCooldown ?? 0,
+    suicideBomb: Boolean(stats.suicideBomb),
+    leapDistance: stats.leapDistance ?? 0,
+    leaping: false,
+    leapStartX: x,
+    leapTargetX: x,
+    update(
+      dt,
+      barricadeStopX,
+      onAttackPlayer,
+      onSpawnProjectile,
+      onBurnTick,
+      onSuicideExplode
+    ) {
       advanceEnemyActorUpdate(
         actor,
         clips,
@@ -75,7 +97,8 @@ export function createEnemyActorFromData(
         barricadeStopX,
         onAttackPlayer,
         onSpawnProjectile,
-        onBurnTick
+        onBurnTick,
+        onSuicideExplode
       );
     },
     takeHit(damage: number): boolean {
@@ -84,11 +107,22 @@ export function createEnemyActorFromData(
     applyKnockback(dx: number): void {
       applyEnemyActorKnockback(actor, dx);
     },
-    applyBurn(dps: number, duration: number, attackerId?: string): void {
-      applyEnemyActorBurn(actor, dps, duration, attackerId);
+    applyBurn(
+      dps: number,
+      duration: number,
+      attackerId?: string,
+      projectileType?: ProjectileKind
+    ): void {
+      applyEnemyActorBurn(actor, dps, duration, attackerId, projectileType);
     },
     applySlow(percent: number, duration: number): void {
       applyEnemyActorSlow(actor, percent, duration);
+    },
+    applyFreeze(duration: number): void {
+      applyEnemyActorFreeze(actor, duration);
+    },
+    applyStun(duration: number): void {
+      applyEnemyActorStun(actor, duration);
     },
   };
 

@@ -6,6 +6,9 @@ export interface HeroBuffFields {
   shieldBuffRemaining: number;
   healBuffRemaining: number;
   healBuffPerSec: number;
+  damageReductionPercent: number;
+  damageReductionRemaining: number;
+  invulnerableRemaining: number;
   activeVisualBuff: MonkBuffKind | null;
   buffVisualAge: number;
 }
@@ -21,6 +24,10 @@ export class HeroBuffTracker {
   private healBuffRemaining = 0;
   private healTickTimer = 0;
 
+  private damageReductionPercent = 0;
+  private damageReductionRemaining = 0;
+  private invulnerableRemaining = 0;
+
   private buffOrder: MonkBuffKind[] = [];
   private buffVisualAge = 0;
 
@@ -32,6 +39,9 @@ export class HeroBuffTracker {
     this.healBuffPerSec = 0;
     this.healBuffRemaining = 0;
     this.healTickTimer = 0;
+    this.damageReductionPercent = 0;
+    this.damageReductionRemaining = 0;
+    this.invulnerableRemaining = 0;
     this.buffOrder = [];
     this.buffVisualAge = 0;
   }
@@ -99,6 +109,17 @@ export class HeroBuffTracker {
     this.pushBuffOrder('monk_heal_all');
   }
 
+  applyDamageReduction(percent: number, duration: number): void {
+    if (percent <= 0 || duration <= 0) return;
+    this.damageReductionPercent = Math.max(this.damageReductionPercent, Math.min(90, percent));
+    this.damageReductionRemaining = Math.max(this.damageReductionRemaining, duration);
+  }
+
+  applyInvulnerable(duration: number): void {
+    if (duration <= 0) return;
+    this.invulnerableRemaining = Math.max(this.invulnerableRemaining, duration);
+  }
+
   update(
     dt: number,
     currentShield: number
@@ -153,6 +174,21 @@ export class HeroBuffTracker {
       }
     }
 
+    if (this.damageReductionRemaining > 0) {
+      this.damageReductionRemaining = Math.max(0, this.damageReductionRemaining - dt);
+      if (this.damageReductionRemaining <= 0) {
+        this.damageReductionPercent = 0;
+        stateDirty = true;
+      }
+    }
+
+    if (this.invulnerableRemaining > 0) {
+      this.invulnerableRemaining = Math.max(0, this.invulnerableRemaining - dt);
+      if (this.invulnerableRemaining <= 0) {
+        stateDirty = true;
+      }
+    }
+
     return { nextShield, healTickAmount, stateDirty };
   }
 
@@ -165,6 +201,10 @@ export class HeroBuffTracker {
       shieldBuffRemaining: this.shieldBuffRemaining,
       healBuffRemaining: this.healBuffRemaining,
       healBuffPerSec: this.healBuffRemaining > 0 ? this.healBuffPerSec : 0,
+      damageReductionPercent:
+        this.damageReductionRemaining > 0 ? this.damageReductionPercent : 0,
+      damageReductionRemaining: this.damageReductionRemaining,
+      invulnerableRemaining: this.invulnerableRemaining,
       activeVisualBuff,
       buffVisualAge: this.buffVisualAge,
     };

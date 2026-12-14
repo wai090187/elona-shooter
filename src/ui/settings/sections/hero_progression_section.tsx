@@ -1,7 +1,7 @@
 import type { HeroStatsConfig } from '../../../shared/runtime_config';
 import { NumberInput } from '../settings_inputs';
 
-type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+type HeroKey = 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage';
 
 interface HeroProgressionSectionProps {
   heroKey: HeroKey;

@@ -9,22 +9,33 @@ import {
   type LoadedSpriteAtlas,
 } from '../features/player/sprite_atlas';
 import {
+  getMageAnimationDefinitions,
+  getMageEffectDefinitions,
+  type LoadedMageAtlas,
+} from '../features/player/mage_atlas';
+import {
   getMonkAnimationDefinitions,
   getMonkEffectDefinitions,
   type LoadedMonkAtlas,
 } from '../features/player/monk_atlas';
 import {
+  getPaladinAnimationDefinitions,
+  type LoadedPaladinAtlas,
+} from '../features/player/paladin_atlas';
+import {
   getSwordmanAnimationDefinitions,
   type LoadedSwordmanAtlas,
 } from '../features/player/swordman_atlas';
-import type { HeroClass, PlayerActionState } from '../shared/types';
+import type { HeroClass, PlayerActionState, SpriteFrameMeta } from '../shared/types';
 
 interface SpriteInspectorProps {
   heroClass: HeroClass;
   atlas: LoadedSpriteAtlas;
   gunnerAtlas: LoadedGunnerAtlas;
   swordmanAtlas: LoadedSwordmanAtlas;
+  paladinAtlas: LoadedPaladinAtlas;
   monkAtlas: LoadedMonkAtlas;
+  mageAtlas: LoadedMageAtlas;
   selectedClip: PlayerActionState;
   currentFrameIndex: number;
   onSelectClip: (clip: PlayerActionState) => void;
@@ -85,12 +96,42 @@ const MONK_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
   { key: 'monk_heal_all', label: 'Heal All' },
 ];
 
+const MAGE_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
+  { key: 'idle', label: 'Idle' },
+  { key: 'move', label: 'Walk' },
+  { key: 'jump', label: 'Jump' },
+  { key: 'shoot', label: 'Arcane Bolt' },
+  { key: 'hurt', label: 'Hurt' },
+  { key: 'death', label: 'Death' },
+  { key: 'mage_beam', label: 'Arcane Beam' },
+  { key: 'mage_lightning_chain', label: 'Lightning Chain' },
+  { key: 'mage_frozen', label: 'Frozen Nova' },
+  { key: 'mage_flame', label: 'Flame Carpet' },
+  { key: 'mage_lightning_strike', label: 'Lightning Strike' },
+];
+
+const PALADIN_CLIP_ORDER: Array<{ key: PlayerActionState; label: string }> = [
+  { key: 'idle', label: 'Idle' },
+  { key: 'move', label: 'March' },
+  { key: 'jump', label: 'Jump' },
+  { key: 'shoot', label: 'Holy Smash' },
+  { key: 'hurt', label: 'Hurt' },
+  { key: 'death', label: 'Death' },
+  { key: 'pala_earth_wave', label: 'Earth Wave' },
+  { key: 'pala_shield', label: 'Holy Aegis' },
+  { key: 'pala_shield_bash', label: 'Shield Bash' },
+  { key: 'pala_holy_jump', label: 'Holy Jump' },
+  { key: 'pala_immortal', label: 'Immortal Guardian' },
+];
+
 export function SpriteInspector({
   heroClass,
   atlas,
   gunnerAtlas,
   swordmanAtlas,
+  paladinAtlas,
   monkAtlas,
+  mageAtlas,
   selectedClip,
   currentFrameIndex,
   onSelectClip,
@@ -98,27 +139,40 @@ export function SpriteInspector({
 }: SpriteInspectorProps) {
   const isGunner = heroClass === 'gunner';
   const isSwordman = heroClass === 'swordman';
+  const isPaladin = heroClass === 'paladin';
   const isMonk = heroClass === 'monk';
+  const isMage = heroClass === 'mage';
   const animations = isGunner
     ? getGunnerAnimationDefinitions()
     : isSwordman
     ? getSwordmanAnimationDefinitions()
+    : isPaladin
+    ? getPaladinAnimationDefinitions()
     : isMonk
     ? getMonkAnimationDefinitions()
+    : isMage
+    ? getMageAnimationDefinitions()
     : getAnimationDefinitions();
-  const projectiles = isGunner
-    ? getGunnerProjectileDefinitions()
-    : isSwordman
-    ? {}
-    : isMonk
-    ? getMonkEffectDefinitions()
-    : getProjectileDefinitions();
+  const projectiles: Record<string, { frames: SpriteFrameMeta[]; impactFrames?: SpriteFrameMeta[] }> =
+    isGunner
+      ? getGunnerProjectileDefinitions()
+      : isSwordman || isPaladin
+      ? {}
+      : isMonk
+      ? getMonkEffectDefinitions()
+      : isMage
+      ? getMageEffectDefinitions()
+      : getProjectileDefinitions();
   const clipOrder = isGunner
     ? GUNNER_CLIP_ORDER
     : isSwordman
     ? SWORDMAN_CLIP_ORDER
+    : isPaladin
+    ? PALADIN_CLIP_ORDER
     : isMonk
     ? MONK_CLIP_ORDER
+    : isMage
+    ? MAGE_CLIP_ORDER
     : ARCHER_CLIP_ORDER;
   const activeClipKey = animations[selectedClip] ? selectedClip : isMonk ? 'monk_heal_single' : 'shoot';
   const clipMeta = animations[activeClipKey] ?? animations.idle;
@@ -126,8 +180,12 @@ export function SpriteInspector({
     ? gunnerAtlas.urlsByFile
     : isSwordman
     ? swordmanAtlas.urlsByFile
+    : isPaladin
+    ? paladinAtlas.urlsByFile
     : isMonk
     ? monkAtlas.urlsByFile
+    : isMage
+    ? mageAtlas.urlsByFile
     : atlas.urlsByFile;
 
   return (
@@ -139,7 +197,18 @@ export function SpriteInspector({
         <div>
           <h2 className="font-display text-xl font-semibold text-slate-100">
             Extracted Sprite Animation Frames (
-            {isGunner ? 'Gunner' : isSwordman ? 'Swordman' : isMonk ? 'Monk' : 'Archer'})
+            {isGunner
+              ? 'Gunner'
+              : isSwordman
+              ? 'Swordman'
+              : isPaladin
+              ? 'Paladin'
+              : isMonk
+              ? 'Monk'
+              : isMage
+              ? 'Mage'
+              : 'Archer'}
+            )
           </h2>
           <p className="mt-1 text-sm text-slate-400">
             Lossless pixel crops from the original sheet. Select a sequence or click any frame to lock and inspect it on the stage.

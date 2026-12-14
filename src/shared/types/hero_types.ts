@@ -4,7 +4,7 @@ export type ArmorType = 'light' | 'medium' | 'heavy';
 
 export type DamageType = 'slash' | 'thrust' | 'crush' | 'magic';
 
-export type HeroClass = 'archer' | 'gunner' | 'swordman' | 'monk';
+export type HeroClass = 'archer' | 'gunner' | 'swordman' | 'monk' | 'mage' | 'paladin';
 
 export type HeroSlotId =
   | 'tower'
@@ -47,7 +47,17 @@ export type PlayerActionState =
   | 'monk_heal_single'
   | 'monk_shield_single'
   | 'monk_buff_damage'
-  | 'monk_heal_all';
+  | 'monk_heal_all'
+  | 'mage_beam'
+  | 'mage_lightning_chain'
+  | 'mage_frozen'
+  | 'mage_flame'
+  | 'mage_lightning_strike'
+  | 'pala_earth_wave'
+  | 'pala_shield'
+  | 'pala_shield_bash'
+  | 'pala_holy_jump'
+  | 'pala_immortal';
 
 export type ProjectileKind =
   | 'arrow'
@@ -71,7 +81,19 @@ export type ProjectileKind =
   | 'monk_heal_single'
   | 'monk_shield_single'
   | 'monk_buff_damage'
-  | 'monk_heal_all';
+  | 'monk_heal_all'
+  | 'mage_bolt'
+  | 'mage_beam'
+  | 'mage_lightning_chain'
+  | 'mage_frozen'
+  | 'mage_flame'
+  | 'mage_lightning_strike'
+  | 'pala_normal'
+  | 'pala_earth_wave'
+  | 'pala_shield'
+  | 'pala_shield_bash'
+  | 'pala_holy_jump'
+  | 'pala_immortal';
 
 export interface SpriteFrameMeta {
   file: string;
@@ -117,8 +139,12 @@ export interface HeroSummary {
   shieldBuffRemaining?: number;
   healBuffRemaining?: number;
   healBuffPerSec?: number;
+  damageReductionPercent?: number;
+  damageReductionRemaining?: number;
+  invulnerableRemaining?: number;
   activeVisualBuff?: MonkBuffKind | null;
   personalPassives: Record<PersonalPassiveId, number>;
   state: PlayerActionState;
   cooldowns: Record<string, number>;
+  disabledSkills?: string[];
 }

@@ -49,6 +49,9 @@ interface HudProps {
   shieldBuffRemaining?: number;
   healBuffRemaining?: number;
   healBuffPerSec?: number;
+  damageReductionPercent?: number;
+  damageReductionRemaining?: number;
+  invulnerableRemaining?: number;
   castleHp: number;
   castleMaxHp: number;
   stageProgress: StageProgressUi;
@@ -81,6 +84,9 @@ export function GameHud({
   shieldBuffRemaining = 0,
   healBuffRemaining = 0,
   healBuffPerSec = 0,
+  damageReductionPercent = 0,
+  damageReductionRemaining = 0,
+  invulnerableRemaining = 0,
   castleHp,
   castleMaxHp,
   stageProgress,
@@ -128,8 +134,12 @@ export function GameHud({
                 ? 'Gunner'
                 : heroClass === 'swordman'
                 ? 'Swordman'
+                : heroClass === 'paladin'
+                ? 'Paladin'
                 : heroClass === 'monk'
                 ? 'Monk'
+                : heroClass === 'mage'
+                ? 'Mage'
                 : 'Archer'}{' '}
               HP
             </span>
@@ -155,11 +165,32 @@ export function GameHud({
                 <Shield className="h-3 w-3 text-slate-300" />+{shield}
               </span>
             )}
-            {(shieldBuffRemaining > 0 || damageBuffRemaining > 0 || healBuffRemaining > 0) && (
+            {(shieldBuffRemaining > 0 ||
+              damageBuffRemaining > 0 ||
+              healBuffRemaining > 0 ||
+              damageReductionRemaining > 0 ||
+              invulnerableRemaining > 0) && (
               <span className="inline-flex items-center gap-1">
+                {invulnerableRemaining > 0 && (
+                  <span
+                    title={`Bất tử hộ thân (${invulnerableRemaining.toFixed(1)}s)`}
+                    className="inline-flex h-5 items-center gap-1 rounded border border-yellow-400/70 bg-yellow-500/20 px-1.5 font-mono text-[10px] font-semibold text-yellow-200"
+                  >
+                    <Shield className="h-3 w-3" />
+                    {invulnerableRemaining.toFixed(1)}s
+                  </span>
+                )}
+                {damageReductionRemaining > 0 && (
+                  <span
+                    title={`Giảm ${Math.round(damageReductionPercent)}% sát thương (${damageReductionRemaining.toFixed(1)}s)`}
+                    className="inline-flex h-5 items-center gap-1 rounded border border-amber-400/60 bg-amber-500/15 px-1.5 font-mono text-[10px] font-semibold text-amber-200"
+                  >
+                    -{Math.round(damageReductionPercent)}%
+                  </span>
+                )}
                 {shieldBuffRemaining > 0 && (
                   <span
-                    title={`Khiên Monk (${shieldBuffRemaining.toFixed(1)}s)`}
+                    title={`Khiên (${shieldBuffRemaining.toFixed(1)}s)`}
                     className="inline-flex h-5 w-5 items-center justify-center rounded border border-sky-400/60 bg-sky-500/15 text-sky-300"
                   >
                     <Shield className="h-3 w-3" />

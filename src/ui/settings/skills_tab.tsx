@@ -8,13 +8,15 @@ import { HeroSkillsSection } from './sections/hero_skills_section';
 import { SettingsFilterBar, matchesSearchQuery } from './settings_filter_bar';
 import type { SelectOption } from './settings_inputs';
 
-type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+type HeroKey = 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage';
 type SkillHeroFilter = 'all' | HeroKey;
 
 const SKILL_HERO_SECTIONS: readonly { heroKey: HeroKey; title: string }[] = [
   { heroKey: 'archer', title: 'Skill của Archer' },
   { heroKey: 'gunner', title: 'Skill của Gunner' },
+  { heroKey: 'mage', title: 'Skill của Mage' },
   { heroKey: 'swordman', title: 'Skill của Swordman' },
+  { heroKey: 'paladin', title: 'Skill của Paladin' },
   { heroKey: 'monk', title: 'Skill của Monk' },
 ];
 
@@ -22,7 +24,9 @@ const FILTER_OPTIONS: readonly SelectOption<SkillHeroFilter>[] = [
   { value: 'all', label: 'Tất cả Hero' },
   { value: 'archer', label: 'Archer' },
   { value: 'gunner', label: 'Gunner' },
+  { value: 'mage', label: 'Mage' },
   { value: 'swordman', label: 'Swordman' },
+  { value: 'paladin', label: 'Paladin' },
   { value: 'monk', label: 'Monk' },
 ];
 
