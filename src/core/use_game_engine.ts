@@ -21,7 +21,7 @@ import type { MonkSupportEffect } from '../features/player/monk_renderer';
 import { SquadManager } from '../features/squad/squad_manager';
 import { EventBus } from '../shared/event_bus';
 import { runtimeConfig } from '../shared/runtime_config';
-import type { HeroSlotId } from '../shared/types';
+import type { GameSpeedMultiplier, HeroSlotId } from '../shared/types';
 
 export function useGameEngine(
   canvasRef: RefObject<HTMLCanvasElement | null>,
@@ -61,6 +61,7 @@ export function useGameEngine(
 
     let bossShakeTimer = 0;
     let bossFlashColor = '';
+    let speedMultiplier: GameSpeedMultiplier = 1;
     const monkEffects: MonkSupportEffect[] = [];
 
     const unsubscribers = [
@@ -85,12 +86,16 @@ export function useGameEngine(
           kind === 'slime_boss' ? 'rgba(249, 115, 22, 0.16)' : 'rgba(34, 211, 238, 0.18)';
       }),
       bus.on('monk:support_cast', ({ skill, targets }) => {
-        if (skill !== 'monk_heal_single') return;
+        if (skill !== 'monk_heal_single' && skill !== 'monk_revive') return;
         const clip = atlases.monk.getEffectClip(skill);
-        const duration = clip ? Math.max(0.55, clip.frames.length / Math.max(1, clip.fps)) : 0.55;
+        const minDur = skill === 'monk_revive' ? 0.85 : 0.55;
+        const duration = clip ? Math.max(minDur, clip.frames.length / Math.max(1, clip.fps)) : minDur;
         for (const target of targets) {
           monkEffects.push({ skill, x: target.x, y: target.y, age: 0, duration });
         }
+      }),
+      bus.on('input:set_speed', ({ speed }) => {
+        speedMultiplier = speed;
       }),
     ];
 
@@ -120,6 +125,7 @@ export function useGameEngine(
       tickBossShake: (dt) => {
         if (bossShakeTimer > 0) bossShakeTimer = Math.max(0, bossShakeTimer - dt);
       },
+      getSpeedMultiplier: () => speedMultiplier,
     });
 
     return () => {

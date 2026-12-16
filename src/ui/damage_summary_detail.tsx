@@ -35,7 +35,7 @@ export function DamageSummaryDetail({ selected }: DamageSummaryDetailProps) {
 
         {selected.sources.length === 0 ? (
           <p className="mt-3 text-xs text-slate-400">
-            Monk là tướng hỗ trợ trên tường thành (Hồi máu, Khiên, Buff Dame), không gây sát thương trực tiếp.
+            Monk là tướng hỗ trợ trên tường thành (Hồi máu, Khiên, Buff Dame, Hồi sinh), không gây sát thương trực tiếp.
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto">

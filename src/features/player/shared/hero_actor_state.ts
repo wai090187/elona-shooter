@@ -1,3 +1,4 @@
+import { createInitialHeroSkillLevels } from '../../../shared/progression';
 import type {
   AnimationClipMeta,
   FacingDirection,
@@ -78,6 +79,7 @@ export function createHeroActorState(opts: {
     aimY,
     pendingAimMode: 'manual',
     cooldowns: opts.cooldowns,
+    skillLevels: createInitialHeroSkillLevels(opts.heroClass),
     disabledSkills: new Set<string>(),
     buffs: new HeroBuffTracker(),
   };

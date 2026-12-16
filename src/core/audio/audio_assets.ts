@@ -67,6 +67,7 @@ export type SynthShotKind = Exclude<
   | 'monk_shield_single'
   | 'monk_buff_damage'
   | 'monk_heal_all'
+  | 'monk_revive'
   | 'mage_beam'
   | 'mage_lightning_chain'
   | 'mage_frozen'
@@ -127,6 +128,7 @@ export const SKILL_DEFAULT_AUDIO_MAP: Record<ProjectileKind, SkillDefaultAudioSp
   monk_shield_single: { url: MONK_AUDIO_FILES.monkBuffShield, baseVolume: 0.5, debounceMs: 150 },
   monk_buff_damage: { url: MONK_AUDIO_FILES.monkBuffAtk, baseVolume: 0.275, debounceMs: 150 },
   monk_heal_all: { url: MONK_AUDIO_FILES.monkHealAll, baseVolume: 0.48, debounceMs: 150 },
+  monk_revive: { url: MONK_AUDIO_FILES.monkHealAll, baseVolume: 0.56, debounceMs: 150 },
 
   mage_bolt: { baseVolume: 1, debounceMs: 80, isSynthDefault: true },
   mage_beam: { url: MAGE_AUDIO_FILES.mageSkill1, baseVolume: 0.275, debounceMs: 120 },

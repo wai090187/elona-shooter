@@ -1,5 +1,6 @@
 import { formatCurrencyDrop } from '../features/levels/map_progression';
 import { getTeamPassiveUpgradeCost } from '../features/squad/squad_manager';
+import { MAX_SKILL_LEVEL } from '../shared/progression';
 import { runtimeConfig } from '../shared/runtime_config';
 import type { HeroClass, HeroSummary, PersonalPassiveId, TeamPassiveId } from '../shared/types';
 
@@ -42,14 +43,15 @@ export function SquadPassivesSection({
           {TEAM_PASSIVE_ORDER.map((id) => {
             const meta = runtimeConfig.passives.team[id];
             const rank = teamPassives[id] ?? (id === 'shield' ? 0 : 1);
+            const isMax = rank >= MAX_SKILL_LEVEL;
             const cost = getTeamPassiveUpgradeCost(id, rank);
-            const canAfford = totalCopper >= cost;
+            const canAfford = !isMax && totalCopper >= cost;
             return (
               <div key={id} className="flex items-center justify-between gap-3 rounded-md border border-slate-800 bg-slate-950/60 px-3 py-2.5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
                     <span>{meta.label}</span>
-                    <span className="font-mono text-[11px] text-emerald-300">Lv.{rank}</span>
+                    <span className="font-mono text-[11px] text-emerald-300">Lv.{rank}/{MAX_SKILL_LEVEL}</span>
                   </div>
                   <p className="mt-0.5 text-[11px] text-slate-400">{meta.description}</p>
                 </div>
@@ -61,7 +63,7 @@ export function SquadPassivesSection({
                     canAfford ? 'bg-amber-500 text-slate-950 hover:bg-amber-400' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                   }`}
                 >
-                  {formatCurrencyDrop(cost).replace('+', '')}
+                  {isMax ? 'MAX' : formatCurrencyDrop(cost).replace('+', '')}
                 </button>
               </div>
             );
@@ -78,15 +80,18 @@ export function SquadPassivesSection({
             {PERSONAL_PASSIVE_ORDER.map((id) => {
               const meta = runtimeConfig.passives.personal[id];
               const rank = activeHero.personalPassives[id] ?? 0;
+              const isMax = rank >= MAX_SKILL_LEVEL;
               const cost = meta.baseCostCopper + rank * (meta.costStepCopper ?? 10);
               const lockedByClass = meta.ammoOnly && !activeHero.usesAmmo;
-              const canAfford = !lockedByClass && totalCopper >= cost;
+              const canAfford = !lockedByClass && !isMax && totalCopper >= cost;
               return (
                 <div key={id} className="flex items-center justify-between gap-3 rounded-md border border-slate-800 bg-slate-950/60 px-3 py-2.5">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
                       <span>{meta.label}</span>
-                      <span className="font-mono text-[11px] text-sky-300">{lockedByClass ? 'N/A' : `Lv.${rank}`}</span>
+                      <span className="font-mono text-[11px] text-sky-300">
+                        {lockedByClass ? 'N/A' : `Lv.${rank}/${MAX_SKILL_LEVEL}`}
+                      </span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-slate-400">
                       {lockedByClass ? 'Chỉ áp dụng cho hero dùng đạn' : meta.description}
@@ -100,7 +105,7 @@ export function SquadPassivesSection({
                       canAfford ? 'bg-sky-500 text-slate-950 hover:bg-sky-400' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                     }`}
                   >
-                    {lockedByClass ? 'Gunner' : formatCurrencyDrop(cost).replace('+', '')}
+                    {lockedByClass ? 'Gunner' : isMax ? 'MAX' : formatCurrencyDrop(cost).replace('+', '')}
                   </button>
                 </div>
               );

@@ -45,6 +45,8 @@ function validateCoreUiAndAppWiring() {
     '\n' +
     readSrc('src/ui/squad_slot_card.tsx') +
     '\n' +
+    readSrc('src/ui/squad_slot_select.tsx') +
+    '\n' +
     readSrc('src/ui/squad_slot_actions.tsx') +
     '\n' +
     readSrc('src/ui/squad_passives_section.tsx');
@@ -61,8 +63,9 @@ function validateCoreUiAndAppWiring() {
   assert.ok(actionBarSrc.includes('${Math.ceil(cd)}s') && actionBarSrc.includes('isSkillDisabled'));
   assert.ok(hudSrc.includes('castleHp') && hudSrc.includes('No CD:') && !hudSrc.includes('Shots '));
   assert.ok(
-    squadPanelSrc.includes('!slot.meleeOnly && <option value="archer">') &&
-      squadPanelSrc.includes('!slot.meleeOnly && <option value="gunner">') &&
+    squadPanelSrc.includes('!slot.meleeOnly') &&
+      squadPanelSrc.includes('value="archer"') &&
+      squadPanelSrc.includes('value="gunner"') &&
       squadPanelSrc.includes('value="mage"') &&
       squadPanelSrc.includes('value="paladin"') &&
       squadPanelSrc.includes('onToggleHeroSkill')
@@ -85,6 +88,7 @@ function validateCoreUiAndAppWiring() {
       arenaRendererSrc.indexOf('renderMageGroundZones') < arenaRendererSrc.indexOf('renderEnemyActor') &&
       appHeaderSrc.includes('Bảng Dame') &&
       appSrc.includes('<DamageSummaryModal') &&
+      fs.existsSync(path.join(ROOT, 'src/ui/skill_offer_banner.tsx')) &&
       fs.existsSync(path.join(ROOT, 'src/ui/damage_summary_modal.tsx'))
   );
 }

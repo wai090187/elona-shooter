@@ -39,6 +39,7 @@ export const monkActions: Record<string, PlayerActionState> = {
   Digit2: 'monk_shield_single',
   Digit3: 'monk_buff_damage',
   Digit4: 'monk_heal_all',
+  Digit5: 'monk_revive',
   KeyH: 'hurt',
   KeyK: 'death',
 };

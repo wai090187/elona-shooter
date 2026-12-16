@@ -62,6 +62,7 @@ function makeStubHero(
       return amt;
     },
     applyDamageBuff: (pct: number) => calls.push(`dmgBuff:${pct}`),
+    revive: (hpPct = 100) => calls.push(`revive:${hpPct}`),
   } as unknown as HeroController;
 
   const snap = {
@@ -78,9 +79,11 @@ function makeStubHero(
     healBuffRemaining: 0,
     shieldBuffRemaining: 0,
     damageBuffRemaining: 0,
+    reviveRemaining: 0,
   } as AliveHeroEntry['snap'];
 
-  return { entry: { slotId, hero, snap }, calls };
+  const fullHero = { ...hero, getSnapshot: () => ({ ...snap, hp: Math.max(1, snap.hp) }) } as unknown as HeroController;
+  return { entry: { slotId, hero: fullHero, snap }, calls };
 }
 
 test('Paladin basic attack stuns heavy armor for 0.5s only and immortal grants invulnerability', () => {
@@ -155,4 +158,29 @@ test('damageCastle triggers Insurance copper payout and Monk AI prioritizes woun
   );
   assert.deepEqual(paladin.calls, ['flatHeal:35']);
   assert.deepEqual(monk.calls, []);
+});
+
+test('Monk revive only auto-casts when an ally is dead and revives frontline target with scaled HP + shield', () => {
+  const monk = makeStubHero('m1', 'wall', 'monk', 120, 120);
+  const archerAlive = makeStubHero('a1', 'tower', 'archer', 90, 100);
+  const paladinDead = makeStubHero('p1', 'melee_0', 'paladin', 0, 240);
+  const mageDead = makeStubHero('mg1', 'ground_1', 'mage', 0, 120);
+
+  assert.equal(shouldAutoCastMonkSkill([monk.entry, archerAlive.entry], 'monk_revive', false), false);
+  assert.equal(shouldAutoCastMonkSkill([monk.entry, archerAlive.entry, paladinDead.entry], 'monk_revive', false), true);
+
+  const revived = executeMonkSupportSkill(
+    [monk.entry, archerAlive.entry, mageDead.entry, paladinDead.entry],
+    {
+      casterId: 'm1',
+      skill: 'monk_revive',
+      power: 60,
+      buffPercent: 0,
+      buffDuration: 3,
+      reviveHpPercent: 75,
+    }
+  );
+  assert.deepEqual(revived.map((r) => r.heroId), ['p1']);
+  assert.deepEqual(paladinDead.calls, ['revive:75', 'shield:60']);
+  assert.deepEqual(mageDead.calls, []);
 });

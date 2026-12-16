@@ -68,6 +68,7 @@ export function applyHeroExpGain(params: {
 }): boolean {
   const { bus, heroId, x, y, v, amount, growthPercent, baseMaxHpForScaling } = params;
   if (amount <= 0) return false;
+  const previousLevel = v.level;
   v.exp += amount;
   let leveledUp = false;
   while (v.exp >= v.expToNextLevel) {
@@ -85,7 +86,7 @@ export function applyHeroExpGain(params: {
   }
   if (leveledUp) {
     bus.emit('player:leveled_up', {
-      id: heroId, level: v.level, exp: v.exp, expToNextLevel: v.expToNextLevel, x, y,
+      id: heroId, level: v.level, previousLevel, exp: v.exp, expToNextLevel: v.expToNextLevel, x, y,
     });
   }
   return true;

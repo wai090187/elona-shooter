@@ -53,6 +53,7 @@ export interface HeroSummary {
   invulnerableRemaining?: number;
   activeVisualBuff?: MonkBuffKind | null;
   personalPassives: Record<PersonalPassiveId, number>;
+  skillLevels?: Record<string, number>;
   state: PlayerActionState;
   cooldowns: Record<string, number>;
   disabledSkills?: string[];

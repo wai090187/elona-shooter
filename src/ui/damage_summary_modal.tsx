@@ -1,16 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Shield, Swords } from 'lucide-react';
-import type { HeroDamageReport } from '../features/combat/damage_tracker';
+import type { HeroDamageReport, MapDamageSummary } from '../features/combat/damage_tracker';
+import { DamageMapSelector } from './damage_map_selector';
 import { DamageSummaryDetail, formatDamageNum } from './damage_summary_detail';
 
 interface DamageSummaryModalProps {
   isOpen: boolean;
   onClose: () => void;
   reports: readonly HeroDamageReport[];
+  mapSummaries: readonly MapDamageSummary[];
+  currentMapNumber: number;
+  selectedMap: number | 'all';
+  onSelectMap: (map: number | 'all') => void;
   onResetStats: () => void;
 }
 
-export function DamageSummaryModal({ isOpen, onClose, reports, onResetStats }: DamageSummaryModalProps) {
+export function DamageSummaryModal({
+  isOpen,
+  onClose,
+  reports,
+  mapSummaries,
+  currentMapNumber,
+  selectedMap,
+  onSelectMap,
+  onResetStats,
+}: DamageSummaryModalProps) {
   const [selectedHeroId, setSelectedHeroId] = useState<string>('');
 
   useEffect(() => {
@@ -24,14 +38,17 @@ export function DamageSummaryModal({ isOpen, onClose, reports, onResetStats }: D
   const teamDealt = reports.reduce((sum, r) => sum + r.totalDamageDealt, 0);
   const teamTaken = reports.reduce((sum, r) => sum + r.totalDamageTaken, 0);
   const selected = reports.find((r) => r.heroId === selectedHeroId) ?? reports[0] ?? null;
+  const scopeLabel = selectedMap === 'all' ? 'Tổng tất cả Map' : `Map ${selectedMap}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Bảng tổng hợp sát thương">
       <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
           <div>
-            <h2 className="font-display text-base font-bold text-slate-100">Bảng tổng hợp sát thương (Dame &amp; Chống chịu)</h2>
-            <p className="text-xs text-slate-400">Bấm vào từng Hero để xem chi tiết Đánh thường, từng Skill và lượng sát thương nhận vào.</p>
+            <h2 className="font-display text-base font-bold text-slate-100">
+              Bảng tổng hợp sát thương — {scopeLabel}
+            </h2>
+            <p className="text-xs text-slate-400">Chọn từng Map hoặc Tất cả Map để xem Đánh thường, từng Skill và sát thương nhận vào.</p>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={onResetStats} className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-700 cursor-pointer">
@@ -43,16 +60,23 @@ export function DamageSummaryModal({ isOpen, onClose, reports, onResetStats }: D
           </div>
         </div>
 
+        <DamageMapSelector
+          mapSummaries={mapSummaries}
+          currentMapNumber={currentMapNumber}
+          selectedMap={selectedMap}
+          onSelectMap={onSelectMap}
+        />
+
         <div className="grid grid-cols-2 gap-3 border-b border-slate-800 bg-slate-950/60 px-5 py-3">
           <div className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-900/80 px-3.5 py-2">
             <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
-              <Swords className="h-4 w-4 text-amber-400" />Tổng Dame toàn đội gây ra
+              <Swords className="h-4 w-4 text-amber-400" />Tổng Dame ({scopeLabel})
             </span>
             <span className="font-mono text-sm font-bold tabular-nums text-amber-300">{formatDamageNum(teamDealt)}</span>
           </div>
           <div className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-900/80 px-3.5 py-2">
             <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
-              <Shield className="h-4 w-4 text-rose-400" />Tổng Dame toàn đội nhận vào
+              <Shield className="h-4 w-4 text-rose-400" />Chống chịu ({scopeLabel})
             </span>
             <span className="font-mono text-sm font-bold tabular-nums text-rose-300">{formatDamageNum(teamTaken)}</span>
           </div>
@@ -60,9 +84,9 @@ export function DamageSummaryModal({ isOpen, onClose, reports, onResetStats }: D
 
         <div className="grid flex-1 gap-4 overflow-y-auto p-5 lg:grid-cols-12">
           <div className="flex flex-col gap-2.5 lg:col-span-5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Tổng hợp theo từng Hero ({reports.length})</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Tổng hợp theo Hero ({reports.length})</h3>
             {reports.length === 0 ? (
-              <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-xs text-slate-500">Chưa có dữ liệu sát thương. Hãy để các Hero chiến đấu.</div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-xs text-slate-500">Chưa có dữ liệu sát thương ở {scopeLabel}.</div>
             ) : (
               reports.map((hero) => {
                 const isSelected = selected?.heroId === hero.heroId;

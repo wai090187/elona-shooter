@@ -1,4 +1,5 @@
 import type { EventBus } from '../../shared/event_bus';
+import { scaleSkillDurationStat, scaleSkillIntStat } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { AnimationClipMeta, FacingDirection, TargetSnapshot } from '../../shared/types';
 import type { HeroActorState } from './shared/hero_actor_state';
@@ -14,11 +15,13 @@ export function spawnArcherProjectile(
   const skillConfig = runtimeConfig.archer.skills[s.state];
   if (!skillConfig) return;
 
+  const skillLevel = s.skillLevels[s.state] ?? 1;
   const scaledDamage = computeScaledSkillDamage(
     runtimeConfig.archer.baseDamage,
     skillConfig,
     s.personalPassives.damage,
-    s.buffs
+    s.buffs,
+    skillLevel
   );
   const critChancePercent = runtimeConfig.archer.critChancePercent ?? 10;
   const critDamagePercent = runtimeConfig.archer.critDamagePercent ?? 150;
@@ -62,13 +65,15 @@ export function spawnArcherProjectile(
   if (s.state === 'skill_wind_volley') {
     const arrowCount = skillConfig.pelletCount ?? 5;
     const spread = skillConfig.spreadRad ?? 0.34;
+    const slowPercent = scaleSkillIntStat(skillConfig.slowPercent ?? 30, skillLevel, 85);
+    const slowDuration = scaleSkillDurationStat(skillConfig.slowDuration ?? 3.0, skillLevel);
     for (let i = 0; i < arrowCount; i++) {
       const offsetAngle = arrowCount === 1 ? 0 : (i / (arrowCount - 1) - 0.5) * spread;
       bus.emit('player:projectile_spawned', {
         attackerId: s.id, projectileType: skillConfig.projectileType, x: spawnX, y: spawnY,
         direction: shootDir, angle: angle + offsetAngle, aimX: safeAimX, aimY,
         damage: scaledDamage, damageType, groundY: s.groundY, critChancePercent, critDamagePercent,
-        slowPercent: skillConfig.slowPercent ?? 30, slowDuration: skillConfig.slowDuration ?? 3.0,
+        slowPercent, slowDuration,
       });
     }
     return;

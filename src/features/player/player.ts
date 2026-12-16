@@ -4,7 +4,7 @@ import type { EventBus } from '../../shared/event_bus';
 import type { AnimationClipMeta, DamageType, HeroClass, HeroSlotId, HeroSummary, PersonalPassiveId, PlayerActionState, TargetSnapshot } from '../../shared/types';
 import { spawnArcherProjectile } from './archer_combat';
 import { applyPreviewClipState, createHeroActorState, syncHeroSettingsMaxHp, type HeroActorState } from './shared/hero_actor_state';
-import { clearCooldownMap, isHeroSkillEnabled, resetHeroBase, reviveHeroBase, setHeroFocusedState, setHeroSkillEnabled, stepHeroVerticalPhysics, triggerHeroDeathAction, tryHeroJump } from './shared/hero_base_ops';
+import { clearCooldownMap, isHeroSkillEnabled, resetHeroBase, reviveHeroBase, setHeroFocusedState, setHeroSkillEnabled, stepHeroVerticalPhysics, triggerHeroDeathAction, tryHeroJump, upgradeHeroPersonalPassive, upgradeHeroSkillLevel } from './shared/hero_base_ops';
 import { advanceClipFrames, selectRangedAutoTarget, tickHeroCooldowns } from './shared/hero_clip_stepper';
 import { applyHeroDamage, applyHeroExpGain, stepHeroBuffUpdate } from './shared/hero_lifecycle_ops';
 import { applyHeroFlatHeal, applyHeroFlatShield, applyHeroHealFraction, applyHeroShieldFraction } from './shared/hero_heal_and_shield';
@@ -59,7 +59,8 @@ export class ArcherPlayer {
   setFocused(focused: boolean): void { setHeroFocusedState(this.s, focused, () => this.emitStateChanged()); }
   setPosition(slotId: HeroSlotId, x: number, y: number): void { this.slotId = slotId; this.s.slotId = slotId; this.s.spawnX = x; this.s.groundY = y; this.s.x = x; if (this.s.vy === 0) this.s.y = y; }
   setExpMultiplier(mult: number): void { this.s.expMultiplier = Math.max(1, mult); }
-  upgradePersonalPassive(id: PersonalPassiveId): boolean { if (id === 'reloading' || id === 'ammo') return false; this.s.personalPassives[id]++; this.emitStateChanged(); return true; }
+  upgradePersonalPassive(id: PersonalPassiveId): boolean { return upgradeHeroPersonalPassive(this.s, id, () => this.emitStateChanged()); }
+  upgradeSkillLevel(k: string): boolean { return upgradeHeroSkillLevel(this.s, k, () => this.emitStateChanged()); }
   setSkillEnabled(k: string, en: boolean): void { setHeroSkillEnabled(this.s, k, en, () => this.emitStateChanged()); }
   isSkillEnabled(k: string): boolean { return isHeroSkillEnabled(this.s, runtimeConfig.archer.skills, k); }
   applyPhaseHeal(f: number): void { if (applyHeroHealFraction(this.s, f)) this.emitStateChanged(); }

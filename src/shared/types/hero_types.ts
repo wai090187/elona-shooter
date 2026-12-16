@@ -1,5 +1,7 @@
 export type FacingDirection = -1 | 1;
 
+export type GameSpeedMultiplier = 1 | 1.5 | 2 | 3;
+
 export type ArmorType = 'light' | 'medium' | 'heavy';
 
 export type DamageType = 'slash' | 'thrust' | 'crush' | 'magic';
@@ -48,6 +50,7 @@ export type PlayerActionState =
   | 'monk_shield_single'
   | 'monk_buff_damage'
   | 'monk_heal_all'
+  | 'monk_revive'
   | 'mage_beam'
   | 'mage_lightning_chain'
   | 'mage_frozen'
@@ -82,6 +85,7 @@ export type ProjectileKind =
   | 'monk_shield_single'
   | 'monk_buff_damage'
   | 'monk_heal_all'
+  | 'monk_revive'
   | 'mage_bolt'
   | 'mage_beam'
   | 'mage_lightning_chain'

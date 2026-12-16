@@ -1,4 +1,5 @@
 import type { EventBus } from '../../shared/event_bus';
+import { scaleSkillDurationStat, scaleSkillIntStat } from '../../shared/progression';
 import { runtimeConfig, type HeroSkillConfig } from '../../shared/runtime_config';
 import type { AnimationClipMeta, FacingDirection, PlayerActionState, TargetSnapshot } from '../../shared/types';
 import type { HeroActorState } from './shared/hero_actor_state';
@@ -39,11 +40,13 @@ export function fireGunnerSkillProjectiles(params: {
   selectTarget: (maxRange?: number) => TargetSnapshot | null;
 }): void {
   const { bus, s, action, skillConfig, clip, normalRange, selectTarget } = params;
+  const skillLevel = s.skillLevels[action] ?? 1;
   const scaledDamage = computeScaledSkillDamage(
     runtimeConfig.gunner.baseDamage,
     skillConfig,
     s.personalPassives.damage,
-    s.buffs
+    s.buffs,
+    skillLevel
   );
   const critChancePercent = runtimeConfig.gunner.critChancePercent ?? 3;
   const critDamagePercent = runtimeConfig.gunner.critDamagePercent ?? 150;
@@ -81,25 +84,28 @@ export function fireGunnerSkillProjectiles(params: {
   if (action === 'gun_shotgun') {
     const pellets = skillConfig.pelletCount ?? 7;
     const spread = skillConfig.spreadRad ?? 0.48;
+    const knockbackX = scaleSkillIntStat(skillConfig.knockbackX ?? 68, skillLevel);
     for (let i = 0; i < pellets; i++) {
       const a = baseAngle + (pellets === 1 ? 0 : (i / (pellets - 1) - 0.5) * spread);
       bus.emit('player:projectile_spawned', {
         attackerId: s.id, projectileType: 'shotgun_pellet', x: spawnX, y: spawnY,
         direction: shootDir, angle: a, aimX: safeAimX, aimY, damage: scaledDamage,
         damageType, groundY: s.groundY, critChancePercent, critDamagePercent,
-        knockbackX: skillConfig.knockbackX ?? 68,
+        knockbackX,
       });
     }
     return;
   }
 
   if (action === 'gun_flamethrower') {
+    const dotDps = scaleSkillIntStat(skillConfig.dotDps ?? 8, skillLevel);
+    const dotDuration = scaleSkillDurationStat(skillConfig.dotDuration ?? 3.0, skillLevel);
     for (let i = 0; i < 5; i++) {
       bus.emit('player:projectile_spawned', {
         attackerId: s.id, projectileType: 'flamethrower_flame', x: spawnX + shootDir * i * 8, y: spawnY,
         direction: shootDir, angle: baseAngle + (i - 2) * 0.09, aimX: safeAimX, aimY,
         damage: scaledDamage, damageType, groundY: s.groundY, critChancePercent, critDamagePercent,
-        dotDps: skillConfig.dotDps ?? 8, dotDuration: skillConfig.dotDuration ?? 3.0,
+        dotDps, dotDuration,
       });
     }
     return;

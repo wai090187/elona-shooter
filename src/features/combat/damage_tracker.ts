@@ -1,24 +1,36 @@
 import type { EventBus } from '../../shared/event_bus';
 import type { HeroClass, HeroSlotId, HeroSummary, ProjectileKind } from '../../shared/types';
 import {
-  buildInitialDamageSources,
-  createEmptyHeroDamageRecord,
-  formatHeroDamageReport,
-  type HeroDamageReport,
-  type HeroDamageSourceBreakdown,
-  type MutableHeroRecord,
+  applyDealtDamageToRecords,
+  applyTakenDamageToRecords,
+  formatRecordsReport,
+  resetRecordsMap,
+  summarizeRecordsByMap,
+  syncHeroRecordsMap,
+  type MapDamageSummary,
+} from './damage_tracker_store';
+import type {
+  HeroDamageReport,
+  HeroDamageSourceBreakdown,
+  MutableHeroRecord,
 } from './damage_tracker_summary';
 
-export type { HeroDamageReport, HeroDamageSourceBreakdown };
+export type { HeroDamageReport, HeroDamageSourceBreakdown, MapDamageSummary };
 
 export class CombatDamageTracker {
   private readonly bus: EventBus;
-  private records = new Map<string, MutableHeroRecord>();
+  private allRecords = new Map<string, MutableHeroRecord>();
+  private mapRecords = new Map<number, Map<string, MutableHeroRecord>>();
+  private lastHeroes: readonly HeroSummary[] = [];
+  private currentMapNumber = 1;
   private unsubscribers: Array<() => void> = [];
 
   constructor(bus: EventBus) {
     this.bus = bus;
+    this.getOrCreateMapRecords(this.currentMapNumber);
     this.unsubscribers.push(
+      this.bus.on('level:phase_started', ({ mapNumber }) => this.setCurrentMap(mapNumber)),
+      this.bus.on('level:set_map', ({ mapNumber }) => this.setCurrentMap(mapNumber)),
       this.bus.on('squad:updated', ({ heroes }) => this.syncSquad(heroes)),
       this.bus.on('combat:projectile_hit', ({ attackerId, projectileType, damage, isCrit }) =>
         this.recordDealt(attackerId, projectileType, damage, Boolean(isCrit))
@@ -38,44 +50,46 @@ export class CombatDamageTracker {
   }
 
   reset(): void {
-    for (const [id, rec] of this.records.entries()) {
-      if (!rec.active) {
-        this.records.delete(id);
-        continue;
-      }
-      rec.totalDamageDealt = 0;
-      rec.totalHits = 0;
-      rec.critHits = 0;
-      rec.totalDamageTaken = 0;
-      rec.shieldAbsorbed = 0;
-      rec.hpTaken = 0;
-      rec.hitsTaken = 0;
-      rec.sources = buildInitialDamageSources(rec.heroClass);
-    }
+    resetRecordsMap(this.allRecords);
+    this.mapRecords.clear();
+    const mapRecs = this.getOrCreateMapRecords(this.currentMapNumber);
+    if (this.lastHeroes.length > 0) syncHeroRecordsMap(mapRecs, this.lastHeroes);
   }
 
-  getReports(): HeroDamageReport[] {
-    const list: HeroDamageReport[] = [];
-    for (const rec of this.records.values()) {
-      if (!rec.active && rec.totalDamageDealt <= 0 && rec.totalDamageTaken <= 0) continue;
-      list.push(formatHeroDamageReport(rec));
+  getCurrentMapNumber(): number {
+    return this.currentMapNumber;
+  }
+
+  getMapSummaries(): MapDamageSummary[] {
+    return summarizeRecordsByMap(this.mapRecords);
+  }
+
+  getReports(mapFilter: number | 'all' = 'all'): HeroDamageReport[] {
+    if (mapFilter === 'all') return formatRecordsReport(this.allRecords);
+    const recs = this.mapRecords.get(mapFilter);
+    return recs ? formatRecordsReport(recs) : [];
+  }
+
+  private setCurrentMap(mapNumber: number): void {
+    const normalized = Math.max(1, Math.round(mapNumber));
+    this.currentMapNumber = normalized;
+    const mapRecs = this.getOrCreateMapRecords(normalized);
+    if (this.lastHeroes.length > 0) syncHeroRecordsMap(mapRecs, this.lastHeroes);
+  }
+
+  private getOrCreateMapRecords(mapNumber: number): Map<string, MutableHeroRecord> {
+    let mapRecs = this.mapRecords.get(mapNumber);
+    if (!mapRecs) {
+      mapRecs = new Map<string, MutableHeroRecord>();
+      this.mapRecords.set(mapNumber, mapRecs);
     }
-    return list;
+    return mapRecs;
   }
 
   private syncSquad(heroes: readonly HeroSummary[]): void {
-    const activeIds = new Set(heroes.map((h) => h.id));
-    for (const rec of this.records.values()) rec.active = activeIds.has(rec.heroId);
-    for (const hero of heroes) {
-      const existing = this.records.get(hero.id);
-      if (existing) {
-        existing.heroClass = hero.heroClass;
-        existing.slotId = hero.slotId;
-        existing.active = true;
-      } else {
-        this.records.set(hero.id, createEmptyHeroDamageRecord(hero.id, hero.heroClass, hero.slotId, true));
-      }
-    }
+    this.lastHeroes = heroes;
+    syncHeroRecordsMap(this.allRecords, heroes);
+    syncHeroRecordsMap(this.getOrCreateMapRecords(this.currentMapNumber), heroes);
   }
 
   private recordDealt(
@@ -85,30 +99,14 @@ export class CombatDamageTracker {
     isCrit: boolean
   ): void {
     if (!attackerId || !projectileType || damage <= 0) return;
-    const rec = this.records.get(attackerId);
-    if (!rec) return;
-
-    rec.totalDamageDealt += damage;
-    rec.totalHits += 1;
-    if (isCrit) rec.critHits += 1;
-
-    let source = rec.sources.get(projectileType);
-    if (!source) {
-      source = {
-        sourceKey: projectileType,
-        projectileType,
-        label: projectileType,
-        hotkey: '-',
-        isNormalAttack: false,
-        damage: 0,
-        hits: 0,
-        crits: 0,
-      };
-      rec.sources.set(projectileType, source);
-    }
-    source.damage += damage;
-    source.hits += 1;
-    if (isCrit) source.crits += 1;
+    applyDealtDamageToRecords(this.allRecords, attackerId, projectileType, damage, isCrit);
+    applyDealtDamageToRecords(
+      this.getOrCreateMapRecords(this.currentMapNumber),
+      attackerId,
+      projectileType,
+      damage,
+      isCrit
+    );
   }
 
   private recordTaken(
@@ -119,14 +117,23 @@ export class CombatDamageTracker {
     shieldAbsorbed: number,
     hpDamage: number
   ): void {
-    let rec = this.records.get(heroId);
-    if (!rec) {
-      rec = createEmptyHeroDamageRecord(heroId, heroClass, slotId, false);
-      this.records.set(heroId, rec);
-    }
-    rec.totalDamageTaken += mitigatedDamage;
-    rec.shieldAbsorbed += shieldAbsorbed;
-    rec.hpTaken += hpDamage;
-    rec.hitsTaken += 1;
+    applyTakenDamageToRecords(
+      this.allRecords,
+      heroId,
+      heroClass,
+      slotId,
+      mitigatedDamage,
+      shieldAbsorbed,
+      hpDamage
+    );
+    applyTakenDamageToRecords(
+      this.getOrCreateMapRecords(this.currentMapNumber),
+      heroId,
+      heroClass,
+      slotId,
+      mitigatedDamage,
+      shieldAbsorbed,
+      hpDamage
+    );
   }
 }

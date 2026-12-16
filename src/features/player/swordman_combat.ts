@@ -1,5 +1,6 @@
 import { computeArmorDamage, getArmorDamageMultiplier } from '../../shared/damage_matrix';
 import type { EventBus } from '../../shared/event_bus';
+import { scaleSkillDurationStat, scaleSkillIntStat } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { AnimationClipMeta, DamageType } from '../../shared/types';
 import type { HeroActorState } from './shared/hero_actor_state';
@@ -27,6 +28,7 @@ export function executeSwordmanMeleeHit(
   const skillConfig = runtimeConfig.swordman.skills[s.state];
   if (!skillConfig) return;
 
+  const skillLevel = s.skillLevels[s.state] ?? 1;
   const projType = skillConfig.projectileType;
   const projStat = runtimeConfig.projectiles[projType];
   const damageType: DamageType = skillConfig.damageType ?? runtimeConfig.swordman.damageType;
@@ -34,7 +36,8 @@ export function executeSwordmanMeleeHit(
     runtimeConfig.swordman.baseDamage,
     skillConfig,
     s.personalPassives.damage,
-    s.buffs
+    s.buffs,
+    skillLevel
   );
   const critChancePercent = runtimeConfig.swordman.critChancePercent ?? 5;
   const critDamagePercent = runtimeConfig.swordman.critDamagePercent ?? 150;
@@ -68,8 +71,10 @@ export function executeSwordmanMeleeHit(
     suppressAudio: s.state === 'sword_wave' && (comboStep ?? 1) > 1,
   });
 
-  const rawKnockbackX = skillConfig.knockbackX ?? projStat?.knockbackX;
+  const rawKnockbackX = scaleSkillIntStat(skillConfig.knockbackX ?? projStat?.knockbackX, skillLevel);
   const knockbackX = s.state === 'sword_wave' && !isFinalComboHit ? 0 : rawKnockbackX;
+  const dotDps = scaleSkillIntStat(skillConfig.dotDps ?? projStat?.dotDps, skillLevel);
+  const dotDuration = scaleSkillDurationStat(skillConfig.dotDuration ?? projStat?.dotDuration, skillLevel);
   const maxTargets = projStat?.pierce ?? 3;
   const reachX =
     s.state === 'sword_wave'
@@ -102,9 +107,7 @@ export function executeSwordmanMeleeHit(
       damage: computeArmorDamage(rolledDamage, damageType, target.armorType),
       damageType, damageMultiplier: getArmorDamageMultiplier(damageType, target.armorType),
       projectileType: projType, x: target.x, y: target.y - target.hoverHeight - 28,
-      isCrit, isWeakSpot: isCrit, knockbackX,
-      dotDps: skillConfig.dotDps ?? projStat?.dotDps,
-      dotDuration: skillConfig.dotDuration ?? projStat?.dotDuration,
+      isCrit, isWeakSpot: isCrit, knockbackX, dotDps, dotDuration,
     });
   }
 }

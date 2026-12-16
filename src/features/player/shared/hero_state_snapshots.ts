@@ -40,6 +40,7 @@ export interface HeroSnapshotSource {
   castTotal?: number;
   buffs: HeroBuffTracker;
   personalPassives: Record<PersonalPassiveId, number>;
+  skillLevels: Record<string, number>;
   cooldowns: Record<string, number>;
   disabledSkills: ReadonlySet<string>;
 }
@@ -55,7 +56,7 @@ export function buildHeroSummary(src: HeroSnapshotSource, useGroundY = true): He
     damageBuffPercent: bf.damageBuffPercent, damageBuffRemaining: bf.damageBuffRemaining,
     shieldBuffRemaining: bf.shieldBuffRemaining, healBuffRemaining: bf.healBuffRemaining,
     healBuffPerSec: bf.healBuffPerSec, activeVisualBuff: bf.activeVisualBuff,
-    personalPassives: { ...src.personalPassives }, state: src.state,
+    personalPassives: { ...src.personalPassives }, skillLevels: { ...src.skillLevels }, state: src.state,
     cooldowns: { ...src.cooldowns }, disabledSkills: Array.from(src.disabledSkills),
   };
 }
@@ -105,5 +106,6 @@ export function emitHeroStateChanged(
     } : {}),
     cooldowns: { ...src.cooldowns },
     disabledSkills: Array.from(src.disabledSkills),
+    skillLevels: { ...src.skillLevels },
   });
 }

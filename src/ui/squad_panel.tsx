@@ -14,6 +14,7 @@ interface SquadPanelProps {
   slots: readonly SlotLayoutEntry[];
   activeHeroId: string;
   positioningSlotId: HeroSlotId | null;
+  unlockedHeroes: readonly HeroClass[];
   teamPassives: Record<TeamPassiveId, number>;
   nightsCleared: number;
   expMultiplier: number;
@@ -48,6 +49,7 @@ export function SquadPanel(props: SquadPanelProps) {
         key={slot.slotId}
         slot={slot}
         hero={hero}
+        unlockedHeroes={props.unlockedHeroes}
         isSelected={hero ? hero.id === activeHeroId : false}
         isPositioning={positioningSlotId === slot.slotId}
         onSelectHero={props.onSelectHero}

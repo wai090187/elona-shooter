@@ -1,5 +1,5 @@
 import { Coins, Sparkles } from 'lucide-react';
-import type { HeroClass } from '../shared/types';
+import type { GameSpeedMultiplier, HeroClass } from '../shared/types';
 import { HudHeroVitals } from './hud_hero_vitals';
 import { HudPlaybackControls } from './hud_playback_controls';
 
@@ -51,10 +51,12 @@ interface HudProps {
   noCooldown: boolean;
   paused: boolean;
   muted: boolean;
+  speedMultiplier: GameSpeedMultiplier;
   onSelectMap: (mapNumber: number) => void;
   onToggleAutoFire: () => void;
   onToggleNoCooldown: () => void;
   onTogglePause: () => void;
+  onSelectSpeed: (speed: GameSpeedMultiplier) => void;
   onToggleMute: () => void;
   onReviveOrReset: () => void;
 }
@@ -101,10 +103,11 @@ export function GameHud(props: HudProps) {
 
         <HudPlaybackControls
           mapNumber={stageProgress.mapNumber} totalMaps={stageProgress.totalMaps}
-          autoFire={props.autoFire} noCooldown={props.noCooldown} paused={props.paused} muted={props.muted} hp={hp}
+          autoFire={props.autoFire} noCooldown={props.noCooldown} paused={props.paused} muted={props.muted}
+          speedMultiplier={props.speedMultiplier} hp={hp}
           onSelectMap={props.onSelectMap} onToggleAutoFire={props.onToggleAutoFire}
           onToggleNoCooldown={props.onToggleNoCooldown} onTogglePause={props.onTogglePause}
-          onToggleMute={props.onToggleMute} onReviveOrReset={props.onReviveOrReset}
+          onSelectSpeed={props.onSelectSpeed} onToggleMute={props.onToggleMute} onReviveOrReset={props.onReviveOrReset}
         />
       </div>
 

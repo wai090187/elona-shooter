@@ -1,3 +1,4 @@
+import { scaleSkillDurationStat, scaleSkillIntStat } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { DamageType, PlayerActionState } from '../../shared/types';
 import {
@@ -16,10 +17,11 @@ export function executePaladinSkillRelease(
   const skillConfig = runtimeConfig.paladin.skills[state];
   if (!skillConfig) return;
 
+  const skillLevel = ctx.skillLevels?.[state] ?? 1;
   const projType = skillConfig.projectileType;
   const projStat = runtimeConfig.projectiles[projType];
   const damageType: DamageType = skillConfig.damageType ?? runtimeConfig.paladin.damageType;
-  const scaledDamage = computePaladinScaledDamage(state, ctx.personalDamageRank, ctx.buffs);
+  const scaledDamage = computePaladinScaledDamage(state, ctx.personalDamageRank, ctx.buffs, skillLevel);
   const meleeRange = Math.max(44, runtimeConfig.paladin.meleeRange ?? 62);
 
   if (executePaladinSupportOrWaveSkill(ctx, state, skillConfig, projStat, scaledDamage, damageType)) {
@@ -43,8 +45,8 @@ export function executePaladinSkillRelease(
       radius: lanceReach,
     });
 
-    const stunDuration = Math.max(0.5, skillConfig.stunDuration ?? 2.0);
-    const knockbackX = skillConfig.knockbackX ?? projStat?.knockbackX ?? 40;
+    const stunDuration = Math.max(0.5, scaleSkillDurationStat(skillConfig.stunDuration ?? 2.0, skillLevel) ?? 2.0);
+    const knockbackX = scaleSkillIntStat(skillConfig.knockbackX ?? projStat?.knockbackX ?? 40, skillLevel);
     const backReach = 28 + dashTraveled;
     const hitList = ctx.activeTargets
       .filter((t) => {
@@ -63,7 +65,7 @@ export function executePaladinSkillRelease(
 
   if (state === 'pala_holy_jump') {
     const hitRadius = Math.max(100, projStat?.hitRadius ?? 145);
-    const stunDuration = Math.max(0.5, skillConfig.stunDuration ?? 1.0);
+    const stunDuration = Math.max(0.5, scaleSkillDurationStat(skillConfig.stunDuration ?? 1.0, skillLevel) ?? 1.0);
     ctx.bus.emit('player:paladin_audio', { sound: 'pala_holy_jump_land' });
     ctx.bus.emit('player:melee_attack', {
       attackerId: ctx.id,
@@ -107,7 +109,7 @@ export function executePaladinSkillRelease(
     .sort((a, b) => Math.abs(a.x - impactX) - Math.abs(b.x - impactX))
     .slice(0, maxTargets);
 
-  const heavyStunDuration = Math.max(0, skillConfig.stunDuration ?? 0.5);
+  const heavyStunDuration = Math.max(0, scaleSkillDurationStat(skillConfig.stunDuration ?? 0.5, skillLevel) ?? 0);
   for (const target of hitList) {
     const stunDuration =
       target.armorType === 'heavy' && heavyStunDuration > 0 ? heavyStunDuration : undefined;

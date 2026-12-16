@@ -17,7 +17,7 @@ export function setSquadSlotHero(params: {
   activeHeroId: string;
   expMultiplier: number;
   shieldRank: number;
-  getAliveHeroes: () => AliveHeroEntry[];
+  getAllHeroes: () => AliveHeroEntry[];
   getHeroById: (id: string) => HeroController | undefined;
   getFirstHero: () => HeroController | undefined;
   onEmitSquadUpdated: () => void;
@@ -32,7 +32,7 @@ export function setSquadSlotHero(params: {
     heroClass,
     expMultiplier,
     shieldRank,
-    getAliveHeroes,
+    getAllHeroes,
     getHeroById,
     getFirstHero,
     onEmitSquadUpdated,
@@ -56,9 +56,9 @@ export function setSquadSlotHero(params: {
       pos,
       id: `main_${heroClass}_${nextHeroSeq++}`,
       monkBridge: {
-        shouldAutoCast: (skill, hasEnemies) => shouldAutoCastMonkSkill(getAliveHeroes(), skill, hasEnemies),
+        shouldAutoCast: (skill, hasEnemies) => shouldAutoCastMonkSkill(getAllHeroes(), skill, hasEnemies),
         executeSupportSkill: (supportParams) => {
-          const targets = executeMonkSupportSkill(getAliveHeroes(), supportParams);
+          const targets = executeMonkSupportSkill(getAllHeroes(), supportParams);
           if (targets.length > 0) onEmitSquadUpdated();
           return targets;
         },

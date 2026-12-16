@@ -34,6 +34,7 @@ export const PROJECTILE_POPUP_COLORS: Record<ProjectileKind, string> = {
   monk_shield_single: '#38bdf8',
   monk_buff_damage: '#fb923c',
   monk_heal_all: '#4ade80',
+  monk_revive: '#fde047',
   mage_bolt: '#c084fc',
   mage_beam: '#a855f7',
   mage_lightning_chain: '#fde047',

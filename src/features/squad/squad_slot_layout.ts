@@ -105,4 +105,11 @@ export function collectAliveHeroEntries(heroes: ReadonlyMap<HeroSlotId, HeroCont
   });
 }
 
+export function collectAllHeroEntries(heroes: ReadonlyMap<HeroSlotId, HeroController>): AliveHeroEntry[] {
+  return ALL_SLOT_IDS.flatMap((slotId) => {
+    const hero = heroes.get(slotId);
+    return hero ? [{ slotId, hero, snap: hero.getSnapshot() }] : [];
+  });
+}
+
 

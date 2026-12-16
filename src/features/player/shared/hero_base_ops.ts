@@ -1,6 +1,11 @@
 import type { EventBus } from '../../../shared/event_bus';
+import {
+  MAX_SKILL_LEVEL,
+  createInitialHeroSkillLevels,
+  isHeroSkillUnlocked,
+} from '../../../shared/progression';
 import { runtimeConfig, type HeroSkillConfig } from '../../../shared/runtime_config';
-import type { PlayerActionState } from '../../../shared/types';
+import type { PersonalPassiveId, PlayerActionState } from '../../../shared/types';
 import type { HeroActorState } from './hero_actor_state';
 
 export function clearCooldownMap(cooldowns: Record<string, number>): void {
@@ -12,9 +17,36 @@ export function isHeroSkillEnabled(
   skillsCfg: Record<string, HeroSkillConfig>,
   skillKey: string
 ): boolean {
+  if (!isHeroSkillUnlocked(s.heroClass, skillKey, s.level)) return false;
   const cfg = skillsCfg[skillKey];
   if (cfg && cfg.enabled === false) return false;
   return !s.disabledSkills.has(skillKey);
+}
+
+export function upgradeHeroSkillLevel(
+  s: HeroActorState,
+  skillKey: string,
+  emitState: () => void
+): boolean {
+  if (!(skillKey in runtimeConfig[s.heroClass].skills)) return false;
+  const current = s.skillLevels[skillKey] ?? 1;
+  if (current >= MAX_SKILL_LEVEL) return false;
+  s.skillLevels[skillKey] = current + 1;
+  emitState();
+  return true;
+}
+
+export function upgradeHeroPersonalPassive(
+  s: HeroActorState,
+  id: PersonalPassiveId,
+  emitState?: () => void
+): boolean {
+  if (!s.usesAmmo && (id === 'reloading' || id === 'ammo')) return false;
+  const current = s.personalPassives[id] ?? 0;
+  if (current >= MAX_SKILL_LEVEL) return false;
+  s.personalPassives[id] = current + 1;
+  emitState?.();
+  return true;
 }
 
 export function setHeroSkillEnabled(s: HeroActorState, skillKey: string, enabled: boolean, emitState: () => void): void {
@@ -76,6 +108,7 @@ export function resetHeroBase(
   s.shield = 0;
   s.buffs.reset();
   s.personalPassives = { damage: 0, speed: 0, reloading: 0, ammo: 0 };
+  s.skillLevels = createInitialHeroSkillLevels(s.heroClass);
   reviveFn();
 }
 

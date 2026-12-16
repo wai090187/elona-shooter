@@ -51,6 +51,7 @@ const CLIP_ORDERS: Record<HeroClass, ClipOption[]> = {
     { key: 'hurt', label: 'Hurt' }, { key: 'death', label: 'Death' },
     { key: 'monk_heal_single', label: 'Heal 1 Hero' }, { key: 'monk_shield_single', label: 'Buff Shield' },
     { key: 'monk_buff_damage', label: 'Buff Damage' }, { key: 'monk_heal_all', label: 'Heal All' },
+    { key: 'monk_revive', label: 'Revive Hero' },
   ],
   mage: [
     { key: 'idle', label: 'Idle' }, { key: 'move', label: 'Walk' }, { key: 'jump', label: 'Jump' },

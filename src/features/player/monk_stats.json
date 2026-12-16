@@ -51,6 +51,15 @@
       "damagePercent": 125,
       "damage": 25,
       "buffDuration": 5.0
+    },
+    "monk_revive": {
+      "label": "Hồi sinh 1 Hero",
+      "hotkey": "5",
+      "cooldown": 22.0,
+      "projectileType": "monk_revive",
+      "damagePercent": 250,
+      "damage": 50,
+      "buffDuration": 3.0
     }
   }
 }

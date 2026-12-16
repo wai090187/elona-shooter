@@ -37,7 +37,7 @@ export default function App() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [damageSummaryOpen, setDamageSummaryOpen] = useState(false);
-  const { damageReports, resetDamageReports } = useDamageReports(engineRef, damageSummaryOpen);
+  const damageSummary = useDamageReports(engineRef, damageSummaryOpen);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -58,13 +58,22 @@ export default function App() {
           noCooldown={actions.noCooldown}
           paused={actions.paused}
           muted={actions.muted}
+          speedMultiplier={actions.speedMultiplier}
           isDefeated={actions.isDefeated}
           isDraggingHero={canvasInteraction.isDraggingHero}
           isHoveringHero={canvasInteraction.isHoveringHero}
+          pendingSkillOffers={squadUi.pendingSkillOffers}
+          onBuySkillOffer={(offerId, optionId) =>
+            engineRef.current?.bus.emit('squad:buy_level_skill_offer', { offerId, optionId })
+          }
+          onDismissSkillOffer={(offerId) =>
+            engineRef.current?.bus.emit('squad:dismiss_level_skill_offer', { offerId })
+          }
           onSelectMap={actions.handleSelectMap}
           onToggleAutoFire={actions.handleToggleAutoFire}
           onToggleNoCooldown={actions.handleToggleNoCooldown}
           onTogglePause={actions.handleTogglePause}
+          onSelectSpeed={actions.handleSelectSpeed}
           onToggleMute={actions.handleToggleMute}
           onReviveOrReset={actions.handleReviveOrReset}
           onTriggerAction={actions.handleTriggerAction}
@@ -81,6 +90,7 @@ export default function App() {
             slots={squadUi.slots}
             activeHeroId={squadUi.activeHeroId}
             positioningSlotId={canvasInteraction.positioningSlotId}
+            unlockedHeroes={squadUi.unlockedHeroes}
             teamPassives={squadUi.teamPassives}
             nightsCleared={squadUi.nightsCleared}
             expMultiplier={squadUi.expMultiplier}
@@ -130,8 +140,7 @@ export default function App() {
       <DamageSummaryModal
         isOpen={damageSummaryOpen}
         onClose={() => setDamageSummaryOpen(false)}
-        reports={damageReports}
-        onResetStats={resetDamageReports}
+        {...damageSummary}
       />
     </div>
   );

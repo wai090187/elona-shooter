@@ -45,6 +45,8 @@ export function renderMonkPlayer(
       ? 'rgba(250, 204, 21, 0.28)'
       : player.state === 'monk_buff_damage'
       ? 'rgba(249, 115, 22, 0.3)'
+      : player.state === 'monk_revive'
+      ? 'rgba(253, 224, 71, 0.38)'
       : null;
 
   if (auraColor) {

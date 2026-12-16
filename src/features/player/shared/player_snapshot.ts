@@ -100,6 +100,7 @@ export interface HeroActorState {
   manualAimY: number;
   pendingAimMode: 'manual' | 'auto';
   cooldowns: Record<string, number>;
+  skillLevels: Record<string, number>;
   disabledSkills: Set<string>;
   buffs: HeroBuffTracker;
   aimX: number;

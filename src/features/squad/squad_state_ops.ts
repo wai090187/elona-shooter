@@ -1,6 +1,7 @@
 import type { EventBus } from '../../shared/event_bus';
+import { MAX_SKILL_LEVEL, type PendingSkillOffer } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
-import type { HeroSlotId, HeroSummary, PersonalPassiveId, TeamPassiveId } from '../../shared/types';
+import type { HeroClass, HeroSlotId, HeroSummary, PersonalPassiveId, TeamPassiveId } from '../../shared/types';
 import {
   getPersonalPassiveUpgradeCost,
   getTeamCoinMultiplier,
@@ -50,10 +51,12 @@ export function upgradeSquadTeamPassive(
   totalCopper: number,
   nightsCleared: number
 ): boolean {
-  const cost = getTeamPassiveUpgradeCost(passiveId, teamPassives[passiveId] ?? 0);
+  const currentRank = teamPassives[passiveId] ?? 0;
+  if (currentRank >= MAX_SKILL_LEVEL) return false;
+  const cost = getTeamPassiveUpgradeCost(passiveId, currentRank);
   if (totalCopper < cost) return false;
   bus.emit('economy:add_copper', { amount: -cost });
-  teamPassives[passiveId]++;
+  teamPassives[passiveId] = currentRank + 1;
   syncHeroExpMultipliers(heroes, getTeamExpMultiplier(nightsCleared, teamPassives));
   return true;
 }
@@ -78,7 +81,9 @@ export function emitSquadSnapshot(
   heroesMap: ReadonlyMap<HeroSlotId, HeroController>,
   activeHeroId: string,
   teamPassives: Record<TeamPassiveId, number>,
-  nightsCleared: number
+  nightsCleared: number,
+  unlockedHeroes: ReadonlySet<HeroClass>,
+  pendingSkillOffers: readonly PendingSkillOffer[]
 ): void {
   const heroes: HeroSummary[] = [];
   for (const slotId of ALL_SLOT_IDS) {
@@ -92,13 +97,29 @@ export function emitSquadSnapshot(
     nightsCleared,
     expMultiplier: getTeamExpMultiplier(nightsCleared, teamPassives),
     coinMultiplier: getTeamCoinMultiplier(nightsCleared, teamPassives),
+    unlockedHeroes: Array.from(unlockedHeroes),
+    pendingSkillOffers: pendingSkillOffers.map((offer) => ({
+      ...offer,
+      options: offer.options.map((opt) => ({ ...opt })),
+    })),
   });
 }
 
-export function resetSquadHeroesProgress(heroes: ReadonlyMap<HeroSlotId, HeroController>): void {
+export function resetSquadHeroesProgress(
+  heroes: Map<HeroSlotId, HeroController>,
+  setSlot: (slotId: HeroSlotId, heroClass: HeroClass | null, emitUpdate?: boolean) => void,
+  selectHero: (heroId: string) => void
+): void {
+  for (const slotId of ALL_SLOT_IDS) {
+    if (slotId !== 'ground_0' && heroes.has(slotId)) setSlot(slotId, null, false);
+  }
+  const g0 = heroes.get('ground_0');
+  if (!g0 || g0.heroClass !== 'archer') setSlot('ground_0', 'archer', false);
   for (const hero of heroes.values()) {
     hero.resetProgress();
     hero.setExpMultiplier(1);
   }
+  const archer = heroes.get('ground_0');
+  if (archer) selectHero(archer.id);
 }
 

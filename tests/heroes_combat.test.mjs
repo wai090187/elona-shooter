@@ -61,7 +61,7 @@ function validateHeroStatsAndSkills(
   assert.equal(gunnerStats.skills.gun_flamethrower.cooldown, 10.0);
   assert.equal(gunnerStats.skills.gun_grenade_trio.cooldown, 30.0);
 
-  assert.deepEqual(Object.keys(monkStats.skills), ['monk_heal_single', 'monk_shield_single', 'monk_buff_damage', 'monk_heal_all']);
+  assert.deepEqual(Object.keys(monkStats.skills), ['monk_heal_single', 'monk_shield_single', 'monk_buff_damage', 'monk_heal_all', 'monk_revive']);
   assert.equal(monkStats.skills.monk_shield_single.buffDuration, 5);
   assert.equal(monkStats.skills.monk_heal_all.buffDuration, 5);
 

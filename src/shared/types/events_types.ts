@@ -5,6 +5,7 @@ import type {
   RegularEnemyKind,
   TargetSnapshot,
 } from './enemy_types';
+import type { PendingSkillOffer } from '../progression';
 import type {
   DamageType,
   HeroClass,
@@ -129,6 +130,8 @@ export interface GameEvents extends PlayerAndInputEvents {
     nightsCleared: number;
     expMultiplier: number;
     coinMultiplier: number;
+    unlockedHeroes: HeroClass[];
+    pendingSkillOffers: PendingSkillOffer[];
   };
   'squad:select_hero': { heroId: string };
   'squad:set_slot': { slotId: HeroSlotId; heroClass: HeroClass | null };
@@ -137,5 +140,8 @@ export interface GameEvents extends PlayerAndInputEvents {
   'squad:upgrade_team_passive': { passiveId: TeamPassiveId };
   'squad:upgrade_personal_passive': { heroId: string; passiveId: PersonalPassiveId };
   'squad:toggle_hero_skill': { heroId: string; skillKey: string; enabled: boolean };
+  'squad:buy_level_skill_offer': { offerId: string; optionId: string };
+  'squad:dismiss_level_skill_offer': { offerId: string };
+  'squad:hero_unlocked': { heroClass: HeroClass; displayName: string; slotId: HeroSlotId; slotLabel: string };
   'settings:updated': Record<string, never>;
 }

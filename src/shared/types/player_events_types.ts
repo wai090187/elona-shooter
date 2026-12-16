@@ -1,6 +1,7 @@
 import type {
   DamageType,
   FacingDirection,
+  GameSpeedMultiplier,
   HeroClass,
   HeroSlotId,
   PlayerActionState,
@@ -16,6 +17,7 @@ export interface PlayerAndInputEvents {
   'input:toggle_auto_fire': { enabled: boolean };
   'input:toggle_no_cooldown': { enabled: boolean };
   'input:toggle_pause': { paused: boolean };
+  'input:set_speed': { speed: GameSpeedMultiplier };
   'input:select_preview_clip': { clip: PlayerActionState; frameIndex?: number };
 
   'player:state_changed': {
@@ -44,10 +46,12 @@ export interface PlayerAndInputEvents {
     invulnerableRemaining?: number;
     cooldowns: Record<string, number>;
     disabledSkills?: string[];
+    skillLevels?: Record<string, number>;
   };
   'player:leveled_up': {
     id: string;
     level: number;
+    previousLevel?: number;
     exp: number;
     expToNextLevel: number;
     x?: number;
@@ -97,7 +101,7 @@ export interface PlayerAndInputEvents {
   };
   'monk:support_cast': {
     casterId: string;
-    skill: 'monk_heal_single' | 'monk_shield_single' | 'monk_buff_damage' | 'monk_heal_all';
+    skill: 'monk_heal_single' | 'monk_shield_single' | 'monk_buff_damage' | 'monk_heal_all' | 'monk_revive';
     targets: Array<{ heroId: string; x: number; y: number; label: string }>;
   };
   'monk:heal_tick': {

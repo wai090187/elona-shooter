@@ -3,7 +3,7 @@ import { renderArenaFrame } from '../features/levels/arena_canvas_renderer';
 import type { MonkSupportEffect } from '../features/player/monk_renderer';
 import type { HeroSlotId } from '../shared/types';
 import type { ArenaAtlases, GameEngineInstance } from './engine_types';
-import { GameLoop } from './game_loop';
+import { computeSubSteppedTicks, GameLoop, type GameSpeedMultiplier } from './game_loop';
 
 export function startEngineLoop(params: {
   engine: GameEngineInstance;
@@ -13,6 +13,7 @@ export function startEngineLoop(params: {
   positioningSlotRef: RefObject<HeroSlotId | null>;
   getBossShake: () => { timer: number; color: string };
   tickBossShake: (dt: number) => void;
+  getSpeedMultiplier: () => GameSpeedMultiplier;
 }): GameLoop {
   const {
     engine,
@@ -22,20 +23,24 @@ export function startEngineLoop(params: {
     positioningSlotRef,
     getBossShake,
     tickBossShake,
+    getSpeedMultiplier,
   } = params;
 
   const loop = new GameLoop((dt) => {
-    engine.stage.update(dt);
-    engine.enemies.update(dt, engine.squad.getGroundBlockers(), engine.squad.getTowerBlocker());
-    engine.bosses.update(dt, engine.squad.getGroundBlockers());
-    engine.squad.update(dt);
-    engine.combat.update(dt);
+    const { steps, stepDt } = computeSubSteppedTicks(dt, getSpeedMultiplier());
+    for (let s = 0; s < steps; s++) {
+      engine.stage.update(stepDt);
+      engine.enemies.update(stepDt, engine.squad.getGroundBlockers(), engine.squad.getTowerBlocker());
+      engine.bosses.update(stepDt, engine.squad.getGroundBlockers());
+      engine.squad.update(stepDt);
+      engine.combat.update(stepDt);
 
-    for (let i = monkEffects.length - 1; i >= 0; i--) {
-      monkEffects[i].age += dt;
-      if (monkEffects[i].age >= monkEffects[i].duration) monkEffects.splice(i, 1);
+      for (let i = monkEffects.length - 1; i >= 0; i--) {
+        monkEffects[i].age += stepDt;
+        if (monkEffects[i].age >= monkEffects[i].duration) monkEffects.splice(i, 1);
+      }
+      tickBossShake(stepDt);
     }
-    tickBossShake(dt);
 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');

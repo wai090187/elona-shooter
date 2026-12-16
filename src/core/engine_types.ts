@@ -16,13 +16,9 @@ import type { LoadedSwordmanAtlas } from '../features/player/swordman_atlas';
 import type { SlotLayoutEntry, SquadManager } from '../features/squad/squad_manager';
 import squadStats from '../features/squad/stats.json';
 import type { EventBus } from '../shared/event_bus';
+import { INITIAL_UNLOCKED_HEROES, type PendingSkillOffer } from '../shared/progression';
 import { runtimeConfig } from '../shared/runtime_config';
-import type {
-  HeroClass,
-  HeroSummary,
-  PlayerActionState,
-  TeamPassiveId,
-} from '../shared/types';
+import type { HeroClass, HeroSummary, PlayerActionState, TeamPassiveId } from '../shared/types';
 import type { CurrencyUi, StageProgressUi } from '../ui/hud';
 
 export interface GameEngineInstance {
@@ -74,6 +70,7 @@ export interface PlayerUiState {
   invulnerableRemaining?: number;
   cooldowns: Record<string, number>;
   disabledSkills?: string[];
+  skillLevels?: Record<string, number>;
 }
 
 export interface SquadUiState {
@@ -84,6 +81,8 @@ export interface SquadUiState {
   nightsCleared: number;
   expMultiplier: number;
   coinMultiplier: number;
+  unlockedHeroes: HeroClass[];
+  pendingSkillOffers: PendingSkillOffer[];
 }
 
 export function createInitialPlayerUi(): PlayerUiState {
@@ -104,6 +103,7 @@ export function createInitialPlayerUi(): PlayerUiState {
     maxAmmo: 0,
     reloadRemaining: 0,
     cooldowns: {},
+    skillLevels: {},
   };
 }
 
@@ -116,6 +116,8 @@ export function createInitialSquadUi(): SquadUiState {
     nightsCleared: 0,
     expMultiplier: 1,
     coinMultiplier: 1,
+    unlockedHeroes: [...INITIAL_UNLOCKED_HEROES],
+    pendingSkillOffers: [],
   };
 }
 

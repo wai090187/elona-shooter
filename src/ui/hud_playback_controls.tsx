@@ -1,4 +1,5 @@
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { GAME_SPEED_OPTIONS, type GameSpeedMultiplier } from '../core/game_loop';
 
 interface HudPlaybackControlsProps {
   mapNumber: number;
@@ -7,11 +8,13 @@ interface HudPlaybackControlsProps {
   noCooldown: boolean;
   paused: boolean;
   muted: boolean;
+  speedMultiplier: GameSpeedMultiplier;
   hp: number;
   onSelectMap: (mapNumber: number) => void;
   onToggleAutoFire: () => void;
   onToggleNoCooldown: () => void;
   onTogglePause: () => void;
+  onSelectSpeed: (speed: GameSpeedMultiplier) => void;
   onToggleMute: () => void;
   onReviveOrReset: () => void;
 }
@@ -23,11 +26,13 @@ export function HudPlaybackControls({
   noCooldown,
   paused,
   muted,
+  speedMultiplier,
   hp,
   onSelectMap,
   onToggleAutoFire,
   onToggleNoCooldown,
   onTogglePause,
+  onSelectSpeed,
   onToggleMute,
   onReviveOrReset,
 }: HudPlaybackControlsProps) {
@@ -85,6 +90,25 @@ export function HudPlaybackControls({
         {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
         <span>{paused ? 'Resume' : 'Pause'}</span>
       </button>
+
+      <div className="inline-flex items-center rounded-md border border-slate-700 bg-slate-800/80 p-0.5" role="group" aria-label="Tốc độ trận đấu">
+        {GAME_SPEED_OPTIONS.map((speed) => {
+          const active = speedMultiplier === speed;
+          const label = speed === 1 ? '1x' : speed === 1.5 ? '1.5x' : `x${speed}`;
+          return (
+            <button
+              key={speed}
+              type="button"
+              onClick={() => onSelectSpeed(speed)}
+              className={`min-h-[32px] rounded px-2 py-1 font-mono text-xs font-semibold transition-colors cursor-pointer ${
+                active ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
 
       <button
         type="button"

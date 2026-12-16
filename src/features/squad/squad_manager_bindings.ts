@@ -21,8 +21,11 @@ export function attachSquadManagerSubscriptions(params: {
   upgradeTeamPassive: (passiveId: TeamPassiveId) => boolean;
   upgradePersonalPassive: (heroId: string, passiveId: PersonalPassiveId) => boolean;
   toggleHeroSkill: (heroId: string, skillKey: string, enabled: boolean) => void;
+  buyLevelSkillOffer: (offerId: string, optionId: string) => void;
+  dismissLevelSkillOffer: (offerId: string) => void;
   onCopperUpdated: (totalCopper: number) => void;
-  onNightCleared: () => void;
+  onNightCleared: (mapNumber: number) => void;
+  onHeroLeveledUp: (payload: { id: string; level: number; previousLevel?: number }) => void;
   markExpDirty: () => void;
   emitSquadUpdated: () => void;
   emitCastleUpdated: () => void;
@@ -43,8 +46,11 @@ export function attachSquadManagerSubscriptions(params: {
     upgradeTeamPassive,
     upgradePersonalPassive,
     toggleHeroSkill,
+    buyLevelSkillOffer,
+    dismissLevelSkillOffer,
     onCopperUpdated,
     onNightCleared,
+    onHeroLeveledUp,
     markExpDirty,
     emitSquadUpdated,
     emitCastleUpdated,
@@ -58,6 +64,8 @@ export function attachSquadManagerSubscriptions(params: {
     upgradeTeamPassive,
     upgradePersonalPassive,
     toggleHeroSkill,
+    buyLevelSkillOffer,
+    dismissLevelSkillOffer,
     onCurrencyUpdated: onCopperUpdated,
     onPhaseStarted: () => {
       if (applyPhaseStartShield(heroes, teamPassives.shield)) emitSquadUpdated();
@@ -65,10 +73,14 @@ export function attachSquadManagerSubscriptions(params: {
     onPhaseCleared: () => {
       if (applyPhaseClearHeal(heroes, teamPassives.heal)) emitSquadUpdated();
     },
-    onMapCleared: () => {
-      onNightCleared();
+    onMapCleared: (mapNumber) => {
+      onNightCleared(mapNumber);
       syncHeroExpMultipliers(heroes, getExpMultiplier());
       emitSquadUpdated();
+    },
+    onHeroLeveledUp: (payload) => {
+      markExpDirty();
+      onHeroLeveledUp(payload);
     },
     markExpDirty,
     onEnemyAttack: (payload) => {

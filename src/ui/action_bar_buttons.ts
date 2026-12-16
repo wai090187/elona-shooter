@@ -62,6 +62,7 @@ export function getHeroActionButtons(heroClass: HeroClass): ActionButtonDef[] {
         ['monk_shield_single', skills.monk_shield_single.label, '2'],
         ['monk_buff_damage', skills.monk_buff_damage.label, '3'],
         ['monk_heal_all', skills.monk_heal_all.label, '4'],
+        ['monk_revive', skills.monk_revive.label, '5'],
       ]),
       ...STANCE_NO_JUMP,
     ];

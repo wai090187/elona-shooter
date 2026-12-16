@@ -1,3 +1,4 @@
+import { getSkillLevelMultiplier } from '../../../shared/progression';
 import { runtimeConfig, type HeroSkillConfig } from '../../../shared/runtime_config';
 import type { AnimationClipMeta, HeroSlotId, PlayerActionState, TargetSnapshot } from '../../../shared/types';
 import { isAirborneEnemy } from './hero_target_utils';
@@ -17,7 +18,8 @@ export function computeScaledSkillDamage(
   heroBaseDamage: number,
   skillConfig: HeroSkillConfig,
   personalDamageRank: number,
-  buffs: HeroBuffTracker
+  buffs: HeroBuffTracker,
+  skillLevel = 1
 ): number {
   const baseDamage =
     typeof skillConfig.damagePercent === 'number'
@@ -27,7 +29,8 @@ export function computeScaledSkillDamage(
   const damageMult = 1 + dmgStep * personalDamageRank;
   const bf = buffs.getFields();
   const buffMult = bf.damageBuffRemaining > 0 ? 1 + bf.damageBuffPercent / 100 : 1;
-  return Math.max(1, Math.round(baseDamage * damageMult * buffMult));
+  const skillMult = getSkillLevelMultiplier(skillLevel);
+  return Math.max(1, Math.round(baseDamage * damageMult * buffMult * skillMult));
 }
 
 export function selectRangedAutoTarget(params: {

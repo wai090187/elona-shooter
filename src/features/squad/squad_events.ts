@@ -16,10 +16,13 @@ export interface SquadEventBindings {
   upgradeTeamPassive: (passiveId: TeamPassiveId) => boolean;
   upgradePersonalPassive: (heroId: string, passiveId: PersonalPassiveId) => boolean;
   toggleHeroSkill: (heroId: string, skillKey: string, enabled: boolean) => void;
+  buyLevelSkillOffer: (offerId: string, optionId: string) => void;
+  dismissLevelSkillOffer: (offerId: string) => void;
   onCurrencyUpdated: (totalCopper: number) => void;
   onPhaseStarted: () => void;
   onPhaseCleared: () => void;
-  onMapCleared: () => void;
+  onMapCleared: (mapNumber: number) => void;
+  onHeroLeveledUp: (payload: { id: string; level: number; previousLevel?: number }) => void;
   markExpDirty: () => void;
   onEnemyAttack: (payload: {
     damage: number;
@@ -53,14 +56,20 @@ export function bindSquadEvents(
     bus.on('squad:toggle_hero_skill', ({ heroId, skillKey, enabled }) =>
       handlers.toggleHeroSkill(heroId, skillKey, enabled)
     ),
+    bus.on('squad:buy_level_skill_offer', ({ offerId, optionId }) =>
+      handlers.buyLevelSkillOffer(offerId, optionId)
+    ),
+    bus.on('squad:dismiss_level_skill_offer', ({ offerId }) =>
+      handlers.dismissLevelSkillOffer(offerId)
+    ),
     bus.on('economy:currency_updated', ({ totalCopper }) =>
       handlers.onCurrencyUpdated(totalCopper)
     ),
     bus.on('level:phase_started', () => handlers.onPhaseStarted()),
     bus.on('level:phase_cleared', () => handlers.onPhaseCleared()),
-    bus.on('level:map_cleared', () => handlers.onMapCleared()),
+    bus.on('level:map_cleared', ({ mapNumber }) => handlers.onMapCleared(mapNumber)),
     bus.on('level:target_defeated', () => handlers.markExpDirty()),
-    bus.on('player:leveled_up', () => handlers.markExpDirty()),
+    bus.on('player:leveled_up', (payload) => handlers.onHeroLeveledUp(payload)),
     bus.on('monk:heal_tick', () => handlers.markExpDirty()),
     bus.on('level:target_attacked_player', (payload) => handlers.onEnemyAttack(payload)),
     bus.on('settings:updated', () => {

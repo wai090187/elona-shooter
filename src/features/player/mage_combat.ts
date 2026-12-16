@@ -1,5 +1,6 @@
 import levelStats from '../levels/stats.json';
 import type { EventBus } from '../../shared/event_bus';
+import { scaleSkillDurationStat, scaleSkillIntStat } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { AnimationClipMeta, FacingDirection, PlayerActionState, TargetSnapshot } from '../../shared/types';
 import type { HeroActorState } from './shared/hero_actor_state';
@@ -65,11 +66,13 @@ export function fireMageSkillProjectiles(
   const skillConfig = runtimeConfig.mage.skills[action];
   if (!skillConfig) return;
 
+  const skillLevel = s.skillLevels[action] ?? 1;
   const scaledDamage = computeScaledSkillDamage(
     runtimeConfig.mage.baseDamage,
     skillConfig,
     s.personalPassives.damage,
-    s.buffs
+    s.buffs,
+    skillLevel
   );
   const critChancePercent = runtimeConfig.mage.critChancePercent ?? 8;
   const critDamagePercent = runtimeConfig.mage.critDamagePercent ?? 150;
@@ -106,8 +109,10 @@ export function fireMageSkillProjectiles(
     direction: shootDir, angle, aimX: safeAimX, aimY, damage: scaledDamage,
     damageType: skillConfig.damageType ?? runtimeConfig.mage.damageType,
     groundY: s.groundY, critChancePercent, critDamagePercent,
-    dotDps: skillConfig.dotDps, dotDuration: skillConfig.dotDuration,
-    chainCount: skillConfig.chainCount, freezeDuration: skillConfig.freezeDuration,
+    dotDps: scaleSkillIntStat(skillConfig.dotDps, skillLevel),
+    dotDuration: scaleSkillDurationStat(skillConfig.dotDuration, skillLevel),
+    chainCount: skillConfig.chainCount,
+    freezeDuration: scaleSkillDurationStat(skillConfig.freezeDuration, skillLevel),
     maxRange: action === 'shoot' ? normalRange : undefined,
   });
 }

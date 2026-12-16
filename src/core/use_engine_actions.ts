@@ -1,13 +1,7 @@
 import { useCallback, useState, type RefObject } from 'react';
 import type { GameEngineInstance, PlayerUiState } from './engine_types';
-import {
-  applyRuntimeConfig,
-  resetRuntimeConfigToDefaults,
-  resetRuntimeConfigToFactoryDefaults,
-  saveAsDefaultRuntimeConfig,
-  type RuntimeGameConfig,
-} from '../shared/runtime_config';
-import type { PlayerActionState } from '../shared/types';
+import { createSettingsActions } from './use_settings_actions';
+import type { GameSpeedMultiplier, PlayerActionState } from '../shared/types';
 
 export function useEngineActions(
   engineRef: RefObject<GameEngineInstance | null>,
@@ -19,6 +13,7 @@ export function useEngineActions(
   const [noCooldown, setNoCooldown] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [speedMultiplier, setSpeedMultiplier] = useState<GameSpeedMultiplier>(1);
   const [isDefeated, setIsDefeated] = useState(false);
 
   const markDefeated = useCallback(() => {
@@ -55,6 +50,11 @@ export function useEngineActions(
     const next = !paused;
     setPaused(next);
     engineRef.current?.bus.emit('input:toggle_pause', { paused: next });
+  };
+
+  const handleSelectSpeed = (speed: GameSpeedMultiplier) => {
+    setSpeedMultiplier(speed);
+    engineRef.current?.bus.emit('input:set_speed', { speed });
   };
 
   const handleToggleMute = () => {
@@ -101,28 +101,7 @@ export function useEngineActions(
     engineRef.current?.bus.emit('input:select_preview_clip', { clip, frameIndex });
   };
 
-  const handleApplySettings = (next: RuntimeGameConfig) => {
-    applyRuntimeConfig(next);
-    engineRef.current?.bus.emit('settings:updated', {});
-  };
-
-  const handleSetAsDefaultSettings = (next: RuntimeGameConfig) => {
-    const saved = saveAsDefaultRuntimeConfig(next);
-    engineRef.current?.bus.emit('settings:updated', {});
-    return saved;
-  };
-
-  const handleResetSettings = () => {
-    const restored = resetRuntimeConfigToDefaults();
-    engineRef.current?.bus.emit('settings:updated', {});
-    return restored;
-  };
-
-  const handleResetFactorySettings = () => {
-    const restored = resetRuntimeConfigToFactoryDefaults();
-    engineRef.current?.bus.emit('settings:updated', {});
-    return restored;
-  };
+  const settingsActions = createSettingsActions(engineRef);
 
   return {
     selectedInspectorClip,
@@ -130,20 +109,19 @@ export function useEngineActions(
     noCooldown,
     paused,
     muted,
+    speedMultiplier,
     isDefeated,
     markDefeated,
     handleTriggerAction,
     handleToggleAutoFire,
     handleToggleNoCooldown,
     handleTogglePause,
+    handleSelectSpeed,
     handleToggleMute,
     handleSelectMap,
     handleReviveOrReset,
     handleSelectInspectorClip,
     handleSelectInspectorFrame,
-    handleApplySettings,
-    handleSetAsDefaultSettings,
-    handleResetSettings,
-    handleResetFactorySettings,
+    ...settingsActions,
   };
 }

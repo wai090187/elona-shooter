@@ -5,7 +5,7 @@ import type { AnimationClipMeta, DamageType, HeroClass, HeroSlotId, HeroSummary,
 import { executePaladinSkillRelease, preparePaladinSpecialLaunch } from './paladin_skills';
 import { PALADIN_ATTACK_STATES, PALADIN_AUTO_SKILLS } from './paladin_skill_effects';
 import { applyPreviewClipState, createHeroActorState, syncHeroSettingsMaxHp, type HeroActorState } from './shared/hero_actor_state';
-import { clearCooldownMap, isHeroSkillEnabled, resetHeroBase, reviveHeroBase, setHeroFocusedState, setHeroSkillEnabled, stepHeroVerticalPhysics, triggerHeroDeathAction, tryHeroJump } from './shared/hero_base_ops';
+import { clearCooldownMap, isHeroSkillEnabled, resetHeroBase, reviveHeroBase, setHeroFocusedState, setHeroSkillEnabled, stepHeroVerticalPhysics, triggerHeroDeathAction, tryHeroJump, upgradeHeroPersonalPassive, upgradeHeroSkillLevel } from './shared/hero_base_ops';
 import { advanceClipFrames, tickHeroCooldowns } from './shared/hero_clip_stepper';
 import { applyHeroDamage, applyHeroExpGain, stepHeroBuffUpdate } from './shared/hero_lifecycle_ops';
 import { applyHeroFlatHeal, applyHeroFlatShield, applyHeroHealFraction, applyHeroShieldFraction } from './shared/hero_heal_and_shield';
@@ -55,7 +55,8 @@ export class PaladinPlayer {
   setPosition(slotId: HeroSlotId, x: number, y: number): void { const cx = clampMeleeX(x); const cy = clampMeleeY(y); this.slotId = slotId; this.s.slotId = slotId; this.s.spawnX = cx; this.s.groundY = cy; this.s.x = cx; this.move.target = null; if (this.s.vy === 0) this.s.y = cy; }
   moveTo(x: number, y: number): void { if (this.s.hp > 0) this.move.target = { x: clampMeleeX(x), y: clampMeleeY(y) }; }
   setExpMultiplier(mult: number): void { this.s.expMultiplier = Math.max(1, mult); }
-  upgradePersonalPassive(id: PersonalPassiveId): boolean { if (id === 'reloading' || id === 'ammo') return false; this.s.personalPassives[id]++; this.emitStateChanged(); return true; }
+  upgradePersonalPassive(id: PersonalPassiveId): boolean { return upgradeHeroPersonalPassive(this.s, id, () => this.emitStateChanged()); }
+  upgradeSkillLevel(k: string): boolean { return upgradeHeroSkillLevel(this.s, k, () => this.emitStateChanged()); }
   setSkillEnabled(k: string, en: boolean): void { setHeroSkillEnabled(this.s, k, en, () => this.emitStateChanged()); }
   isSkillEnabled(k: string): boolean { return isHeroSkillEnabled(this.s, runtimeConfig.paladin.skills, k); }
   applyPhaseHeal(f: number): void { if (applyHeroHealFraction(this.s, f)) this.emitStateChanged(); }
@@ -130,7 +131,7 @@ export class PaladinPlayer {
     const speedMult = PALADIN_ATTACK_STATES.has(this.s.state) ? 1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed : 1;
     const step = advanceClipFrames({
       clip, dt, state: this.s.state, frameIndex: this.s.frameIndex, frameTimer: this.s.frameTimer, releaseFiredForClip: this.s.releaseFiredForClip, speedMult,
-      onRelease: () => { this.dash.bashRem = 0; executePaladinSkillRelease({ id: this.id, x: this.s.x, groundY: this.s.groundY, facing: this.s.facing, personalDamageRank: this.s.personalPassives.damage, buffs: this.s.buffs, activeTargets: this.s.activeTargets, bus: this.bus, clampX: clampMeleeX, setX: (v) => { this.s.x = v; }, applySelfShield: (a, d) => { this.applyTimedShield(a, d); } }, this.s.state); },
+      onRelease: () => { this.dash.bashRem = 0; executePaladinSkillRelease({ id: this.id, x: this.s.x, groundY: this.s.groundY, facing: this.s.facing, personalDamageRank: this.s.personalPassives.damage, skillLevels: this.s.skillLevels, buffs: this.s.buffs, activeTargets: this.s.activeTargets, bus: this.bus, clampX: clampMeleeX, setX: (v) => { this.s.x = v; }, applySelfShield: (a, d) => { this.applyTimedShield(a, d); } }, this.s.state); },
       onFinishNonLoop: () => this.enterState('idle', true),
     });
     if (!step.finished) {

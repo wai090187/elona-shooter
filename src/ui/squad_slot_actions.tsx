@@ -1,3 +1,4 @@
+import { getHeroSkillUnlockLevel, isHeroSkillUnlocked } from '../shared/progression';
 import { runtimeConfig } from '../shared/runtime_config';
 import type { HeroSlotId, HeroSummary } from '../shared/types';
 
@@ -32,26 +33,37 @@ export function SquadSlotActions({
           .filter(([skillKey]) => skillKey !== 'shoot')
           .map(([skillKey, skillCfg]) => {
             const globalOff = skillCfg.enabled === false;
+            const unlockLv = getHeroSkillUnlockLevel(hero.heroClass, skillKey);
+            const unlocked = isHeroSkillUnlocked(hero.heroClass, skillKey, hero.level);
+            const skillLv = hero.skillLevels?.[skillKey] ?? 1;
             const instanceOff = hero.disabledSkills?.includes(skillKey) ?? false;
-            const enabled = !globalOff && !instanceOff;
+            const enabled = unlocked && !globalOff && !instanceOff;
             return (
               <button
                 key={skillKey}
                 type="button"
-                disabled={globalOff}
+                disabled={globalOff || !unlocked}
                 title={`${skillCfg.label}: ${
-                  globalOff ? 'Đang tắt trong Settings' : enabled ? 'Đang bật (nhấn để tắt)' : 'Đang tắt (nhấn để bật)'
+                  !unlocked
+                    ? `Chưa mở khóa (Cần Lv.${unlockLv})`
+                    : globalOff
+                    ? 'Đang tắt trong Settings'
+                    : enabled
+                    ? `Lv.${skillLv} · Đang bật (nhấn để tắt)`
+                    : `Lv.${skillLv} · Đang tắt (nhấn để bật)`
                 }`}
                 onClick={() => onToggleHeroSkill(hero.id, skillKey, instanceOff)}
                 className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors cursor-pointer ${
-                  globalOff
+                  !unlocked
+                    ? 'bg-slate-900/80 text-slate-500 cursor-not-allowed'
+                    : globalOff
                     ? 'bg-slate-900 text-slate-600 line-through cursor-not-allowed'
                     : enabled
                     ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
                     : 'bg-slate-800 text-slate-500 line-through hover:bg-slate-700'
                 }`}
               >
-                {skillCfg.hotkey}
+                {unlocked ? (skillLv > 1 ? `${skillCfg.hotkey}·${skillLv}` : skillCfg.hotkey) : `${skillCfg.hotkey}(Lv${unlockLv})`}
               </button>
             );
           })}

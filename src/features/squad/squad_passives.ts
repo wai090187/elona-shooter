@@ -1,6 +1,9 @@
+import { getPersonalPassiveUpgradeCost, getTeamPassiveUpgradeCost } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
-import type { HeroSlotId, PersonalPassiveId, TeamPassiveId } from '../../shared/types';
+import type { HeroSlotId, TeamPassiveId } from '../../shared/types';
 import type { HeroController } from './squad_slots';
+
+export { getPersonalPassiveUpgradeCost, getTeamPassiveUpgradeCost };
 
 export function createInitialTeamPassives(): Record<TeamPassiveId, number> {
   return {
@@ -10,20 +13,6 @@ export function createInitialTeamPassives(): Record<TeamPassiveId, number> {
     heal: 1,
     shield: 0,
   };
-}
-
-export function getTeamPassiveUpgradeCost(passiveId: TeamPassiveId, rank: number): number {
-  const meta = runtimeConfig.passives.team[passiveId];
-  const baseRank = passiveId === 'shield' ? 0 : 1;
-  return meta.baseCostCopper + Math.max(0, rank - baseRank) * (meta.costStepCopper ?? 10);
-}
-
-export function getPersonalPassiveUpgradeCost(
-  passiveId: PersonalPassiveId,
-  currentRank: number
-): number {
-  const meta = runtimeConfig.passives.personal[passiveId];
-  return meta.baseCostCopper + currentRank * (meta.costStepCopper ?? 10);
 }
 
 export function getTeamExpMultiplier(

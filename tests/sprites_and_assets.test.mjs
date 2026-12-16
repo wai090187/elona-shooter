@@ -68,13 +68,13 @@ function validateHeroSprites() {
   assert.equal(monkAnims.sourceSheet, 'public/assets/aistudio/Monk-B_1f0b5d55.png');
   frameCount += validateClipFrames(
     monkAnims.animations,
-    ['idle', 'move', 'shoot', 'hurt', 'death', 'monk_heal_single', 'monk_shield_single', 'monk_buff_damage', 'monk_heal_all'],
+    ['idle', 'move', 'shoot', 'hurt', 'death', 'monk_heal_single', 'monk_shield_single', 'monk_buff_damage', 'monk_heal_all', 'monk_revive'],
     'src/features/player/monk_sprites',
     'Monk'
   );
   frameCount += validateClipFrames(
     monkAnims.effects ?? {},
-    ['monk_heal_single', 'monk_heal_all', 'monk_shield_single', 'monk_buff_damage'],
+    ['monk_heal_single', 'monk_heal_all', 'monk_shield_single', 'monk_buff_damage', 'monk_revive'],
     'src/features/player/monk_sprites',
     'Monk effect'
   );
