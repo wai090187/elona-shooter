@@ -466,7 +466,7 @@
       "releaseFrame": 4
     },
     "mage_lightning_chain": {
-      "fps": 9,
+      "fps": 10,
       "loop": false,
       "frames": [
         {
@@ -548,7 +548,11 @@
           }
         }
       ],
-      "releaseFrame": 4
+      "releaseFrame": 4,
+      "muzzleOffset": {
+        "x": 56,
+        "y": -157
+      }
     },
     "mage_frozen": {
       "fps": 9,

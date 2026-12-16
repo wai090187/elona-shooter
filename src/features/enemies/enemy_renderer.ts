@@ -4,9 +4,7 @@ import type { LoadedEnemyAtlas } from './enemy_atlas';
 export function renderEnemyActor(
   ctx: CanvasRenderingContext2D,
   atlas: LoadedEnemyAtlas,
-  enemy: TargetSnapshot,
-  aimX?: number,
-  aimY?: number
+  enemy: TargetSnapshot
 ): void {
   if (!enemy.alive && !enemy.dying) return;
 

@@ -83,6 +83,7 @@ function validateHeroStatsAndSkills(
     'pala_holy_jump',
     'pala_immortal',
   ]);
+  assert.equal(paladinStats.skills.shoot.stunDuration, 0.5);
   assert.equal(paladinStats.skills.pala_shield_bash.stunDuration, 2);
   assert.equal(paladinStats.skills.pala_holy_jump.stunDuration, 1);
   assert.equal(paladinStats.skills.pala_immortal.buffDuration, 4);
@@ -97,8 +98,26 @@ function validateHeroStatsAndSkills(
   ]) {
     assert.ok(VALID_ARMOR_TYPES.has(heroJson.armorType), heroName);
     assert.ok(VALID_DAMAGE_TYPES.has(heroJson.damageType), heroName);
+    if (typeof heroJson.attackCooldown === 'number' && heroJson.skills.shoot) {
+      assert.equal(heroJson.skills.shoot.cooldown, heroJson.attackCooldown, `${heroName} shoot cooldown`);
+    }
     if (heroName !== 'Monk') {
-      for (const skill of Object.values(heroJson.skills)) assert.ok(VALID_DAMAGE_TYPES.has(skill.damageType));
+      for (const [skillName, skill] of Object.entries(heroJson.skills)) {
+        assert.ok(VALID_DAMAGE_TYPES.has(skill.damageType), `${heroName}.${skillName}`);
+        if (typeof skill.damagePercent === 'number') {
+          assert.equal(
+            skill.damage,
+            Math.round((heroJson.baseDamage * skill.damagePercent) / 100),
+            `${heroName}.${skillName} derived damage`
+          );
+        }
+        if (skill.projectileType) {
+          assert.ok(
+            combatStats.projectiles[skill.projectileType],
+            `${heroName}.${skillName} missing combat projectile ${skill.projectileType}`
+          );
+        }
+      }
     }
   }
   assert.ok(playerStats.normalRange >= 80 && gunnerStats.normalRange >= 80 && mageStats.normalRange >= 80);
@@ -141,11 +160,30 @@ function validateCombatAndHeroBehavior(combatStats) {
   const paladinSrc = readSrc('src/features/player/paladin.ts');
   const paladinSkillsSrc = readSrc('src/features/player/paladin_skills.ts');
   const paladinFxSrc = readSrc('src/features/combat/paladin_fx_renderer.ts');
-  const squadSrc = readSrc('src/features/squad/squad_manager.ts');
-  const actorUpdaterSrc = readSrc('src/shared/actor/actor_updater.ts');
-  const combatSrc = readSrc('src/features/combat/combat.ts');
-  const projRendererSrc = readSrc('src/features/combat/projectile_renderer.ts');
-  const mageFxSrc = readSrc('src/features/combat/mage_fx_renderer.ts');
+  const squadMonkSrc = readSrc('src/features/squad/squad_monk_ai.ts');
+  const actorUpdaterSrc =
+    readSrc('src/shared/actor/actor_updater.ts') + '\n' + readSrc('src/shared/actor/actor_status.ts');
+  const combatSrc = [
+    readSrc('src/features/combat/combat.ts'),
+    readSrc('src/features/combat/combat_geometry.ts'),
+    readSrc('src/features/combat/combat_instant_skills.ts'),
+    readSrc('src/features/combat/combat_projectile_factory.ts'),
+    readSrc('src/features/combat/combat_projectile_updater.ts'),
+    readSrc('src/features/combat/combat_zone_updater.ts'),
+  ].join('\n');
+  const projRendererSrc = [
+    readSrc('src/features/combat/projectile_renderer.ts'),
+    readSrc('src/features/combat/archer_sword_projectile_renderer.ts'),
+    readSrc('src/features/combat/gunner_projectile_renderer.ts'),
+    readSrc('src/features/combat/sword_fx_renderer.ts'),
+    readSrc('src/features/combat/boss_fx_renderer.ts'),
+    readSrc('src/features/combat/combat_burst_fx_renderer.ts'),
+  ].join('\n');
+  const mageFxSrc = [
+    readSrc('src/features/combat/mage_fx_renderer.ts'),
+    readSrc('src/features/combat/mage_flame_carpet_renderer.ts'),
+    readSrc('src/features/combat/mage_impact_fx_renderer.ts'),
+  ].join('\n');
 
   for (const [heroName, src] of [['Archer', archerSrc], ['Gunner', gunnerSrc], ['Swordman', swordmanSrc], ['Paladin', paladinSrc]]) {
     const takeDmgSlice = src.slice(src.indexOf('takeDamage('), src.indexOf('private gainExp('));
@@ -172,6 +210,7 @@ function validateCombatAndHeroBehavior(combatStats) {
   assert.ok(
     paladinSkillsSrc.includes('applyDamageReduction') &&
       paladinSkillsSrc.includes('applyInvulnerable') &&
+      paladinSkillsSrc.includes("target.armorType === 'heavy'") &&
       paladinSkillsSrc.includes('.slice(0, 3)') &&
       paladinSkillsSrc.includes('pala_holy_jump_land') &&
       paladinFxSrc.includes('pala_earth_wave')
@@ -179,8 +218,8 @@ function validateCombatAndHeroBehavior(combatStats) {
   assert.equal(monkSrc.slice(monkSrc.indexOf('takeDamage('), monkSrc.indexOf('triggerAction(')).includes('this.hp'), false);
   assert.ok(
     monkSrc.indexOf("'monk_heal_single'") < monkSrc.indexOf("'monk_heal_all'") &&
-      squadSrc.includes("skill === 'monk_heal_single'") &&
-      squadSrc.includes('entry.snap.hp < entry.snap.maxHp')
+      squadMonkSrc.includes("skill === 'monk_heal_single'") &&
+      squadMonkSrc.includes('entry.snap.hp < entry.snap.maxHp')
   );
   assert.ok(
     readSrc('src/features/player/shared/hero_buffs.ts').includes('applyTimedShield') &&

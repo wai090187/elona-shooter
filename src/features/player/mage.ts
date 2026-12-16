@@ -703,13 +703,27 @@ export class MagePlayer {
         0,
         Math.min((clip.releaseFrame ?? clip.frames.length - 1) - 1, clip.frames.length - 1)
       );
-      this.frameTimer += dt;
-      while (this.frameTimer >= frameDuration) {
-        this.frameTimer -= frameDuration;
-        if (this.frameIndex < holdFrame) {
-          this.frameIndex++;
-        } else if (holdFrame > 0) {
-          this.frameIndex = Math.max(0, holdFrame - 1);
+      if (this.state === 'mage_lightning_chain' && holdFrame >= 3) {
+        const castProgress =
+          1 - this.castRemaining / Math.max(0.1, this.castTotal || 1);
+        if (castProgress < 0.22) {
+          this.frameIndex = 0;
+        } else if (castProgress < 0.48) {
+          this.frameIndex = 1;
+        } else if (castProgress < 0.72) {
+          this.frameIndex = 2;
+        } else {
+          this.frameIndex = Math.floor(castProgress * 22) % 2 === 0 ? 3 : 2;
+        }
+      } else {
+        this.frameTimer += dt;
+        while (this.frameTimer >= frameDuration) {
+          this.frameTimer -= frameDuration;
+          if (this.frameIndex < holdFrame) {
+            this.frameIndex++;
+          } else if (holdFrame > 0) {
+            this.frameIndex = Math.max(0, holdFrame - 1);
+          }
         }
       }
       if (this.castRemaining <= 0) {
@@ -815,7 +829,10 @@ export class MagePlayer {
     this.facing = shootDir;
     const offset = clip.muzzleOffset ?? { x: 64, y: -62 };
     const scale = runtimeConfig.mage.spriteScale;
-    const effectiveMuzzleX = Math.min(offset.x * scale, Math.max(10, Math.abs(aimX - this.x) * 0.45));
+    const effectiveMuzzleX =
+      action === 'mage_lightning_chain'
+        ? offset.x * scale
+        : Math.min(offset.x * scale, Math.max(10, Math.abs(aimX - this.x) * 0.45));
     const spawnX = this.x + shootDir * effectiveMuzzleX;
     const spawnY = this.y + offset.y * scale;
     const safeAimX = Math.abs(aimX - spawnX) < 12 ? spawnX + shootDir * 36 : aimX;

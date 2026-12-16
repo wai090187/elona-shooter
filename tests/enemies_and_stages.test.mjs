@@ -51,9 +51,16 @@ function validateMonstersAndBosses() {
   assert.ok(catShotStats.attackRangeX > monkeyThrowerStats.attackRangeX && catShotStats.projectileType === 'pellet');
   assert.ok(dragonBabyStats.hoverHeight > 0 && dragonBabyStats.hoverHeight < 60 && dragonBabyStats.projectileType === 'fireball');
 
-  const actorUpdaterSrc = readSrc('src/shared/actor/actor_updater.ts');
+  const actorUpdaterSrc = [
+    readSrc('src/shared/actor/actor_updater.ts'),
+    readSrc('src/shared/actor/actor_status.ts'),
+    readSrc('src/shared/actor/actor_combat_motion.ts'),
+  ].join('\n');
   const actorTypesSrc = readSrc('src/shared/actor/actor_types.ts');
-  const enemyMgrSrc = readSrc('src/features/enemies/enemy_manager.ts');
+  const enemyMgrSrc =
+    readSrc('src/features/enemies/enemy_manager.ts') +
+    '\n' +
+    readSrc('src/features/enemies/enemy_combat_bridge.ts');
   const enemyRendererSrc = readSrc('src/features/enemies/enemy_renderer.ts');
   const bossRendererSrc = readSrc('src/features/bosses/boss_renderer.ts');
   assert.ok(
@@ -76,8 +83,13 @@ function validateStageAndSquadRules() {
   const levelStats = readJson('src/features/levels/stats.json');
   const squadStats = readJson('src/features/squad/stats.json');
   const squadMgrSrc = readSrc('src/features/squad/squad_manager.ts');
-  const defenseStageSrc = readSrc('src/features/levels/defense_stage.ts');
-  const stageRendererSrc = readSrc('src/features/levels/stage_renderer.ts');
+  const squadSlotsSrc = readSrc('src/features/squad/squad_slots.ts');
+  const squadPassivesSrc = readSrc('src/features/squad/squad_passives.ts');
+  const squadRoutingSrc = readSrc('src/features/squad/squad_defense_routing.ts');
+  const squadMonkSrc = readSrc('src/features/squad/squad_monk_ai.ts');
+  const stagePopupsSrc = readSrc('src/features/levels/stage_popups.ts');
+  const stageHeroOverlaysSrc = readSrc('src/features/levels/stage_hero_overlays.ts');
+  const stageHudBarsSrc = readSrc('src/features/levels/stage_hud_bars.ts');
 
   assert.equal(levelStats.progression.totalMaps, 20);
   assert.equal(levelStats.progression.fixedPhasesPerMap, 3);
@@ -85,8 +97,8 @@ function validateStageAndSquadRules() {
   assert.equal(levelStats.progression.heroReviveSeconds, 10);
   assert.equal(levelStats.progression.showUnselectedHeroInfo, true);
   assert.ok(levelStats.barricadeX > squadStats.slots.ground_1.x && squadStats.slots.tower.x > levelStats.barricadeX);
-  assert.ok(defenseStageSrc.includes("color: isWeakSpot ? '#f97316'") && !defenseStageSrc.includes('x1.5 -'));
-  assert.ok(stageRendererSrc.includes('showUnselectedHeroInfo') && stageRendererSrc.includes('drawHeroBuffIcons'));
+  assert.ok(stagePopupsSrc.includes("color: isWeakSpot ? '#f97316'") && !stagePopupsSrc.includes('x1.5 -'));
+  assert.ok(stageHeroOverlaysSrc.includes('showUnselectedHeroInfo') && stageHudBarsSrc.includes('drawHeroBuffIcons'));
 
   assert.equal(squadStats.maxGroundTeammates, 4);
   assert.equal(squadStats.maxMeleeTeammates, 2);
@@ -95,18 +107,18 @@ function validateStageAndSquadRules() {
   assert.equal(squadStats.slots.wall.monkOnly, true);
   assert.deepEqual(Object.keys(squadStats.teamPassives), ['cook', 'insurance', 'rich', 'heal', 'shield']);
 
-  const applyHeroDmgSlice = squadMgrSrc.slice(squadMgrSrc.indexOf('private applyHeroDamage('), squadMgrSrc.indexOf('private damageCastle('));
-  const damageCastleSlice = squadMgrSrc.slice(squadMgrSrc.indexOf('private damageCastle('), squadMgrSrc.indexOf('private routeEnemyAttack('));
-  const monkExecSlice = squadMgrSrc.slice(squadMgrSrc.indexOf('private executeMonkSupportSkill('), squadMgrSrc.indexOf('\n  setPosition('));
+  const applyHeroDmgSlice = squadRoutingSrc.slice(squadRoutingSrc.indexOf('export function applyHeroDamage('), squadRoutingSrc.indexOf('export function damageCastle('));
+  const damageCastleSlice = squadRoutingSrc.slice(squadRoutingSrc.indexOf('export function damageCastle('), squadRoutingSrc.indexOf('export function routeEnemyAttack('));
+  const monkExecSlice = squadMonkSrc.slice(squadMonkSrc.indexOf('export function executeMonkSupportSkill('));
   assert.equal(applyHeroDmgSlice.includes('Insurance'), false);
   assert.ok(damageCastleSlice.includes('Insurance') && damageCastleSlice.includes('economy:add_copper'));
   assert.ok(monkExecSlice.includes("nonMonk.filter((entry) => entry.slotId !== 'tower')") && monkExecSlice.includes("entry.hero.heroClass !== 'monk'"));
   assert.ok(
     squadMgrSrc.includes("this.setSlot('ground_0', 'archer', false)") &&
       !squadMgrSrc.includes("this.setSlot('tower',") &&
-      squadMgrSrc.includes('shield: 0') &&
-      squadMgrSrc.includes('MagePlayer') &&
-      squadMgrSrc.includes('LANE_SLOT_IDS: readonly HeroSlotId[] = [...GROUND_SLOT_IDS, ...MELEE_SLOT_IDS]')
+      squadPassivesSrc.includes('shield: 0') &&
+      squadSlotsSrc.includes('MagePlayer') &&
+      squadSlotsSrc.includes('LANE_SLOT_IDS: readonly HeroSlotId[] = [...GROUND_SLOT_IDS, ...MELEE_SLOT_IDS]')
   );
   assert.ok(readSrc('src/shared/runtime_config/defaults.ts').includes("prevRevision < 2 && kind === 'goblin' && m.spriteScale > 0.5"));
   for (const kind of REGULAR_ENEMIES) {

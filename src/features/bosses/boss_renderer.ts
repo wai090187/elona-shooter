@@ -4,9 +4,7 @@ import type { LoadedBossAtlas } from './boss_atlas';
 export function renderBossActor(
   ctx: CanvasRenderingContext2D,
   atlas: LoadedBossAtlas,
-  boss: TargetSnapshot,
-  aimX?: number,
-  aimY?: number
+  boss: TargetSnapshot
 ): void {
   if (!boss.alive && !boss.dying) return;
 

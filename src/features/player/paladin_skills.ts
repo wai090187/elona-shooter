@@ -227,7 +227,12 @@ export function executePaladinSkillRelease(
     .sort((a, b) => Math.abs(a.x - impactX) - Math.abs(b.x - impactX))
     .slice(0, maxTargets);
 
+  const heavyStunDuration = Math.max(0, skillConfig.stunDuration ?? 0.5);
   for (const target of hitList) {
-    emitTargetHit(ctx, target, scaledDamage, damageType, 'pala_normal');
+    const stunDuration =
+      target.armorType === 'heavy' && heavyStunDuration > 0 ? heavyStunDuration : undefined;
+    emitTargetHit(ctx, target, scaledDamage, damageType, 'pala_normal', {
+      stunDuration,
+    });
   }
 }

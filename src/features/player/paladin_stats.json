@@ -26,7 +26,8 @@
       "projectileType": "pala_normal",
       "damageType": "crush",
       "damagePercent": 100,
-      "damage": 14
+      "damage": 14,
+      "stunDuration": 0.5
     },
     "pala_earth_wave": {
       "label": "Earth Wave",

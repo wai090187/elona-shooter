@@ -269,7 +269,11 @@ export function SkillCardSection({
         )}
         {typeof skill.stunDuration === 'number' && (
           <NumberInput
-            label="Thời gian choáng (s)"
+            label={
+              heroKey === 'paladin' && skillKey === 'shoot'
+                ? 'Choáng Heavy Armor (s)'
+                : 'Thời gian choáng (s)'
+            }
             value={skill.stunDuration}
             step={0.1}
             min={0.1}

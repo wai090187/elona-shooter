@@ -132,9 +132,9 @@ export function renderArenaFrame({
     if (entry.kind === 'hero') {
       renderDeployedHero(ctx, atlases, entry.snap, entry.snap.id === activeHeroId);
     } else if (isBossKind(entry.target.kind)) {
-      renderBossActor(ctx, atlases.boss, entry.target, aimX, aimY);
+      renderBossActor(ctx, atlases.boss, entry.target);
     } else {
-      renderEnemyActor(ctx, atlases.enemy, entry.target, aimX, aimY);
+      renderEnemyActor(ctx, atlases.enemy, entry.target);
     }
   }
 

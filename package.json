@@ -5,10 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
+    "prebuild": "node tools/update_repo_map.mjs --check --structure-only && node tools/sync_derived_stats.mjs --check",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "prelint": "node tools/update_repo_map.mjs --check --structure-only",
+    "lint": "eslint . && tsc --noEmit",
+    "lint:fix": "eslint . --fix && node tools/sync_derived_stats.mjs && node tools/update_repo_map.mjs",
+    "sync:stats": "node tools/sync_derived_stats.mjs",
+    "sync:stats:check": "node tools/sync_derived_stats.mjs --check",
+    "map:update": "node tools/update_repo_map.mjs",
+    "map:lookup": "node tools/query_repo_map.mjs",
+    "map:check": "node tools/update_repo_map.mjs --check",
+    "map:watch": "node tools/update_repo_map.mjs --watch",
+    "test:static": "node tests/player_animation.test.mjs",
+    "test:runtime": "tsx --test tests/runtime/*.test.ts",
+    "test": "npm run test:static && npm run test:runtime",
+    "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -23,14 +36,20 @@
     "motion": "^12.23.24"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "eslint-plugin-unused-imports": "^4.4.1",
     "tailwindcss": "^4.3.3",
+    "ts6": "npm:typescript@^6.0.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript-eslint": "^8.0.0"
   }
 }

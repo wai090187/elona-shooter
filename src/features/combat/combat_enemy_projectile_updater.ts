@@ -1,0 +1,95 @@
+import type { EventBus } from '../../shared/event_bus';
+import type {
+  ActiveEffect,
+  EnemyProjectile,
+  SpawnEnemyProjectilePayload,
+} from './combat_types';
+
+export function createEnemyProjectile(
+  id: number,
+  payload: SpawnEnemyProjectilePayload
+): EnemyProjectile {
+  const dist = Math.hypot(payload.targetX - payload.x, payload.targetY - payload.y);
+  const duration = Math.max(0.5, dist / Math.max(180, payload.speed));
+  return {
+    id,
+    kind: payload.kind,
+    startX: payload.x,
+    startY: payload.y,
+    targetX: payload.targetX,
+    targetY: payload.targetY,
+    laneY: payload.laneY ?? payload.targetY,
+    targetHeroId: payload.targetHeroId,
+    hitsWall: payload.hitsWall,
+    x: payload.x,
+    y: payload.y,
+    age: 0,
+    duration,
+    damage: payload.damage,
+    damageType: payload.damageType ?? 'crush',
+    rotation: 0,
+  };
+}
+
+export function stepEnemyProjectiles(params: {
+  bus: EventBus;
+  enemyProjectiles: readonly EnemyProjectile[];
+  dt: number;
+  allocId: () => number;
+  pushEffect: (effect: ActiveEffect) => void;
+}): EnemyProjectile[] {
+  const { bus, enemyProjectiles, dt, allocId, pushEffect } = params;
+  const surviving: EnemyProjectile[] = [];
+
+  for (const ep of enemyProjectiles) {
+    ep.age += dt;
+    const t = Math.min(1, ep.age / ep.duration);
+    ep.x = ep.startX + (ep.targetX - ep.startX) * t;
+    const linearY = ep.startY + (ep.targetY - ep.startY) * t;
+    const arcPeak = ep.kind === 'pellet' ? 14 : ep.kind === 'fireball' ? 18 : 58;
+    ep.y = linearY - 4 * arcPeak * t * (1 - t);
+    ep.rotation += dt * (ep.kind === 'pellet' ? 14 : ep.kind === 'fireball' ? 0 : 9);
+
+    if (t >= 1) {
+      if (ep.kind === 'bomb') {
+        pushEffect({
+          id: allocId(),
+          type: 'enemy_bomb_explosion',
+          x: ep.targetX,
+          y: ep.targetY,
+          direction: 1,
+          age: 0,
+          lifetime: 0.42,
+        });
+        bus.emit('combat:explosion', {
+          kind: 'grenade',
+          x: ep.targetX,
+          y: ep.targetY,
+        });
+      } else if (ep.kind === 'fireball') {
+        pushEffect({
+          id: allocId(),
+          type: 'enemy_fireball_impact',
+          x: ep.targetX,
+          y: ep.targetY,
+          direction: 1,
+          age: 0,
+          lifetime: 0.34,
+        });
+      }
+      bus.emit('level:target_attacked_player', {
+        damage: ep.damage,
+        damageType: ep.damageType,
+        isFlying: false,
+        attackerY: ep.laneY,
+        attackerX: ep.targetX,
+        targetHeroId: ep.targetHeroId,
+        hitsWall: ep.hitsWall,
+      });
+    } else {
+      surviving.push(ep);
+    }
+  }
+
+  return surviving;
+}
