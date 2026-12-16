@@ -152,13 +152,19 @@ function validateCombatAndHeroBehavior(combatStats) {
   assert.equal(combatStats.projectiles.wind_volley.slowPercent, 30);
   assert.ok((combatStats.projectiles.mage_bolt.splashRadius ?? 0) > 0);
 
-  const archerSrc = readSrc('src/features/player/player.ts');
-  const gunnerSrc = readSrc('src/features/player/gunner.ts');
-  const swordmanSrc = readSrc('src/features/player/swordman.ts');
-  const monkSrc = readSrc('src/features/player/monk.ts');
-  const mageSrc = readSrc('src/features/player/mage.ts');
-  const paladinSrc = readSrc('src/features/player/paladin.ts');
-  const paladinSkillsSrc = readSrc('src/features/player/paladin_skills.ts');
+  const sharedEventSrc = readSrc('src/features/player/shared/hero_event_bindings.ts');
+  const sharedSnapshotSrc = readSrc('src/features/player/shared/hero_state_snapshots.ts');
+  const sharedCoreSrc = sharedEventSrc + '\n' + sharedSnapshotSrc + '\n' + readSrc('src/features/player/shared/hero_actor_state.ts');
+  const archerSrc = readSrc('src/features/player/player.ts') + '\n' + readSrc('src/features/player/archer_combat.ts') + '\n' + sharedCoreSrc;
+  const gunnerSrc = readSrc('src/features/player/gunner.ts') + '\n' + readSrc('src/features/player/gunner_combat.ts') + '\n' + sharedCoreSrc;
+  const swordmanSrc = readSrc('src/features/player/swordman.ts') + '\n' + readSrc('src/features/player/swordman_combat.ts') + '\n' + sharedCoreSrc;
+  const monkSrc = readSrc('src/features/player/monk.ts') + '\n' + sharedCoreSrc;
+  const mageSrc = readSrc('src/features/player/mage.ts') + '\n' + readSrc('src/features/player/mage_combat.ts') + '\n' + sharedCoreSrc;
+  const paladinSrc = readSrc('src/features/player/paladin.ts') + '\n' + sharedCoreSrc;
+  const paladinSkillsSrc =
+    readSrc('src/features/player/paladin_skills.ts') +
+    '\n' +
+    readSrc('src/features/player/paladin_skill_effects.ts');
   const paladinFxSrc = readSrc('src/features/combat/paladin_fx_renderer.ts');
   const squadMonkSrc = readSrc('src/features/squad/squad_monk_ai.ts');
   const actorUpdaterSrc =
@@ -166,38 +172,47 @@ function validateCombatAndHeroBehavior(combatStats) {
   const combatSrc = [
     readSrc('src/features/combat/combat.ts'),
     readSrc('src/features/combat/combat_geometry.ts'),
+    readSrc('src/features/combat/combat_hit_emitter.ts'),
     readSrc('src/features/combat/combat_instant_skills.ts'),
+    readSrc('src/features/combat/combat_chain_skill.ts'),
+    readSrc('src/features/combat/combat_aoe_skills.ts'),
     readSrc('src/features/combat/combat_projectile_factory.ts'),
+    readSrc('src/features/combat/combat_skill_spawner.ts'),
     readSrc('src/features/combat/combat_projectile_updater.ts'),
+    readSrc('src/features/combat/combat_linear_updater.ts'),
     readSrc('src/features/combat/combat_zone_updater.ts'),
   ].join('\n');
   const projRendererSrc = [
     readSrc('src/features/combat/projectile_renderer.ts'),
     readSrc('src/features/combat/archer_sword_projectile_renderer.ts'),
     readSrc('src/features/combat/gunner_projectile_renderer.ts'),
+    readSrc('src/features/combat/gunner_heavy_fx_renderer.ts'),
     readSrc('src/features/combat/sword_fx_renderer.ts'),
     readSrc('src/features/combat/boss_fx_renderer.ts'),
+    readSrc('src/features/combat/boss_ghost_fx_renderer.ts'),
     readSrc('src/features/combat/combat_burst_fx_renderer.ts'),
+    readSrc('src/features/combat/combat_explosion_fx_renderer.ts'),
   ].join('\n');
   const mageFxSrc = [
     readSrc('src/features/combat/mage_fx_renderer.ts'),
     readSrc('src/features/combat/mage_flame_carpet_renderer.ts'),
     readSrc('src/features/combat/mage_impact_fx_renderer.ts'),
+    readSrc('src/features/combat/mage_strike_fx_renderer.ts'),
   ].join('\n');
 
   for (const [heroName, src] of [['Archer', archerSrc], ['Gunner', gunnerSrc], ['Swordman', swordmanSrc], ['Paladin', paladinSrc]]) {
     const takeDmgSlice = src.slice(src.indexOf('takeDamage('), src.indexOf('private gainExp('));
     assert.equal(takeDmgSlice.includes("enterState('hurt'"), false, `${heroName} takeDamage`);
-    assert.ok(takeDmgSlice.includes('this.hitFlashTimer ='), `${heroName} hitFlashTimer`);
+    assert.ok(takeDmgSlice.includes('this.s.hitFlashTimer =') || takeDmgSlice.includes('this.hitFlashTimer ='), `${heroName} hitFlashTimer`);
     assert.ok(src.includes('applyDamageBuff(') && src.includes('damageBuffRemaining'));
   }
   for (const [heroName, src] of [['Archer', archerSrc], ['Gunner', gunnerSrc], ['Swordman', swordmanSrc], ['Monk', monkSrc], ['Mage', mageSrc], ['Paladin', paladinSrc]]) {
-    assert.ok(src.includes('if (killerId !== this.id) return;') || heroName === 'Monk');
-    assert.ok(src.includes("'input:toggle_no_cooldown'") && src.includes('this.noCooldown && this.isFocusedHero'));
+    assert.ok(src.includes('if (killerId !== h.heroId) return;') || src.includes('if (killerId !== this.id) return;') || heroName === 'Monk');
+    assert.ok(src.includes("'input:toggle_no_cooldown'") && (src.includes('this.s.noCooldown && this.s.isFocusedHero') || src.includes('this.noCooldown && this.isFocusedHero')));
     assert.ok(src.includes('isSkillEnabled(') && src.includes('setSkillEnabled('));
   }
   assert.equal(archerSrc.includes('private isFocusedHero = true;'), false);
-  assert.ok(archerSrc.includes('this.isFocusedHero = !managedBySquad;') && archerSrc.includes('getNormalRange()'));
+  assert.ok((archerSrc.includes('isFocusedHero: focused') || archerSrc.includes('this.isFocusedHero = !managedBySquad;')) && archerSrc.includes('getNormalRange()'));
   assert.equal(archerSrc.includes('Math.min(this.x - 45') || gunnerSrc.includes('Math.min(this.x - 45'), false);
   assert.ok(gunnerSrc.includes('this.stageWidth * (2 / 3)') && gunnerSrc.includes('useAutoLinearBullet'));
   assert.ok(swordmanSrc.includes('comboStepFired') && swordmanSrc.includes('pursuitTargetId') && swordmanSrc.includes('skillConfig.dashDistance'));

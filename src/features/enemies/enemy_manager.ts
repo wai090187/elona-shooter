@@ -3,16 +3,12 @@ import {
   toTargetSnapshot,
   type EnemyActor,
 } from '../../shared/actor_factory';
-import { computeArmorDamage } from '../../shared/damage_matrix';
 import type { EventBus } from '../../shared/event_bus';
-import type { RegularEnemyKind, TargetSnapshot } from '../../shared/types';
+import type { ProjectileKind, RegularEnemyKind, TargetSnapshot } from '../../shared/types';
 import type { GroundBlocker } from '../squad/squad_manager';
-import {
-  applyHitToEnemyActor,
-  resolveEnemyBlocking,
-  spawnEnemyRangedAttack,
-} from './enemy_combat_bridge';
+import { applyHitToEnemyActor } from './enemy_combat_bridge';
 import { createRegularEnemyActor } from './enemy_spawner';
+import { tickEnemyActor } from './enemy_tick_callbacks';
 
 export class EnemyManager {
   private readonly bus: EventBus;
@@ -77,7 +73,7 @@ export class EnemyManager {
     targetId: number;
     damage: number;
     attackerId?: string;
-    projectileType?: import('../../shared/types').ProjectileKind;
+    projectileType?: ProjectileKind;
     knockbackX?: number;
     dotDps?: number;
     dotDuration?: number;
@@ -101,50 +97,15 @@ export class EnemyManager {
     if (this.paused) return;
 
     for (const enemy of this.enemies) {
-      const { effectiveStopX, blockedByHeroId, hitsWall } = resolveEnemyBlocking(
+      tickEnemyActor({
+        bus: this.bus,
         enemy,
-        this.stopX,
-        groundBlockers,
-        towerBlocker
-      );
-
-      enemy.update(
         dt,
-        effectiveStopX,
-        (damage, actor) => {
-          this.bus.emit('level:target_attacked_player', {
-            damage,
-            damageType: actor.damageType,
-            isFlying:
-              actor.hoverHeight >= 60 || actor.kind === 'bird' || actor.kind === 'bird_big',
-            attackerY: actor.y,
-            attackerX: actor.x,
-            targetHeroId: blockedByHeroId,
-            hitsWall,
-          });
-        },
-        (actor) => spawnEnemyRangedAttack(this.bus, actor, this.stopX, groundBlockers),
-        (actor, tickDamage, killerId, burnProjectileType) => {
-          const adjustedBurn = computeArmorDamage(tickDamage, 'magic', actor.armorType);
-          const died = actor.takeHit(adjustedBurn);
-          this.bus.emit('combat:dot_tick', {
-            x: actor.x,
-            y: actor.y - actor.hoverHeight - 28,
-            damage: adjustedBurn,
-            attackerId: killerId,
-            projectileType: burnProjectileType,
-          });
-          if (died) this.recordDefeated(actor, actor.score, killerId);
-        },
-        (actor) => {
-          this.bus.emit('combat:explosion', {
-            kind: 'grenade',
-            x: actor.x,
-            y: actor.y - 24,
-          });
-          this.recordDefeated(actor, 0, undefined);
-        }
-      );
+        stopX: this.stopX,
+        groundBlockers,
+        towerBlocker,
+        onDefeated: (actor, score, killerId) => this.recordDefeated(actor, score, killerId),
+      });
     }
 
     this.enemies = this.enemies.filter((e) => !e.finished);

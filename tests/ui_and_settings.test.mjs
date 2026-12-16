@@ -33,14 +33,26 @@ function validateModularArchitecture() {
 }
 
 function validateCoreUiAndAppWiring() {
-  const actionBarSrc = readSrc('src/ui/action_bar.tsx');
-  const hudSrc = readSrc('src/ui/hud.tsx');
-  const squadPanelSrc = readSrc('src/ui/squad_panel.tsx');
-  const inputSrc = readSrc('src/core/input.ts');
-  const eventsSrc = readSrc('src/shared/types/events_types.ts');
-  const useEngineSrc = readSrc('src/core/use_game_engine.ts');
+  const actionBarSrc = readSrc('src/ui/action_bar.tsx') + '\n' + readSrc('src/ui/action_bar_buttons.ts');
+  const hudSrc =
+    readSrc('src/ui/hud.tsx') +
+    '\n' +
+    readSrc('src/ui/hud_hero_vitals.tsx') +
+    '\n' +
+    readSrc('src/ui/hud_playback_controls.tsx');
+  const squadPanelSrc =
+    readSrc('src/ui/squad_panel.tsx') +
+    '\n' +
+    readSrc('src/ui/squad_slot_card.tsx') +
+    '\n' +
+    readSrc('src/ui/squad_slot_actions.tsx') +
+    '\n' +
+    readSrc('src/ui/squad_passives_section.tsx');
+  const inputSrc = readSrc('src/core/input.ts') + '\n' + readSrc('src/core/input_bindings.ts');
+  const eventsSrc = readSrc('src/shared/types/events_types.ts') + '\n' + readSrc('src/shared/types/player_events_types.ts');
+  const useEngineSrc = readSrc('src/core/use_game_engine.ts') + '\n' + readSrc('src/core/engine_atlases.ts');
   const useActionsSrc = readSrc('src/core/use_engine_actions.ts');
-  const arenaRendererSrc = readSrc('src/features/levels/arena_canvas_renderer.ts');
+  const arenaRendererSrc = readSrc('src/features/levels/arena_canvas_renderer.ts') + '\n' + readSrc('src/features/levels/stage_hero_renderer.ts');
   const appHeaderSrc = readSrc('src/ui/app_header.tsx');
   const appSrc = readSrc('src/App.tsx');
 
@@ -85,13 +97,29 @@ function validateSettingsUi() {
     const tabSrc = readSrc(`src/ui/settings/${tabFile}`);
     assert.ok(tabSrc.includes('SettingsFilterBar'), `Missing SettingsFilterBar in ${tabFile}`);
   }
-  const settingsModalSrc = readSrc('src/ui/settings_modal.tsx');
-  const settingsInputsSrc = readSrc('src/ui/settings/settings_inputs.tsx');
+  const settingsModalSrc =
+    readSrc('src/ui/settings_modal.tsx') +
+    '\n' +
+    readSrc('src/ui/settings/settings_tab_content.tsx') +
+    '\n' +
+    readSrc('src/ui/settings/use_settings_modal_state.ts');
+  const settingsInputsSrc =
+    readSrc('src/ui/settings/settings_inputs.tsx') +
+    '\n' +
+    readSrc('src/ui/settings/settings_select_inputs.tsx');
   const settingsFooterSrc = readSrc('src/ui/settings/settings_footer_section.tsx');
   const armorMatrixSrc = readSrc('src/ui/settings/sections/armor_matrix_section.tsx');
   const heroBaseSrc = readSrc('src/ui/settings/sections/hero_base_section.tsx');
-  const skillCardSrc = readSrc('src/ui/settings/sections/skill_card_section.tsx');
-  const monsterListSrc = readSrc('src/ui/settings/sections/monster_list_section.tsx');
+  const skillCardSrc =
+    readSrc('src/ui/settings/sections/skill_card_section.tsx') +
+    '\n' +
+    readSrc('src/ui/settings/sections/skill_card_extra_params.tsx') +
+    '\n' +
+    readSrc('src/ui/settings/sections/skill_card_projectile_params.tsx');
+  const monsterListSrc =
+    readSrc('src/ui/settings/sections/monster_list_section.tsx') +
+    '\n' +
+    readSrc('src/ui/settings/sections/monster_card_item.tsx');
   const bossListSrc = readSrc('src/ui/settings/sections/boss_list_section.tsx');
   const storageSrc = readSrc('src/shared/runtime_config/storage.ts');
 

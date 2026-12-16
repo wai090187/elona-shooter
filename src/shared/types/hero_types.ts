@@ -95,56 +95,6 @@ export type ProjectileKind =
   | 'pala_holy_jump'
   | 'pala_immortal';
 
-export interface SpriteFrameMeta {
-  file: string;
-  width: number;
-  height: number;
-  anchorX: number;
-  anchorY: number;
-  sourceBox?: { x: number; y: number; w: number; h: number };
-}
-
-export interface AnimationClipMeta {
-  fps: number;
-  loop: boolean;
-  releaseFrame?: number;
-  muzzleOffset?: { x: number; y: number };
-  frames: SpriteFrameMeta[];
-}
-
 export type MonkBuffKind = 'monk_shield_single' | 'monk_buff_damage' | 'monk_heal_all';
 
-export interface HeroSummary {
-  id: string;
-  heroClass: HeroClass;
-  slotId: HeroSlotId;
-  x: number;
-  y: number;
-  hp: number;
-  maxHp: number;
-  shield: number;
-  maxShield: number;
-  level: number;
-  exp: number;
-  expToNextLevel: number;
-  ammo: number;
-  maxAmmo: number;
-  reloadRemaining: number;
-  reloadTotal: number;
-  usesAmmo: boolean;
-  reviveRemaining: number;
-  reviveTotal: number;
-  damageBuffPercent?: number;
-  damageBuffRemaining?: number;
-  shieldBuffRemaining?: number;
-  healBuffRemaining?: number;
-  healBuffPerSec?: number;
-  damageReductionPercent?: number;
-  damageReductionRemaining?: number;
-  invulnerableRemaining?: number;
-  activeVisualBuff?: MonkBuffKind | null;
-  personalPassives: Record<PersonalPassiveId, number>;
-  state: PlayerActionState;
-  cooldowns: Record<string, number>;
-  disabledSkills?: string[];
-}
+export type { AnimationClipMeta, HeroSummary, SpriteFrameMeta } from './hero_summary_types';

@@ -1,4 +1,5 @@
 import type { MonkBuffKind } from '../../../shared/types';
+import { stepHeroBuffTimers, type MutableBuffTimerState } from './hero_buff_timers';
 
 export interface HeroBuffFields {
   damageBuffPercent: number;
@@ -13,200 +14,106 @@ export interface HeroBuffFields {
   buffVisualAge: number;
 }
 
+const createEmptyBuffTimers = (): MutableBuffTimerState => ({
+  damageBuffPercent: 0,
+  damageBuffRemaining: 0,
+  timedShieldAmount: 0,
+  shieldBuffRemaining: 0,
+  healBuffPerSec: 0,
+  healBuffRemaining: 0,
+  healTickTimer: 0,
+  damageReductionPercent: 0,
+  damageReductionRemaining: 0,
+  invulnerableRemaining: 0,
+  buffVisualAge: 0,
+});
+
 export class HeroBuffTracker {
-  private damageBuffPercent = 0;
-  private damageBuffRemaining = 0;
-
-  private timedShieldAmount = 0;
-  private shieldBuffRemaining = 0;
-
-  private healBuffPerSec = 0;
-  private healBuffRemaining = 0;
-  private healTickTimer = 0;
-
-  private damageReductionPercent = 0;
-  private damageReductionRemaining = 0;
-  private invulnerableRemaining = 0;
-
+  private timers: MutableBuffTimerState = createEmptyBuffTimers();
   private buffOrder: MonkBuffKind[] = [];
-  private buffVisualAge = 0;
 
   reset(): void {
-    this.damageBuffPercent = 0;
-    this.damageBuffRemaining = 0;
-    this.timedShieldAmount = 0;
-    this.shieldBuffRemaining = 0;
-    this.healBuffPerSec = 0;
-    this.healBuffRemaining = 0;
-    this.healTickTimer = 0;
-    this.damageReductionPercent = 0;
-    this.damageReductionRemaining = 0;
-    this.invulnerableRemaining = 0;
+    this.timers = createEmptyBuffTimers();
     this.buffOrder = [];
-    this.buffVisualAge = 0;
   }
 
   private pushBuffOrder(kind: MonkBuffKind): void {
     const prevTop = this.buffOrder[this.buffOrder.length - 1] ?? null;
     this.buffOrder = [...this.buffOrder.filter((entry) => entry !== kind), kind];
-    if (prevTop !== kind) {
-      this.buffVisualAge = 0;
-    }
+    if (prevTop !== kind) this.timers.buffVisualAge = 0;
   }
 
-  private removeBuffOrder(kind: MonkBuffKind): void {
+  private removeBuffOrder = (kind: MonkBuffKind): void => {
     const prevTop = this.buffOrder[this.buffOrder.length - 1] ?? null;
     this.buffOrder = this.buffOrder.filter((entry) => entry !== kind);
     const nextTop = this.buffOrder[this.buffOrder.length - 1] ?? null;
-    if (prevTop !== nextTop) {
-      this.buffVisualAge = 0;
-    }
-  }
+    if (prevTop !== nextTop) this.timers.buffVisualAge = 0;
+  };
 
   applyDamageBuff(percent: number, duration: number): void {
     if (percent <= 0 || duration <= 0) return;
-    this.damageBuffPercent = Math.max(this.damageBuffPercent, percent);
-    this.damageBuffRemaining = Math.max(this.damageBuffRemaining, duration);
+    this.timers.damageBuffPercent = Math.max(this.timers.damageBuffPercent, percent);
+    this.timers.damageBuffRemaining = Math.max(this.timers.damageBuffRemaining, duration);
     this.pushBuffOrder('monk_buff_damage');
   }
 
-  applyTimedShield(
-    amount: number,
-    duration: number,
-    currentShield: number,
-    maxShield: number
-  ): { nextShield: number; added: number } {
-    if (amount <= 0 || duration <= 0) {
-      return { nextShield: currentShield, added: 0 };
-    }
-    const bonus = Math.round(amount);
-    const nextShield = Math.min(maxShield, currentShield + bonus);
+  applyTimedShield(amount: number, duration: number, currentShield: number, maxShield: number): { nextShield: number; added: number } {
+    if (amount <= 0 || duration <= 0) return { nextShield: currentShield, added: 0 };
+    const nextShield = Math.min(maxShield, currentShield + Math.round(amount));
     const added = Math.max(0, nextShield - currentShield);
-    this.timedShieldAmount = Math.min(nextShield, this.timedShieldAmount + added);
-    this.shieldBuffRemaining = Math.max(this.shieldBuffRemaining, duration);
+    this.timers.timedShieldAmount = Math.min(nextShield, this.timers.timedShieldAmount + added);
+    this.timers.shieldBuffRemaining = Math.max(this.timers.shieldBuffRemaining, duration);
     this.pushBuffOrder('monk_shield_single');
     return { nextShield, added };
   }
 
   absorbShieldDamage(absorbed: number, remainingShield: number): void {
-    if (absorbed <= 0 || this.timedShieldAmount <= 0) return;
-    this.timedShieldAmount = Math.max(0, this.timedShieldAmount - absorbed);
-    if (this.timedShieldAmount <= 0 || remainingShield <= 0) {
-      this.timedShieldAmount = 0;
-      this.shieldBuffRemaining = 0;
+    if (absorbed <= 0 || this.timers.timedShieldAmount <= 0) return;
+    this.timers.timedShieldAmount = Math.max(0, this.timers.timedShieldAmount - absorbed);
+    if (this.timers.timedShieldAmount <= 0 || remainingShield <= 0) {
+      this.timers.timedShieldAmount = 0;
+      this.timers.shieldBuffRemaining = 0;
       this.removeBuffOrder('monk_shield_single');
     }
   }
 
   applyHealOverTime(healPerSec: number, duration: number): void {
     if (healPerSec <= 0 || duration <= 0) return;
-    this.healBuffPerSec = Math.max(this.healBuffPerSec, Math.round(healPerSec));
-    const wasActive = this.healBuffRemaining > 0;
-    this.healBuffRemaining = Math.max(this.healBuffRemaining, duration);
-    if (!wasActive) {
-      this.healTickTimer = 1.0;
-    }
+    this.timers.healBuffPerSec = Math.max(this.timers.healBuffPerSec, Math.round(healPerSec));
+    const wasActive = this.timers.healBuffRemaining > 0;
+    this.timers.healBuffRemaining = Math.max(this.timers.healBuffRemaining, duration);
+    if (!wasActive) this.timers.healTickTimer = 1.0;
     this.pushBuffOrder('monk_heal_all');
   }
 
   applyDamageReduction(percent: number, duration: number): void {
     if (percent <= 0 || duration <= 0) return;
-    this.damageReductionPercent = Math.max(this.damageReductionPercent, Math.min(90, percent));
-    this.damageReductionRemaining = Math.max(this.damageReductionRemaining, duration);
+    this.timers.damageReductionPercent = Math.max(this.timers.damageReductionPercent, Math.min(90, percent));
+    this.timers.damageReductionRemaining = Math.max(this.timers.damageReductionRemaining, duration);
   }
 
   applyInvulnerable(duration: number): void {
     if (duration <= 0) return;
-    this.invulnerableRemaining = Math.max(this.invulnerableRemaining, duration);
+    this.timers.invulnerableRemaining = Math.max(this.timers.invulnerableRemaining, duration);
   }
 
-  update(
-    dt: number,
-    currentShield: number
-  ): { nextShield: number; healTickAmount: number; stateDirty: boolean } {
-    let nextShield = currentShield;
-    let healTickAmount = 0;
-    let stateDirty = false;
-
-    if (this.buffOrder.length > 0) {
-      this.buffVisualAge += dt;
-    }
-
-    if (this.damageBuffRemaining > 0) {
-      this.damageBuffRemaining = Math.max(0, this.damageBuffRemaining - dt);
-      if (this.damageBuffRemaining <= 0) {
-        this.damageBuffPercent = 0;
-        this.removeBuffOrder('monk_buff_damage');
-        stateDirty = true;
-      }
-    }
-
-    if (this.shieldBuffRemaining > 0) {
-      if (nextShield <= 0) {
-        this.timedShieldAmount = 0;
-        this.shieldBuffRemaining = 0;
-        this.removeBuffOrder('monk_shield_single');
-        stateDirty = true;
-      } else {
-        this.shieldBuffRemaining = Math.max(0, this.shieldBuffRemaining - dt);
-        if (this.shieldBuffRemaining <= 0) {
-          nextShield = Math.max(0, nextShield - this.timedShieldAmount);
-          this.timedShieldAmount = 0;
-          this.removeBuffOrder('monk_shield_single');
-          stateDirty = true;
-        }
-      }
-    }
-
-    if (this.healBuffRemaining > 0) {
-      this.healBuffRemaining = Math.max(0, this.healBuffRemaining - dt);
-      this.healTickTimer -= dt;
-      while (this.healTickTimer <= 0.0001) {
-        healTickAmount += this.healBuffPerSec;
-        this.healTickTimer += 1.0;
-        if (this.healBuffRemaining <= 0) break;
-      }
-      if (this.healBuffRemaining <= 0) {
-        this.healBuffPerSec = 0;
-        this.healTickTimer = 0;
-        this.removeBuffOrder('monk_heal_all');
-        stateDirty = true;
-      }
-    }
-
-    if (this.damageReductionRemaining > 0) {
-      this.damageReductionRemaining = Math.max(0, this.damageReductionRemaining - dt);
-      if (this.damageReductionRemaining <= 0) {
-        this.damageReductionPercent = 0;
-        stateDirty = true;
-      }
-    }
-
-    if (this.invulnerableRemaining > 0) {
-      this.invulnerableRemaining = Math.max(0, this.invulnerableRemaining - dt);
-      if (this.invulnerableRemaining <= 0) {
-        stateDirty = true;
-      }
-    }
-
-    return { nextShield, healTickAmount, stateDirty };
+  update(dt: number, currentShield: number): { nextShield: number; healTickAmount: number; stateDirty: boolean } {
+    return stepHeroBuffTimers(this.timers, dt, currentShield, this.buffOrder.length > 0, this.removeBuffOrder);
   }
 
   getFields(): HeroBuffFields {
-    const activeVisualBuff =
-      this.buffOrder.length > 0 ? this.buffOrder[this.buffOrder.length - 1] : null;
+    const t = this.timers;
     return {
-      damageBuffPercent: this.damageBuffRemaining > 0 ? this.damageBuffPercent : 0,
-      damageBuffRemaining: this.damageBuffRemaining,
-      shieldBuffRemaining: this.shieldBuffRemaining,
-      healBuffRemaining: this.healBuffRemaining,
-      healBuffPerSec: this.healBuffRemaining > 0 ? this.healBuffPerSec : 0,
-      damageReductionPercent:
-        this.damageReductionRemaining > 0 ? this.damageReductionPercent : 0,
-      damageReductionRemaining: this.damageReductionRemaining,
-      invulnerableRemaining: this.invulnerableRemaining,
-      activeVisualBuff,
-      buffVisualAge: this.buffVisualAge,
+      damageBuffPercent: t.damageBuffRemaining > 0 ? t.damageBuffPercent : 0,
+      damageBuffRemaining: t.damageBuffRemaining,
+      shieldBuffRemaining: t.shieldBuffRemaining,
+      healBuffRemaining: t.healBuffRemaining,
+      healBuffPerSec: t.healBuffRemaining > 0 ? t.healBuffPerSec : 0,
+      damageReductionPercent: t.damageReductionRemaining > 0 ? t.damageReductionPercent : 0,
+      damageReductionRemaining: t.damageReductionRemaining,
+      invulnerableRemaining: t.invulnerableRemaining,
+      activeVisualBuff: this.buffOrder.length > 0 ? this.buffOrder[this.buffOrder.length - 1] : null,
+      buffVisualAge: t.buffVisualAge,
     };
   }
 }

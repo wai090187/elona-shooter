@@ -1,5 +1,6 @@
 import { runtimeConfig } from '../shared/runtime_config';
 import type { HeroClass, PlayerActionState } from '../shared/types';
+import { getHeroActionButtons, getHeroArsenalTitle } from './action_bar_buttons';
 
 interface ActionBarProps {
   heroClass: HeroClass;
@@ -12,94 +13,6 @@ interface ActionBarProps {
   onTriggerAction: (action: PlayerActionState) => void;
 }
 
-interface ActionButtonDef {
-  action: PlayerActionState;
-  label: string;
-  hotkey: string;
-  group: 'stance' | 'weapon';
-}
-
-function getArcherButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.archer.skills;
-  return [
-    { action: 'skill_ice_pierce', label: skills.skill_ice_pierce.label, hotkey: '1', group: 'weapon' },
-    { action: 'skill_ice_rain', label: skills.skill_ice_rain.label, hotkey: '2', group: 'weapon' },
-    { action: 'skill_fire_phoenix', label: skills.skill_fire_phoenix.label, hotkey: '3', group: 'weapon' },
-    { action: 'skill_wind_volley', label: skills.skill_wind_volley.label, hotkey: '4', group: 'weapon' },
-    { action: 'skill_light_beam', label: skills.skill_light_beam.label, hotkey: '5', group: 'weapon' },
-    { action: 'jump', label: 'Jump', hotkey: 'Space', group: 'stance' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
-function getGunnerButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.gunner.skills;
-  return [
-    { action: 'gun_pierce_recoil', label: skills.gun_pierce_recoil.label, hotkey: '1', group: 'weapon' },
-    { action: 'gun_bazooka', label: skills.gun_bazooka.label, hotkey: '2', group: 'weapon' },
-    { action: 'gun_shotgun', label: skills.gun_shotgun.label, hotkey: '3', group: 'weapon' },
-    { action: 'gun_flamethrower', label: skills.gun_flamethrower.label, hotkey: '4', group: 'weapon' },
-    { action: 'gun_grenade_trio', label: skills.gun_grenade_trio.label, hotkey: '5', group: 'weapon' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
-function getSwordmanButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.swordman.skills;
-  return [
-    { action: 'sword_fire', label: skills.sword_fire.label, hotkey: '1', group: 'weapon' },
-    { action: 'sword_tornado', label: skills.sword_tornado.label, hotkey: '2', group: 'weapon' },
-    { action: 'sword_lightning', label: skills.sword_lightning.label, hotkey: '3', group: 'weapon' },
-    { action: 'sword_wave', label: skills.sword_wave.label, hotkey: '4', group: 'weapon' },
-    { action: 'sword_pillar', label: skills.sword_pillar.label, hotkey: '5', group: 'weapon' },
-    { action: 'jump', label: 'Jump', hotkey: 'Space', group: 'stance' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
-function getMonkButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.monk.skills;
-  return [
-    { action: 'monk_heal_single', label: skills.monk_heal_single.label, hotkey: '1', group: 'weapon' },
-    { action: 'monk_shield_single', label: skills.monk_shield_single.label, hotkey: '2', group: 'weapon' },
-    { action: 'monk_buff_damage', label: skills.monk_buff_damage.label, hotkey: '3', group: 'weapon' },
-    { action: 'monk_heal_all', label: skills.monk_heal_all.label, hotkey: '4', group: 'weapon' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
-function getMageButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.mage.skills;
-  return [
-    { action: 'mage_beam', label: skills.mage_beam.label, hotkey: '1', group: 'weapon' },
-    { action: 'mage_lightning_chain', label: skills.mage_lightning_chain.label, hotkey: '2', group: 'weapon' },
-    { action: 'mage_frozen', label: skills.mage_frozen.label, hotkey: '3', group: 'weapon' },
-    { action: 'mage_flame', label: skills.mage_flame.label, hotkey: '4', group: 'weapon' },
-    { action: 'mage_lightning_strike', label: skills.mage_lightning_strike.label, hotkey: '5', group: 'weapon' },
-    { action: 'jump', label: 'Jump', hotkey: 'Space', group: 'stance' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
-function getPaladinButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.paladin.skills;
-  return [
-    { action: 'pala_earth_wave', label: skills.pala_earth_wave.label, hotkey: '1', group: 'weapon' },
-    { action: 'pala_shield', label: skills.pala_shield.label, hotkey: '2', group: 'weapon' },
-    { action: 'pala_shield_bash', label: skills.pala_shield_bash.label, hotkey: '3', group: 'weapon' },
-    { action: 'pala_holy_jump', label: skills.pala_holy_jump.label, hotkey: '4', group: 'weapon' },
-    { action: 'pala_immortal', label: skills.pala_immortal.label, hotkey: '5', group: 'weapon' },
-    { action: 'jump', label: 'Jump', hotkey: 'Space', group: 'stance' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
 export function ActionBar({
   heroClass,
   activeState,
@@ -110,18 +23,7 @@ export function ActionBar({
   disabledSkills,
   onTriggerAction,
 }: ActionBarProps) {
-  const buttons =
-    heroClass === 'gunner'
-      ? getGunnerButtons()
-      : heroClass === 'swordman'
-      ? getSwordmanButtons()
-      : heroClass === 'paladin'
-      ? getPaladinButtons()
-      : heroClass === 'monk'
-      ? getMonkButtons()
-      : heroClass === 'mage'
-      ? getMageButtons()
-      : getArcherButtons();
+  const buttons = getHeroActionButtons(heroClass);
   const weaponButtons = buttons.filter((b) => b.group === 'weapon');
   const stanceButtons = buttons.filter((b) => b.group === 'stance');
 
@@ -130,17 +32,7 @@ export function ActionBar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-medium text-slate-400">
-            {heroClass === 'gunner'
-              ? 'Gunner Arsenal'
-              : heroClass === 'swordman'
-              ? 'Swordman Blade Arts'
-              : heroClass === 'paladin'
-              ? 'Paladin Holy Arts'
-              : heroClass === 'monk'
-              ? 'Monk Wall Support'
-              : heroClass === 'mage'
-              ? 'Mage Arcane'
-              : 'Archer Bow'}
+            {getHeroArsenalTitle(heroClass)}
           </span>
           {weaponButtons.map((btn) => {
             const cd = cooldowns[btn.action] ?? 0;

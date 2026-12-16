@@ -28,18 +28,14 @@ export class AudioEngine {
       bus.on('player:bow_draw', () => this.playBowDraw()),
       bus.on('player:projectile_spawned', (payload) => this.playSkillAudio(payload.projectileType)),
       bus.on('player:melee_attack', (payload) => {
-        if (!payload.suppressAudio) {
-          this.playSkillAudio(payload.kind);
-        }
+        if (!payload.suppressAudio) this.playSkillAudio(payload.kind);
       }),
       bus.on('player:paladin_audio', ({ sound }) => this.playPaladinSound(sound)),
       bus.on('monk:support_cast', (payload) => this.playSkillAudio(payload.skill)),
       bus.on('player:reloading', () => this.clips.playClip(GUNNER_AUDIO_FILES.gunReload, 0.5, 160)),
       bus.on('combat:explosion', ({ kind }) => this.playExplosion(kind)),
       bus.on('combat:projectile_hit', () => this.playHit()),
-      bus.on('settings:updated', () => {
-        this.clips.preloadCustomAudioIds(collectConfiguredCustomAudioIds());
-      })
+      bus.on('settings:updated', () => this.clips.preloadCustomAudioIds(collectConfiguredCustomAudioIds()))
     );
   }
 
@@ -58,9 +54,7 @@ export class AudioEngine {
   }
 
   private playExplosion(kind: 'fire' | 'bazooka' | 'grenade'): void {
-    if (kind === 'grenade') {
-      this.clips.playClip(GUNNER_AUDIO_FILES.explosion, 0.52, 120);
-    }
+    if (kind === 'grenade') this.clips.playClip(GUNNER_AUDIO_FILES.explosion, 0.52, 120);
   }
 
   private playBowDraw(): void {

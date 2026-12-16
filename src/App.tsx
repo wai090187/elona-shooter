@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEngineActions } from './core/use_engine_actions';
 import { useGameEngine } from './core/use_game_engine';
-import type { HeroDamageReport } from './features/combat/damage_tracker';
 import type { HeroSlotId } from './shared/types';
 import { AppHeader } from './ui/app_header';
+import { ControlsGuideSection } from './ui/controls_guide_section';
 import { DamageSummaryModal } from './ui/damage_summary_modal';
 import { DefenseArenaSection } from './ui/defense_arena_section';
 import { SettingsModal } from './ui/settings_modal';
 import { SpriteInspector } from './ui/sprite_inspector';
 import { SquadPanel } from './ui/squad_panel';
 import { useCanvasInteraction } from './ui/use_canvas_interaction';
+import { useDamageReports } from './ui/use_damage_reports';
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -36,15 +37,7 @@ export default function App() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [damageSummaryOpen, setDamageSummaryOpen] = useState(false);
-  const [damageReports, setDamageReports] = useState<HeroDamageReport[]>([]);
-
-  useEffect(() => {
-    if (!damageSummaryOpen) return;
-    const sync = () => setDamageReports(engineRef.current?.damageTracker.getReports() ?? []);
-    sync();
-    const timer = window.setInterval(sync, 250);
-    return () => window.clearInterval(timer);
-  }, [damageSummaryOpen, engineRef]);
+  const { damageReports, resetDamageReports } = useDamageReports(engineRef, damageSummaryOpen);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -94,28 +87,15 @@ export default function App() {
             coinMultiplier={squadUi.coinMultiplier}
             totalCopper={currency.totalCopper}
             onSelectHero={(heroId) => engineRef.current?.bus.emit('squad:select_hero', { heroId })}
-            onSetSlot={(slotId, heroClass) =>
-              engineRef.current?.bus.emit('squad:set_slot', { slotId, heroClass })
-            }
+            onSetSlot={(slotId, heroClass) => engineRef.current?.bus.emit('squad:set_slot', { slotId, heroClass })}
             onStartPositioning={(slotId) => canvasInteraction.setPositioningSlotId(slotId)}
             onNudgePosition={(slotId, dx, dy) => {
               const slot = squadUi.slots.find((s) => s.slotId === slotId);
-              if (!slot) return;
-              engineRef.current?.bus.emit('squad:set_position', {
-                slotId,
-                x: slot.x + dx,
-                y: slot.y + dy,
-              });
+              if (slot) engineRef.current?.bus.emit('squad:set_position', { slotId, x: slot.x + dx, y: slot.y + dy });
             }}
-            onUpgradeTeamPassive={(passiveId) =>
-              engineRef.current?.bus.emit('squad:upgrade_team_passive', { passiveId })
-            }
-            onUpgradePersonalPassive={(heroId, passiveId) =>
-              engineRef.current?.bus.emit('squad:upgrade_personal_passive', { heroId, passiveId })
-            }
-            onToggleHeroSkill={(heroId, skillKey, enabled) =>
-              engineRef.current?.bus.emit('squad:toggle_hero_skill', { heroId, skillKey, enabled })
-            }
+            onUpgradeTeamPassive={(passiveId) => engineRef.current?.bus.emit('squad:upgrade_team_passive', { passiveId })}
+            onUpgradePersonalPassive={(heroId, passiveId) => engineRef.current?.bus.emit('squad:upgrade_personal_passive', { heroId, passiveId })}
+            onToggleHeroSkill={(heroId, skillKey, enabled) => engineRef.current?.bus.emit('squad:toggle_hero_skill', { heroId, skillKey, enabled })}
           />
         </div>
 
@@ -135,27 +115,7 @@ export default function App() {
           onSelectFrame={actions.handleSelectInspectorFrame}
         />
 
-        <section
-          id="controls-guide"
-          className="grid gap-6 border-t border-slate-800/80 pt-6 md:grid-cols-2"
-        >
-          <div>
-            <h3 className="font-display text-base font-semibold text-slate-100">
-              Watchtower &amp; Squad Controls
-            </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-              Click any deployed Archer, Gunner, Mage, Swordman, Paladin, or Wall Monk on the canvas (or in Squad &amp; Passives) to focus their skills. Swordman and Paladin can roam freely outside the wall and change rows with WASD/Arrows or canvas clicks.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-display text-base font-semibold text-slate-100">
-              Hero Arsenals
-            </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-              Archer unleashes elemental bow skills, Gunner fires 30-round bursts with heavy explosives, Mage casts arcane beams, lightning chains, frozen novas, and flame carpets, Swordman holds the frontline with 5 blade arts, Paladin protects with Earth Wave, Holy Aegis, Shield Bash, Holy Jump, and Immortal Guardian, and Monk stands atop the wall to heal, shield, and buff allies.
-            </p>
-          </div>
-        </section>
+        <ControlsGuideSection />
       </main>
 
       <SettingsModal
@@ -171,10 +131,7 @@ export default function App() {
         isOpen={damageSummaryOpen}
         onClose={() => setDamageSummaryOpen(false)}
         reports={damageReports}
-        onResetStats={() => {
-          engineRef.current?.damageTracker.reset();
-          setDamageReports(engineRef.current?.damageTracker.getReports() ?? []);
-        }}
+        onResetStats={resetDamageReports}
       />
     </div>
   );

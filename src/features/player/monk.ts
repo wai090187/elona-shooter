@@ -1,44 +1,23 @@
 import monkAnimationsData from './monk_animations.json';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
-import type {
-  AnimationClipMeta,
-  DamageType,
-  FacingDirection,
-  HeroClass,
-  HeroSlotId,
-  HeroSummary,
-  PersonalPassiveId,
-  PlayerActionState,
-  TargetSnapshot,
-} from '../../shared/types';
-import type { PlayerSnapshot } from './player';
-import { HeroBuffTracker } from './shared/hero_buffs';
+import type { AnimationClipMeta, DamageType, HeroClass, HeroSlotId, HeroSummary, PersonalPassiveId, PlayerActionState } from '../../shared/types';
+import { createHeroActorState, type HeroActorState } from './shared/hero_actor_state';
+import { clearCooldownMap, isHeroSkillEnabled, setHeroFocusedState, setHeroSkillEnabled } from './shared/hero_base_ops';
+import { advanceClipFrames, tickHeroCooldowns } from './shared/hero_clip_stepper';
+import { applyHeroExpGain, stepHeroBuffUpdate } from './shared/hero_lifecycle_ops';
+import { applyHeroFlatHeal, applyHeroFlatShield, applyHeroHealFraction, applyHeroShieldFraction } from './shared/hero_heal_and_shield';
+import { bindStandardHeroEvents } from './shared/hero_event_bindings';
+import { buildHeroSnapshot, buildHeroSummary, emitHeroStateChanged } from './shared/hero_state_snapshots';
+import type { PlayerSnapshot } from './shared/player_snapshot';
 
-export type MonkSkillId =
-  | 'monk_heal_single'
-  | 'monk_shield_single'
-  | 'monk_buff_damage'
-  | 'monk_heal_all';
-
+export type MonkSkillId = 'monk_heal_single' | 'monk_shield_single' | 'monk_buff_damage' | 'monk_heal_all';
 export interface MonkSupportHandlers {
   shouldAutoCast: (skill: MonkSkillId, hasEnemies: boolean) => boolean;
-  executeSupportSkill: (params: {
-    casterId: string;
-    skill: MonkSkillId;
-    power: number;
-    buffPercent: number;
-    buffDuration: number;
-  }) => Array<{ heroId: string; x: number; y: number; label: string }>;
+  executeSupportSkill: (params: { casterId: string; skill: MonkSkillId; power: number; buffPercent: number; buffDuration: number }) => Array<{ heroId: string; x: number; y: number; label: string }>;
 }
 
-const MONK_SKILLS: readonly MonkSkillId[] = [
-  'monk_heal_single',
-  'monk_heal_all',
-  'monk_shield_single',
-  'monk_buff_damage',
-];
-
+const MONK_SKILLS: readonly MonkSkillId[] = ['monk_heal_single', 'monk_heal_all', 'monk_shield_single', 'monk_buff_damage'];
 const CAST_STATES = new Set<PlayerActionState>(['shoot', ...MONK_SKILLS]);
 
 export class MonkPlayer {
@@ -48,570 +27,116 @@ export class MonkPlayer {
   slotId: HeroSlotId;
   private readonly bus: EventBus;
   private readonly supportHandlers: MonkSupportHandlers;
-  private groundY: number;
-  private x: number;
-  private y: number;
-  private facing: FacingDirection = runtimeConfig.monk.facing as FacingDirection;
-  private state: PlayerActionState = 'idle';
-  private frameIndex = 0;
-  private frameTimer = 0;
-  private releaseFiredForClip = false;
-
-  private hp: number = runtimeConfig.monk.maxHp;
-  private maxHp: number = runtimeConfig.monk.maxHp;
-  private shield = 0;
-  private maxShield = runtimeConfig.monk.maxHp;
-  private level = 1;
-  private exp = 0;
-  private expToNextLevel: number = runtimeConfig.monk.expBase ?? 100;
-  private expMultiplier = 1;
-
-  private autoFire = true;
-  private noCooldown = false;
-  private paused = false;
-  private isFocusedHero = false;
-  private lockedFrame: number | null = null;
+  private readonly s: HeroActorState;
   private hasActiveEnemies = false;
-  private manualAimX: number;
-  private manualAimY: number;
-  private readonly buffs = new HeroBuffTracker();
-
-  private personalPassives: Record<PersonalPassiveId, number> = {
-    damage: 0,
-    speed: 0,
-    reloading: 0,
-    ammo: 0,
-  };
-
-  private readonly cooldowns: Record<string, number> = {
-    monk_heal_single: 0,
-    monk_shield_single: 0,
-    monk_buff_damage: 0,
-    monk_heal_all: 0,
-  };
-  private readonly disabledSkills = new Set<string>();
-
   private unsubscribers: Array<() => void> = [];
 
-  constructor(
-    bus: EventBus,
-    groundY: number,
-    spawnX: number,
-    supportHandlers: MonkSupportHandlers,
-    id = 'main_monk_1',
-    slotId: HeroSlotId = 'wall'
-  ) {
-    this.id = id;
-    this.slotId = slotId;
-    this.bus = bus;
-    this.supportHandlers = supportHandlers;
-    this.groundY = groundY;
-    this.x = spawnX;
-    this.y = groundY;
-    this.manualAimX = spawnX - 180;
-    this.manualAimY = groundY + 90;
-
-    this.bindEvents();
+  constructor(bus: EventBus, groundY: number, spawnX: number, supportHandlers: MonkSupportHandlers, id = 'main_monk_1', slotId: HeroSlotId = 'wall') {
+    this.id = id; this.slotId = slotId; this.bus = bus; this.supportHandlers = supportHandlers;
+    this.s = createHeroActorState({
+      id, heroClass: 'monk', slotId, spawnX, groundY, facing: runtimeConfig.monk.facing as -1 | 1,
+      maxHp: runtimeConfig.monk.maxHp, expBase: runtimeConfig.monk.expBase ?? 100, spriteScale: runtimeConfig.monk.spriteScale,
+      aimOffsetX: -180, aimOffsetY: 90,
+      cooldowns: { monk_heal_single: 0, monk_shield_single: 0, monk_buff_damage: 0, monk_heal_all: 0 },
+    });
+    this.unsubscribers = bindStandardHeroEvents(bus, {
+      heroId: id, getIsFocused: () => this.s.isFocusedHero,
+      onAim: (x, y) => { this.s.manualAimX = x; this.s.manualAimY = y; this.s.aimX = x; this.s.aimY = y; },
+      onAction: (action) => this.triggerAction(action),
+      onToggleAutoFire: (en) => { this.s.autoFire = en; },
+      onToggleNoCooldown: (en) => { this.s.noCooldown = en; if (en && this.s.isFocusedHero) { clearCooldownMap(this.s.cooldowns); this.emitStateChanged(); } },
+      onTogglePause: (p) => { this.s.paused = p; if (!p) this.s.lockedFrame = null; },
+      onPreviewClip: (clip, fi) => {
+        if (!this.getClipMeta(clip)) return;
+        this.s.state = clip; this.s.frameIndex = fi ?? 0; this.s.frameTimer = 0; this.s.releaseFiredForClip = false;
+        this.s.lockedFrame = typeof fi === 'number' ? fi : null; this.emitStateChanged();
+      },
+      onTargetsUpdated: (t) => { this.hasActiveEnemies = t.length > 0; },
+      onBossesUpdated: (t) => { if (t.length > 0) this.hasActiveEnemies = true; },
+      onSettingsUpdated: () => {
+        const nextMax = Math.max(1, Math.round(runtimeConfig.monk.maxHp * (1 + (this.s.level - 1) * 0.1)));
+        this.s.maxHp = nextMax; this.s.maxShield = nextMax; this.s.hp = Math.min(nextMax, this.s.hp); this.s.shield = Math.min(nextMax, this.s.shield); this.emitStateChanged();
+      },
+    });
   }
 
-  private bindEvents(): void {
-    this.unsubscribers.push(
-      this.bus.on('input:aim', ({ x, y }) => {
-        this.manualAimX = x;
-        this.manualAimY = y;
-      }),
-      this.bus.on('input:action', ({ action, heroId }) => {
-        if (heroId && heroId !== this.id) return;
-        if (!heroId && !this.isFocusedHero) return;
-        this.triggerAction(action);
-      }),
-      this.bus.on('input:toggle_auto_fire', ({ enabled }) => {
-        this.autoFire = enabled;
-      }),
-      this.bus.on('input:toggle_no_cooldown', ({ enabled }) => {
-        this.noCooldown = enabled;
-        if (enabled && this.isFocusedHero) {
-          for (const key of Object.keys(this.cooldowns)) {
-            this.cooldowns[key] = 0;
-          }
-          this.emitStateChanged();
-        }
-      }),
-      this.bus.on('input:toggle_pause', ({ paused }) => {
-        this.paused = paused;
-        if (!paused) this.lockedFrame = null;
-      }),
-      this.bus.on('input:select_preview_clip', ({ clip, frameIndex }) => {
-        if (!this.isFocusedHero) return;
-        const defs = monkAnimationsData.animations as Record<string, AnimationClipMeta>;
-        if (!defs[clip]) return;
-        this.state = clip;
-        this.frameIndex = frameIndex ?? 0;
-        this.frameTimer = 0;
-        this.releaseFiredForClip = false;
-        this.lockedFrame = typeof frameIndex === 'number' ? frameIndex : null;
-        this.emitStateChanged();
-      }),
-      this.bus.on('level:targets_updated', ({ targets }) => {
-        this.syncEnemyPresence(targets);
-      }),
-      this.bus.on('level:bosses_updated', ({ targets }) => {
-        if (targets.length > 0) this.hasActiveEnemies = true;
-      }),
-      this.bus.on('settings:updated', () => {
-        const cfg = runtimeConfig.monk;
-        const levelMult = 1 + (this.level - 1) * 0.1;
-        this.maxHp = Math.max(1, Math.round(cfg.maxHp * levelMult));
-        this.maxShield = this.maxHp;
-        this.hp = Math.min(this.maxHp, this.hp);
-        this.shield = Math.min(this.maxShield, this.shield);
-        this.emitStateChanged();
-      })
-    );
-  }
-
-  private syncEnemyPresence(targets: TargetSnapshot[]): void {
-    this.hasActiveEnemies = targets.length > 0;
-  }
-
-  dispose(): void {
-    for (const unsub of this.unsubscribers) unsub();
-    this.unsubscribers = [];
-  }
-
-  setFocused(focused: boolean): void {
-    this.isFocusedHero = focused;
-    if (focused) {
-      if (this.noCooldown) {
-        for (const key of Object.keys(this.cooldowns)) {
-          this.cooldowns[key] = 0;
-        }
-      }
-      this.emitStateChanged();
-    }
-  }
-
-  setPosition(slotId: HeroSlotId, x: number, y: number): void {
-    this.slotId = slotId;
-    this.x = x;
-    this.groundY = y;
-    this.y = y;
-  }
-
-  setExpMultiplier(mult: number): void {
-    this.expMultiplier = Math.max(1, mult);
-  }
-
-  upgradePersonalPassive(passiveId: PersonalPassiveId): boolean {
-    if (passiveId === 'reloading' || passiveId === 'ammo') return false;
-    this.personalPassives[passiveId] = (this.personalPassives[passiveId] ?? 0) + 1;
-    return true;
-  }
-
-  setSkillEnabled(skillKey: string, enabled: boolean): void {
-    if (skillKey === 'shoot') return;
-    if (enabled) this.disabledSkills.delete(skillKey);
-    else this.disabledSkills.add(skillKey);
-    if (this.isFocusedHero) {
-      this.emitStateChanged();
-    }
-  }
-
-  isSkillEnabled(skillKey: string): boolean {
-    const cfg = runtimeConfig.monk.skills[skillKey];
-    if (cfg && cfg.enabled === false) return false;
-    return !this.disabledSkills.has(skillKey);
-  }
-
-  applyPhaseShield(fractionOfMaxHp: number): void {
-    if (fractionOfMaxHp <= 0) return;
-    const bonus = Math.max(1, Math.round(this.maxHp * fractionOfMaxHp));
-    this.shield = Math.min(this.maxShield, this.shield + bonus);
-  }
-
-  applyPhaseHeal(fractionOfMaxHp: number): void {
-    if (fractionOfMaxHp <= 0) return;
-    const heal = Math.max(1, Math.round(this.maxHp * fractionOfMaxHp));
-    this.hp = Math.min(this.maxHp, this.hp + heal);
-  }
-
-  applyFlatHeal(amount: number): number {
-    if (amount <= 0) return 0;
-    const prev = this.hp;
-    this.hp = Math.min(this.maxHp, this.hp + Math.round(amount));
-    return this.hp - prev;
-  }
-
-  applyFlatShield(amount: number): number {
-    if (amount <= 0) return 0;
-    const prev = this.shield;
-    this.shield = Math.min(this.maxShield, this.shield + Math.round(amount));
-    return this.shield - prev;
-  }
-
-  applyTimedShield(amount: number, duration: number): number {
-    if (amount <= 0 || duration <= 0) return 0;
-    const { nextShield, added } = this.buffs.applyTimedShield(
-      amount,
-      duration,
-      this.shield,
-      this.maxShield
-    );
-    this.shield = nextShield;
-    this.emitStateChanged();
-    return added;
-  }
-
-  applyHealOverTime(healPerSec: number, duration: number): void {
-    if (healPerSec <= 0 || duration <= 0) return;
-    this.buffs.applyHealOverTime(healPerSec, duration);
-    this.emitStateChanged();
-  }
-
-  isAlive(): boolean {
-    return this.hp > 0;
-  }
-
-  // Wall Monk is strictly untargetable and never takes damage from monsters or bosses.
-  takeDamage(
-    _damage: number,
-    _damageType?: DamageType
-  ): { mitigatedDamage: number; shieldAbsorbed: number; hpDamage: number } {
-    // Intentional no-op: Monk stands safely atop the Stone Castle Wall.
-    return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0 };
-  }
+  dispose(): void { for (const u of this.unsubscribers) u(); this.unsubscribers = []; }
+  setFocused(focused: boolean): void { setHeroFocusedState(this.s, focused, () => this.emitStateChanged()); }
+  setPosition(slotId: HeroSlotId, x: number, y: number): void { this.slotId = slotId; this.s.slotId = slotId; this.s.x = x; this.s.groundY = y; this.s.y = y; }
+  setExpMultiplier(mult: number): void { this.s.expMultiplier = Math.max(1, mult); }
+  upgradePersonalPassive(id: PersonalPassiveId): boolean { if (id === 'reloading' || id === 'ammo') return false; this.s.personalPassives[id] = (this.s.personalPassives[id] ?? 0) + 1; return true; }
+  setSkillEnabled(k: string, en: boolean): void { setHeroSkillEnabled(this.s, k, en, () => { if (this.s.isFocusedHero) this.emitStateChanged(); }); }
+  isSkillEnabled(k: string): boolean { return isHeroSkillEnabled(this.s, runtimeConfig.monk.skills, k); }
+  applyPhaseShield(f: number): void { applyHeroShieldFraction(this.s, f); }
+  applyPhaseHeal(f: number): void { applyHeroHealFraction(this.s, f); }
+  applyFlatHeal(a: number): number { return applyHeroFlatHeal(this.s, a); }
+  applyFlatShield(a: number): number { return applyHeroFlatShield(this.s, a); }
+  applyTimedShield(a: number, d: number): number { if (a <= 0 || d <= 0) return 0; const r = this.s.buffs.applyTimedShield(a, d, this.s.shield, this.s.maxShield); this.s.shield = r.nextShield; this.emitStateChanged(); return r.added; }
+  applyHealOverTime(h: number, d: number): void { if (h > 0 && d > 0) { this.s.buffs.applyHealOverTime(h, d); this.emitStateChanged(); } }
+  isAlive(): boolean { return this.s.hp > 0; }
+  takeDamage(_damage: number, _damageType?: DamageType) { return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0 }; }
 
   triggerAction(action: PlayerActionState): void {
-    if (this.hp <= 0) return;
-
-    const picked = action === 'shoot' ? this.pickBestReadySkill() : action;
+    if (this.s.hp <= 0) return;
+    const picked = action === 'shoot' ? MONK_SKILLS.find((sk) => this.isSkillEnabled(sk) && (this.s.cooldowns[sk] ?? 0) <= 0.05) ?? null : action;
     if (!picked) return;
-    const normalizedAction: PlayerActionState = picked;
-
-    if (
-      normalizedAction === 'hurt' ||
-      normalizedAction === 'death' ||
-      normalizedAction === 'idle'
-    ) {
-      this.enterState(normalizedAction);
-      return;
-    }
-
-    if (!CAST_STATES.has(normalizedAction)) return;
-    if (!this.isSkillEnabled(normalizedAction)) return;
-    const bypassCd = this.noCooldown && this.isFocusedHero;
-    if ((this.cooldowns[normalizedAction] ?? 0) > 0.05 && !bypassCd) return;
-    if (CAST_STATES.has(this.state) && !bypassCd) return;
-
-    this.enterState(normalizedAction);
-  }
-
-  private pickBestReadySkill(): MonkSkillId | null {
-    for (const skill of MONK_SKILLS) {
-      if (this.isSkillEnabled(skill) && (this.cooldowns[skill] ?? 0) <= 0.05) {
-        return skill;
-      }
-    }
-    return null;
+    if (picked === 'hurt' || picked === 'death' || picked === 'idle') { this.enterState(picked); return; }
+    if (!CAST_STATES.has(picked) || !this.isSkillEnabled(picked)) return;
+    const bypassCd = this.s.noCooldown && this.s.isFocusedHero;
+    if ((this.s.cooldowns[picked] ?? 0) > 0.05 && !bypassCd) return;
+    if (CAST_STATES.has(this.s.state) && !bypassCd) return;
+    this.enterState(picked);
   }
 
   private enterState(next: PlayerActionState): void {
-    this.state = next;
-    this.frameIndex = 0;
-    this.frameTimer = 0;
-    this.releaseFiredForClip = false;
-    this.lockedFrame = null;
-    if (this.isFocusedHero) {
-      this.emitStateChanged();
-    }
-  }
-
-  private getClipMeta(state: PlayerActionState): AnimationClipMeta {
-    const defs = monkAnimationsData.animations as Record<string, AnimationClipMeta>;
-    return defs[state] ?? defs.idle;
-  }
-
-  private getSpeedCooldownMultiplier(): number {
-    const step = (runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100;
-    return 1 + (this.personalPassives.speed ?? 0) * step;
-  }
-
-  private computeSupportPower(skill: MonkSkillId): {
-    power: number;
-    buffPercent: number;
-    buffDuration: number;
-  } {
-    const cfg = runtimeConfig.monk;
-    const skillCfg = cfg.skills[skill];
-    const levelMult = 1 + (this.level - 1) * 0.1;
-    const damageStep = (runtimeConfig.passives.personal.damage.stepPercent ?? 5) / 100;
-    const passiveMult = 1 + (this.personalPassives.damage ?? 0) * damageStep;
-    const dmgPct = skillCfg?.damagePercent ?? 100;
-    const power = Math.max(
-      1,
-      Math.round(cfg.baseDamage * (dmgPct / 100) * levelMult * passiveMult)
-    );
-    const defaultDuration =
-      skill === 'monk_shield_single' || skill === 'monk_heal_all' ? 5.0 : 8.0;
-    return {
-      power,
-      buffPercent: skillCfg?.buffPercent ?? 35,
-      buffDuration: skillCfg?.buffDuration ?? defaultDuration,
-    };
+    this.s.state = next; this.s.frameIndex = 0; this.s.frameTimer = 0; this.s.releaseFiredForClip = false; this.s.lockedFrame = null;
+    if (this.s.isFocusedHero) this.emitStateChanged();
   }
 
   private fireSupportRelease(skill: MonkSkillId): void {
-    const skillCfg = runtimeConfig.monk.skills[skill];
-    if (skillCfg) {
-      this.cooldowns[skill] =
-        this.noCooldown && this.isFocusedHero ? 0 : Math.max(0.2, skillCfg.cooldown);
-    }
-    const { power, buffPercent, buffDuration } = this.computeSupportPower(skill);
-    const targets = this.supportHandlers.executeSupportSkill({
-      casterId: this.id,
-      skill,
-      power,
-      buffPercent,
-      buffDuration,
-    });
+    const cfg = runtimeConfig.monk;
+    const skillCfg = cfg.skills[skill];
+    if (skillCfg) this.s.cooldowns[skill] = this.s.noCooldown && this.s.isFocusedHero ? 0 : Math.max(0.2, skillCfg.cooldown);
+    const levelMult = 1 + (this.s.level - 1) * 0.1;
+    const passiveMult = 1 + (this.s.personalPassives.damage ?? 0) * ((runtimeConfig.passives.personal.damage.stepPercent ?? 5) / 100);
+    const power = Math.max(1, Math.round(cfg.baseDamage * ((skillCfg?.damagePercent ?? 100) / 100) * levelMult * passiveMult));
+    const defaultDur = skill === 'monk_shield_single' || skill === 'monk_heal_all' ? 5.0 : 8.0;
+    const targets = this.supportHandlers.executeSupportSkill({ casterId: this.id, skill, power, buffPercent: skillCfg?.buffPercent ?? 35, buffDuration: skillCfg?.buffDuration ?? defaultDur });
     if (targets.length > 0) {
-      this.bus.emit('monk:support_cast', {
-        casterId: this.id,
-        skill,
-        targets,
-      });
-      this.gainExp(Math.max(1, Math.round(12 * this.expMultiplier)));
-    }
-  }
-
-  private gainExp(amount: number): void {
-    this.exp += amount;
-    let leveled = false;
-    while (this.exp >= this.expToNextLevel) {
-      this.exp -= this.expToNextLevel;
-      this.level += 1;
-      const growth = (runtimeConfig.monk.expGrowthPercent ?? 10) / 100;
-      this.expToNextLevel = Math.max(10, Math.round(this.expToNextLevel * (1 + growth)));
-      const levelMult = 1 + (this.level - 1) * 0.1;
-      const nextMaxHp = Math.max(1, Math.round(runtimeConfig.monk.maxHp * levelMult));
-      const hpDelta = Math.max(0, nextMaxHp - this.maxHp);
-      this.maxHp = nextMaxHp;
-      this.maxShield = nextMaxHp;
-      this.hp = Math.min(this.maxHp, this.hp + hpDelta);
-      leveled = true;
-    }
-    if (leveled) {
-      this.bus.emit('player:leveled_up', {
-        id: this.id,
-        level: this.level,
-        exp: this.exp,
-        expToNextLevel: this.expToNextLevel,
-        x: this.x,
-        y: this.y,
-      });
-    }
-    if (this.isFocusedHero) {
-      this.emitStateChanged();
+      this.bus.emit('monk:support_cast', { casterId: this.id, skill, targets });
+      applyHeroExpGain({ bus: this.bus, heroId: this.id, x: this.s.x, y: this.s.y, v: this.s, amount: Math.max(1, Math.round(12 * this.s.expMultiplier)), growthPercent: cfg.expGrowthPercent ?? 10, baseMaxHpForScaling: cfg.maxHp });
+      if (this.s.isFocusedHero) this.emitStateChanged();
     }
   }
 
   update(dt: number): void {
-    const buffStep = this.buffs.update(dt, this.shield);
-    this.shield = buffStep.nextShield;
-    if (buffStep.healTickAmount > 0 && this.hp > 0) {
-      const healed = this.applyFlatHeal(buffStep.healTickAmount);
-      if (healed > 0) {
-        this.bus.emit('monk:heal_tick', {
-          heroId: this.id,
-          x: this.x,
-          y: this.groundY,
-          amount: healed,
-        });
-      }
-    }
-
-    const cdMult = this.getSpeedCooldownMultiplier();
-    for (const key of Object.keys(this.cooldowns)) {
-      if (this.cooldowns[key] > 0) {
-        this.cooldowns[key] = Math.max(0, this.cooldowns[key] - dt * cdMult);
-      }
-    }
-
-    if (this.paused || this.lockedFrame !== null) return;
-
-    if (this.autoFire && this.state === 'idle') {
+    stepHeroBuffUpdate(this.bus, this.id, this.s.x, this.s.groundY, dt, this.s, () => this.emitStateChanged());
+    tickHeroCooldowns(this.s.cooldowns, dt, 1 + (this.s.personalPassives.speed ?? 0) * ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100));
+    if (this.s.paused || this.s.lockedFrame !== null) return;
+    if (this.s.autoFire && this.s.state === 'idle') {
       for (const skill of MONK_SKILLS) {
-        if (!this.isSkillEnabled(skill)) continue;
-        if ((this.cooldowns[skill] ?? 0) <= 0.05) {
-          if (this.supportHandlers.shouldAutoCast(skill, this.hasActiveEnemies)) {
-            this.enterState(skill);
-            break;
-          }
+        if (this.isSkillEnabled(skill) && (this.s.cooldowns[skill] ?? 0) <= 0.05 && this.supportHandlers.shouldAutoCast(skill, this.hasActiveEnemies)) {
+          this.enterState(skill); break;
         }
       }
     }
-
-    const clip = this.getClipMeta(this.state);
-    const frameDuration = 1 / Math.max(1, clip.fps);
-    this.frameTimer += dt;
-
-    while (this.frameTimer >= frameDuration) {
-      this.frameTimer -= frameDuration;
-
-      if (
-        !this.releaseFiredForClip &&
-        typeof clip.releaseFrame === 'number' &&
-        this.frameIndex >= clip.releaseFrame &&
-        MONK_SKILLS.includes(this.state as MonkSkillId)
-      ) {
-        this.releaseFiredForClip = true;
-        this.fireSupportRelease(this.state as MonkSkillId);
-      }
-
-      if (this.frameIndex + 1 < clip.frames.length) {
-        this.frameIndex += 1;
-      } else if (clip.loop) {
-        this.frameIndex = 0;
-      } else if (this.state === 'death') {
-        this.frameIndex = clip.frames.length - 1;
-      } else {
-        this.enterState('idle');
-        return;
-      }
-    }
-
-    if (this.isFocusedHero) {
-      this.emitStateChanged();
-    }
+    const step = advanceClipFrames({
+      clip: this.getClipMeta(this.s.state), dt, state: this.s.state, frameIndex: this.s.frameIndex, frameTimer: this.s.frameTimer,
+      releaseFiredForClip: this.s.releaseFiredForClip, speedMult: 1,
+      onRelease: () => { if (MONK_SKILLS.includes(this.s.state as MonkSkillId)) this.fireSupportRelease(this.s.state as MonkSkillId); },
+      onFinishNonLoop: () => this.enterState('idle'),
+    });
+    if (!step.finished) { this.s.frameIndex = step.frameIndex; this.s.frameTimer = step.frameTimer; this.s.releaseFiredForClip = step.releaseFiredForClip; if (this.s.isFocusedHero) this.emitStateChanged(); }
   }
 
   resetProgress(): void {
     const cfg = runtimeConfig.monk;
-    this.level = 1;
-    this.exp = 0;
-    this.expToNextLevel = cfg.expBase ?? 100;
-    this.maxHp = cfg.maxHp;
-    this.hp = cfg.maxHp;
-    this.shield = 0;
-    this.maxShield = cfg.maxHp;
-    this.buffs.reset();
-    this.personalPassives = { damage: 0, speed: 0, reloading: 0, ammo: 0 };
-    for (const key of Object.keys(this.cooldowns)) {
-      this.cooldowns[key] = 0;
-    }
-    this.enterState('idle');
+    this.s.level = 1; this.s.exp = 0; this.s.expToNextLevel = cfg.expBase ?? 100; this.s.maxHp = cfg.maxHp; this.s.hp = cfg.maxHp; this.s.shield = 0; this.s.maxShield = cfg.maxHp;
+    this.s.buffs.reset(); this.s.personalPassives = { damage: 0, speed: 0, reloading: 0, ammo: 0 }; clearCooldownMap(this.s.cooldowns); this.enterState('idle');
   }
-
-  revive(): void {
-    this.hp = this.maxHp;
-    this.buffs.reset();
-    this.enterState('idle');
-  }
-
-  getSummary(): HeroSummary {
-    const buffFields = this.buffs.getFields();
-    return {
-      id: this.id,
-      heroClass: this.heroClass,
-      slotId: this.slotId,
-      x: this.x,
-      y: this.y,
-      hp: this.hp,
-      maxHp: this.maxHp,
-      shield: this.shield,
-      maxShield: this.maxShield,
-      level: this.level,
-      exp: this.exp,
-      expToNextLevel: this.expToNextLevel,
-      ammo: 0,
-      maxAmmo: 0,
-      reloadRemaining: 0,
-      reloadTotal: 0,
-      usesAmmo: false,
-      reviveRemaining: 0,
-      reviveTotal: 0,
-      damageBuffPercent: buffFields.damageBuffPercent,
-      damageBuffRemaining: buffFields.damageBuffRemaining,
-      shieldBuffRemaining: buffFields.shieldBuffRemaining,
-      healBuffRemaining: buffFields.healBuffRemaining,
-      healBuffPerSec: buffFields.healBuffPerSec,
-      activeVisualBuff: buffFields.activeVisualBuff,
-      personalPassives: { ...this.personalPassives },
-      state: this.state,
-      cooldowns: { ...this.cooldowns },
-      disabledSkills: Array.from(this.disabledSkills),
-    };
-  }
-
-  getSnapshot(): PlayerSnapshot {
-    const buffFields = this.buffs.getFields();
-    return {
-      id: this.id,
-      heroClass: this.heroClass,
-      slotId: this.slotId,
-      x: this.x,
-      y: this.y,
-      groundY: this.groundY,
-      facing: this.facing,
-      state: this.state,
-      frameIndex: this.frameIndex,
-      hp: this.hp,
-      maxHp: this.maxHp,
-      shield: this.shield,
-      maxShield: this.maxShield,
-      level: this.level,
-      exp: this.exp,
-      expToNextLevel: this.expToNextLevel,
-      ammo: 0,
-      maxAmmo: 0,
-      reloadRemaining: 0,
-      reloadTotal: 0,
-      usesAmmo: false,
-      reviveRemaining: 0,
-      reviveTotal: 0,
-      spriteScale: runtimeConfig.monk.spriteScale,
-      muzzleFlashTimer: 0,
-      recoilOffsetX: 0,
-      hitFlashTimer: 0,
-      damageBuffPercent: buffFields.damageBuffPercent,
-      damageBuffRemaining: buffFields.damageBuffRemaining,
-      shieldBuffRemaining: buffFields.shieldBuffRemaining,
-      healBuffRemaining: buffFields.healBuffRemaining,
-      healBuffPerSec: buffFields.healBuffPerSec,
-      activeVisualBuff: buffFields.activeVisualBuff,
-      buffVisualAge: buffFields.buffVisualAge,
-      autoFire: this.autoFire,
-      aimX: this.manualAimX,
-      aimY: this.manualAimY,
-    };
-  }
-
-  private emitStateChanged(): void {
-    const clip = this.getClipMeta(this.state);
-    const buffFields = this.buffs.getFields();
-    this.bus.emit('player:state_changed', {
-      id: this.id,
-      heroClass: this.heroClass,
-      state: this.state,
-      frameIndex: this.frameIndex,
-      totalFrames: clip.frames.length,
-      hp: this.hp,
-      maxHp: this.maxHp,
-      shield: this.shield,
-      maxShield: this.maxShield,
-      level: this.level,
-      exp: this.exp,
-      expToNextLevel: this.expToNextLevel,
-      ammo: 0,
-      maxAmmo: 0,
-      reloadRemaining: 0,
-      damageBuffPercent: buffFields.damageBuffPercent,
-      damageBuffRemaining: buffFields.damageBuffRemaining,
-      shieldBuffRemaining: buffFields.shieldBuffRemaining,
-      healBuffRemaining: buffFields.healBuffRemaining,
-      healBuffPerSec: buffFields.healBuffPerSec,
-      cooldowns: { ...this.cooldowns },
-      disabledSkills: Array.from(this.disabledSkills),
-    });
-  }
+  revive(): void { this.s.hp = this.s.maxHp; this.s.buffs.reset(); this.enterState('idle'); }
+  getSummary(): HeroSummary { return buildHeroSummary(this.s, false); }
+  getSnapshot(): PlayerSnapshot { return buildHeroSnapshot(this.s); }
+  private getClipMeta(state: PlayerActionState): AnimationClipMeta { return (monkAnimationsData.animations as Record<string, AnimationClipMeta>)[state] ?? monkAnimationsData.animations.idle; }
+  private emitStateChanged(): void { emitHeroStateChanged(this.bus, this.s, this.getClipMeta(this.s.state).frames.length); }
 }

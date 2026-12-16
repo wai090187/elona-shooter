@@ -1,13 +1,12 @@
 import squadStats from './stats.json';
-import levelStats from '../levels/stats.json';
 import type { EventBus } from '../../shared/event_bus';
 import type { HeroClass, HeroSlotId } from '../../shared/types';
-import { ArcherPlayer } from '../player/player';
-import { GunnerPlayer } from '../player/gunner';
-import { MagePlayer } from '../player/mage';
-import { MonkPlayer, type MonkSupportHandlers } from '../player/monk';
-import { PaladinPlayer } from '../player/paladin';
-import { SwordmanPlayer } from '../player/swordman';
+import type { GunnerPlayer } from '../player/gunner';
+import type { MagePlayer } from '../player/mage';
+import type { MonkPlayer, MonkSupportHandlers } from '../player/monk';
+import type { PaladinPlayer } from '../player/paladin';
+import type { ArcherPlayer } from '../player/player';
+import type { SwordmanPlayer } from '../player/swordman';
 
 export type HeroController =
   | ArcherPlayer
@@ -16,6 +15,18 @@ export type HeroController =
   | PaladinPlayer
   | MonkPlayer
   | MagePlayer;
+
+export interface CreateHeroParams {
+  bus: EventBus;
+  stageWidth: number;
+  slotId: HeroSlotId;
+  heroClass: HeroClass;
+  pos: { x: number; y: number };
+  id: string;
+  monkBridge: MonkSupportHandlers;
+}
+
+export type HeroFactory = (params: CreateHeroParams) => HeroController;
 
 export const GROUND_SLOT_IDS: readonly HeroSlotId[] = [
   'ground_0',
@@ -97,82 +108,4 @@ export function clampSlotCoordinates(
     x: Math.round(Math.max(bounds.minX, Math.min(bounds.maxX, x))),
     y: Math.round(Math.max(bounds.minY, Math.min(bounds.maxY, y))),
   };
-}
-
-export function createHeroForSlot(params: {
-  bus: EventBus;
-  stageWidth: number;
-  slotId: HeroSlotId;
-  heroClass: HeroClass;
-  pos: { x: number; y: number };
-  id: string;
-  monkBridge: MonkSupportHandlers;
-}): HeroController {
-  const { bus, stageWidth, slotId, heroClass, pos, id, monkBridge } = params;
-  if (heroClass === 'archer') {
-    return new ArcherPlayer(bus, stageWidth, pos.y, pos.x, id, slotId, true);
-  }
-  if (heroClass === 'gunner') {
-    return new GunnerPlayer(bus, stageWidth, pos.y, pos.x, id, slotId);
-  }
-  if (heroClass === 'swordman') {
-    return new SwordmanPlayer(bus, stageWidth, pos.y, pos.x, id, slotId);
-  }
-  if (heroClass === 'paladin') {
-    return new PaladinPlayer(bus, stageWidth, pos.y, pos.x, id, slotId);
-  }
-  if (heroClass === 'mage') {
-    return new MagePlayer(bus, stageWidth, pos.y, pos.x, id, slotId);
-  }
-  return new MonkPlayer(bus, pos.y, pos.x, monkBridge, id, slotId);
-}
-
-export function buildSlotLayouts(
-  slotPositions: ReadonlyMap<HeroSlotId, { x: number; y: number }>,
-  heroes: ReadonlyMap<HeroSlotId, HeroController>
-): SlotLayoutEntry[] {
-  return ALL_SLOT_IDS.map((slotId) => {
-    const cfg = (
-      squadStats.slots as Record<
-        HeroSlotId,
-        { label: string; isTower: boolean; isWall?: boolean; meleeOnly?: boolean; monkOnly?: boolean }
-      >
-    )[slotId];
-    const pos = slotPositions.get(slotId) ?? {
-      x: levelStats.playerSpawnX,
-      y: levelStats.playerSpawnY,
-    };
-    const hero = heroes.get(slotId);
-    return {
-      slotId,
-      label: cfg.label,
-      x: pos.x,
-      y: pos.y,
-      isTower: cfg.isTower,
-      isWall: Boolean(cfg.isWall),
-      meleeOnly: Boolean(cfg.meleeOnly),
-      monkOnly: Boolean(cfg.monkOnly),
-      heroClass: hero?.heroClass ?? null,
-    };
-  });
-}
-
-export function collectGroundBlockers(
-  heroes: ReadonlyMap<HeroSlotId, HeroController>
-): GroundBlocker[] {
-  const blockers: GroundBlocker[] = [];
-  for (const slotId of LANE_SLOT_IDS) {
-    const hero = heroes.get(slotId);
-    if (!hero || !hero.isAlive()) continue;
-    const snap = hero.getSnapshot();
-    const melee = isMeleeHeroClass(hero.heroClass);
-    blockers.push({
-      heroId: hero.id,
-      x: snap.x,
-      y: snap.groundY,
-      hitRangeY: melee ? 46 : 38,
-      isMelee: melee,
-    });
-  }
-  return blockers;
 }

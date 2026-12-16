@@ -61,7 +61,7 @@ function validateMonstersAndBosses() {
     readSrc('src/features/enemies/enemy_manager.ts') +
     '\n' +
     readSrc('src/features/enemies/enemy_combat_bridge.ts');
-  const enemyRendererSrc = readSrc('src/features/enemies/enemy_renderer.ts');
+  const enemyRendererSrc = readSrc('src/features/enemies/enemy_renderer.ts') + '\n' + readSrc('src/shared/actor/actor_status_renderer.ts');
   const bossRendererSrc = readSrc('src/features/bosses/boss_renderer.ts');
   assert.ok(
     actorUpdaterSrc.includes("if (actor.animState !== 'attack')") &&
@@ -73,7 +73,7 @@ function validateMonstersAndBosses() {
       actorUpdaterSrc.includes('triggerSuicideExplosion') &&
       actorTypesSrc.includes('actor.spriteScale = s.spriteScale') &&
       enemyMgrSrc.includes('if (!enemy.suicideBomb)') &&
-      enemyRendererSrc.includes('enemy.frozen') &&
+      (enemyRendererSrc.includes('enemy.frozen') || enemyRendererSrc.includes('target.frozen')) &&
       !enemyRendererSrc.includes('weakSpotOffsetX') &&
       !bossRendererSrc.includes('weakSpotOffsetX')
   );
@@ -113,14 +113,15 @@ function validateStageAndSquadRules() {
   assert.equal(applyHeroDmgSlice.includes('Insurance'), false);
   assert.ok(damageCastleSlice.includes('Insurance') && damageCastleSlice.includes('economy:add_copper'));
   assert.ok(monkExecSlice.includes("nonMonk.filter((entry) => entry.slotId !== 'tower')") && monkExecSlice.includes("entry.hero.heroClass !== 'monk'"));
+  const heroFactorySrc = readSrc('src/core/hero_factory.ts');
   assert.ok(
     squadMgrSrc.includes("this.setSlot('ground_0', 'archer', false)") &&
       !squadMgrSrc.includes("this.setSlot('tower',") &&
       squadPassivesSrc.includes('shield: 0') &&
-      squadSlotsSrc.includes('MagePlayer') &&
+      heroFactorySrc.includes('MagePlayer') &&
       squadSlotsSrc.includes('LANE_SLOT_IDS: readonly HeroSlotId[] = [...GROUND_SLOT_IDS, ...MELEE_SLOT_IDS]')
   );
-  assert.ok(readSrc('src/shared/runtime_config/defaults.ts').includes("prevRevision < 2 && kind === 'goblin' && m.spriteScale > 0.5"));
+  assert.ok((readSrc('src/shared/runtime_config/defaults.ts') + '\n' + readSrc('src/shared/runtime_config/normalize.ts')).includes("prevRevision < 2 && kind === 'goblin' && m.spriteScale > 0.5"));
   for (const kind of REGULAR_ENEMIES) {
     const s = readJson(`src/features/enemies/${kind}/stats.json`);
     assert.ok(s.armorType && s.damageType);

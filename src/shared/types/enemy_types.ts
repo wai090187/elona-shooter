@@ -16,6 +16,10 @@ export type BossKind = 'slime_boss' | 'ghost_blade';
 
 export type EnemyKind = RegularEnemyKind | BossKind;
 
+export function isBossKind(kind: EnemyKind): kind is BossKind {
+  return kind === 'slime_boss' || kind === 'ghost_blade';
+}
+
 export type EnemyAnimState = 'move' | 'attack' | 'hurt' | 'death' | 'stealth';
 
 export type EnemyProjectileKind = 'stone' | 'bomb' | 'pellet' | 'fireball';

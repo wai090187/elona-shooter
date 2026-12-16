@@ -1,3 +1,4 @@
+import { renderTargetStatusOverlays } from '../../shared/actor/actor_status_renderer';
 import type { RegularEnemyKind, TargetSnapshot } from '../../shared/types';
 import type { LoadedEnemyAtlas } from './enemy_atlas';
 
@@ -72,71 +73,8 @@ export function renderEnemyActor(
     ctx.drawImage(img, x - drawW / 2, drawY - drawH + 5, drawW, drawH);
   }
 
-  if (enemy.alive && enemy.burning) {
-    const t = Date.now() * 0.012;
-    for (let i = 0; i < 3; i++) {
-      const fx = x + (i - 1) * 9 + Math.sin(t + i * 2) * 3;
-      const fy = drawY - 12 - ((t * 6 + i * 8) % 18);
-      ctx.fillStyle = i === 1 ? 'rgba(254, 240, 138, 0.88)' : 'rgba(249, 115, 22, 0.85)';
-      ctx.beginPath();
-      ctx.arc(fx, fy, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  if (enemy.alive && enemy.slowed) {
-    const t = Date.now() * 0.008;
-    ctx.strokeStyle = 'rgba(45, 212, 191, 0.82)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2, shadowRadiusX + 3, 6.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    for (let i = 0; i < 2; i++) {
-      const ang = t + i * Math.PI;
-      const sx = x + Math.cos(ang) * (shadowRadiusX * 0.72);
-      const sy = drawY - 10 + Math.sin(ang) * 4;
-      ctx.fillStyle = 'rgba(153, 246, 228, 0.85)';
-      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 3, 3);
-    }
-  }
-
-  if (enemy.alive && enemy.frozen) {
-    const iceW = Math.max(26, Math.round(drawW * 0.85));
-    const iceH = Math.max(32, Math.round(drawH * 0.92));
-    ctx.fillStyle = 'rgba(103, 232, 249, 0.28)';
-    ctx.strokeStyle = 'rgba(207, 250, 254, 0.92)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x - iceW * 0.48, drawY + 2);
-    ctx.lineTo(x - iceW * 0.54, drawY - iceH * 0.78);
-    ctx.lineTo(x - iceW * 0.16, drawY - iceH);
-    ctx.lineTo(x + iceW * 0.22, drawY - iceH * 0.96);
-    ctx.lineTo(x + iceW * 0.52, drawY - iceH * 0.72);
-    ctx.lineTo(x + iceW * 0.46, drawY + 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  if (enemy.alive && enemy.stunned) {
-    const t = Date.now() * 0.008;
-    const headY = meta ? drawY - meta.anchorY * scale - 2 : drawY - drawH - 2;
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.ellipse(x, headY, 14, 4.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 3; i++) {
-      const ang = t + (i * Math.PI * 2) / 3;
-      const sx = x + Math.cos(ang) * 14;
-      const sy = headY + Math.sin(ang) * 4.5;
-      ctx.fillStyle = i === 0 ? '#fef08a' : '#facc15';
-      ctx.beginPath();
-      ctx.arc(sx, sy, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  const headY = meta ? drawY - meta.anchorY * scale - 2 : drawY - drawH - 2;
+  renderTargetStatusOverlays(ctx, enemy, { x, y, drawY, drawW, drawH, headY, shadowRadiusX });
 
   // HP bar while alive & visible (hide while Goblin is stealthed)
   if (enemy.alive && !enemy.stealthed) {
