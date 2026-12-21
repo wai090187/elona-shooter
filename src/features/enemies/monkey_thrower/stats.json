@@ -1,9 +1,11 @@
 {
   "id": "monkey_thrower",
   "displayName": "Stone Monkey",
+  "tier": 3,
   "armorType": "medium",
   "damageType": "crush",
-  "maxHp": 17,
+  "dodgeChancePercent": 0,
+  "maxHp": 14,
   "speed": 62,
   "damage": 1,
   "attackInterval": 2.3,

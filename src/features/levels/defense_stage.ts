@@ -2,6 +2,7 @@ import levelStats from './stats.json';
 import squadStats from '../squad/stats.json';
 import { breakdownCurrency, generateMapPlan } from './map_progression';
 import type { EventBus } from '../../shared/event_bus';
+import type { SavedStageState } from '../../shared/save_types';
 import type { EnemyKind, ProjectileKind, TargetSnapshot } from '../../shared/types';
 import { bindDefenseStageEvents } from './stage_economy_events';
 import {
@@ -72,6 +73,7 @@ export class DefenseStage {
     this.state.mapDefeatedCount = 0;
     this.state.breakRemaining = 0;
     this.state.completedAllMaps = false;
+    this.state.awaitingCastleContinue = false;
     loadStagePhase(this.state);
     this.bus.emit('level:phase_started', {
       mapNumber: this.state.currentMapPlan.mapNumber,
@@ -104,6 +106,17 @@ export class DefenseStage {
     this.coinMultiplier = 1;
     this.bus.emit('economy:currency_updated', breakdownCurrency(this.totalCopper));
     this.startMap(1);
+  }
+
+  exportSaveData(): SavedStageState {
+    return { mapNumber: this.state.currentMapPlan.mapNumber, totalCopper: this.totalCopper, coinMultiplier: this.coinMultiplier };
+  }
+
+  restoreSaveData(data: SavedStageState): void {
+    this.totalCopper = Math.max(0, Math.round(data.totalCopper));
+    this.coinMultiplier = Math.max(1, data.coinMultiplier || 1);
+    this.bus.emit('economy:currency_updated', breakdownCurrency(this.totalCopper));
+    this.startMap(Math.max(1, Math.round(data.mapNumber)));
   }
 
   private spawnTextPopup(x: number, y: number, text: string, color: string, isCrit = false, lifetime = 0.9): void {

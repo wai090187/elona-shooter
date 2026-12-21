@@ -1,0 +1,19 @@
+{
+  "kind": "archer",
+  "displayName": "Merc Archer",
+  "role": "ranged",
+  "passiveLabel": "Bắn 3 mũi tên (không xuyên quái)",
+  "hireCostCopper": 130,
+  "dailySalaryCopper": 24,
+  "maxHp": 110,
+  "damage": 13,
+  "damageType": "thrust",
+  "attackCooldown": 1.15,
+  "range": 560,
+  "critChancePercent": 12,
+  "critDamagePercent": 160,
+  "dodgeChancePercent": 8,
+  "spriteScale": 0.26,
+  "projectileCount": 3,
+  "pierceCount": 1
+}

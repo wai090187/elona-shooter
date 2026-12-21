@@ -72,6 +72,15 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
             onUpdateHero(heroKey, { critDamagePercent: Math.max(100, val) })
           }
         />
+        <NumberInput
+          label="Tỷ lệ né tránh (%)"
+          value={hero.dodgeChancePercent ?? 0}
+          step={1}
+          min={0}
+          onChange={(val) =>
+            onUpdateHero(heroKey, { dodgeChancePercent: Math.max(0, Math.min(100, val)) })
+          }
+        />
         {heroKey !== 'monk' && (
           <NumberInput
             label="Cooldown đánh thường (s)"

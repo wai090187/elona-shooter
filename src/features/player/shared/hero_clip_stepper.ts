@@ -19,7 +19,8 @@ export function computeScaledSkillDamage(
   skillConfig: HeroSkillConfig,
   personalDamageRank: number,
   buffs: HeroBuffTracker,
-  skillLevel = 1
+  skillLevel = 1,
+  extraDamagePercent = 0
 ): number {
   const baseDamage =
     typeof skillConfig.damagePercent === 'number'
@@ -30,7 +31,8 @@ export function computeScaledSkillDamage(
   const bf = buffs.getFields();
   const buffMult = bf.damageBuffRemaining > 0 ? 1 + bf.damageBuffPercent / 100 : 1;
   const skillMult = getSkillLevelMultiplier(skillLevel);
-  return Math.max(1, Math.round(baseDamage * damageMult * buffMult * skillMult));
+  const passiveMult = 1 + Math.max(0, extraDamagePercent) / 100;
+  return Math.max(1, Math.round(baseDamage * damageMult * buffMult * skillMult * passiveMult));
 }
 
 export function selectRangedAutoTarget(params: {

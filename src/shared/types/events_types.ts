@@ -1,3 +1,6 @@
+import type { CastleStateSnapshot, CastleUpgradeId } from '../castle_types';
+import type { MercenaryStateSnapshot } from '../mercenary_types';
+import type { CombatAndEconomyEvents } from './combat_events_types';
 import type {
   BossKind,
   EnemyKind,
@@ -12,12 +15,11 @@ import type {
   HeroSlotId,
   HeroSummary,
   PersonalPassiveId,
-  ProjectileKind,
   TeamPassiveId,
 } from './hero_types';
 import type { PlayerAndInputEvents } from './player_events_types';
 
-export interface GameEvents extends PlayerAndInputEvents {
+export interface GameEvents extends PlayerAndInputEvents, CombatAndEconomyEvents {
   'level:spawn_enemy': { kind: RegularEnemyKind; x: number; y: number };
   'level:spawn_boss': { kind: BossKind; x: number; y: number };
   'level:reset_enemies': Record<string, never>;
@@ -25,6 +27,7 @@ export interface GameEvents extends PlayerAndInputEvents {
   'level:targets_updated': { targets: TargetSnapshot[] };
   'level:bosses_updated': { targets: TargetSnapshot[] };
   'level:target_attacked_player': {
+    attackerId?: number;
     damage: number;
     damageType?: DamageType;
     isFlying?: boolean;
@@ -35,6 +38,7 @@ export interface GameEvents extends PlayerAndInputEvents {
   };
   'level:castle_updated': { hp: number; maxHp: number; defeated: boolean };
   'level:castle_damaged': { damage: number; hp: number; maxHp: number; x: number; y: number };
+  'level:castle_blocked': { x: number; y: number };
   'level:castle_defeated': Record<string, never>;
   'level:phase_started': { mapNumber: number; phaseIndex: number };
   'level:phase_cleared': { mapNumber: number; phaseIndex: number };
@@ -63,6 +67,7 @@ export interface GameEvents extends PlayerAndInputEvents {
   };
 
   'enemy:projectile_spawned': {
+    attackerId?: number;
     kind: EnemyProjectileKind;
     x: number;
     y: number;
@@ -82,46 +87,6 @@ export interface GameEvents extends PlayerAndInputEvents {
     damage: number;
     damageType?: DamageType;
   };
-
-  'combat:projectile_hit': {
-    targetId: number;
-    attackerId?: string;
-    damage: number;
-    damageType?: DamageType;
-    damageMultiplier?: number;
-    projectileType: ProjectileKind;
-    x: number;
-    y: number;
-    isCrit?: boolean;
-    isWeakSpot?: boolean;
-    knockbackX?: number;
-    dotDps?: number;
-    dotDuration?: number;
-    slowPercent?: number;
-    slowDuration?: number;
-    freezeDuration?: number;
-    stunDuration?: number;
-  };
-  'combat:dot_tick': {
-    x: number;
-    y: number;
-    damage: number;
-    attackerId?: string;
-    projectileType?: ProjectileKind;
-  };
-  'combat:explosion': {
-    kind: 'fire' | 'bazooka' | 'grenade';
-    x: number;
-    y: number;
-  };
-  'combat:projectile_fired_count': { totalFired: number };
-  'economy:currency_updated': {
-    totalCopper: number;
-    gold: number;
-    silver: number;
-    copper: number;
-  };
-  'economy:add_copper': { amount: number; reason?: string; x?: number; y?: number };
 
   'squad:updated': {
     heroes: HeroSummary[];
@@ -143,5 +108,18 @@ export interface GameEvents extends PlayerAndInputEvents {
   'squad:buy_level_skill_offer': { offerId: string; optionId: string };
   'squad:dismiss_level_skill_offer': { offerId: string };
   'squad:hero_unlocked': { heroClass: HeroClass; displayName: string; slotId: HeroSlotId; slotLabel: string };
+  'squad:auto_skill_picked': { heroId: string; label: string; nextLevel: number; x: number; y: number };
+  'castle:updated': CastleStateSnapshot;
+  'castle:upgrade': { upgradeId: CastleUpgradeId };
+  'castle:repair_wall': Record<string, never>;
+  'castle:buy_weapon': { offerId: string };
+  'castle:buy_armor': { offerId: string };
+  'castle:repaired': { amount: number; hp: number; maxHp: number; cost: number };
+  'castle:continue_next_map': { nextMapNumber: number };
+  'mercenary:updated': MercenaryStateSnapshot;
+  'mercenary:hire': { offerId: string };
+  'mercenary:dismiss': { mercId: string };
+  'mercenary:set_position': { mercId: string; x: number; y: number };
+  'mercenary:notice': { text: string; color: string; x?: number; y?: number };
   'settings:updated': Record<string, never>;
 }

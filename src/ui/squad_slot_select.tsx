@@ -12,7 +12,7 @@ export function SquadSlotSelect({ slot, unlockedHeroes, onSetSlot }: SquadSlotSe
   const optionLabel = (heroClass: HeroClass, baseLabel: string) =>
     isHeroClassUnlocked(unlockedHeroes, heroClass)
       ? baseLabel
-      : `${baseLabel} (Qua Map ${getHeroUnlockMap(heroClass)})`;
+      : `${baseLabel} (Mở ở Map ${getHeroUnlockMap(heroClass)})`;
 
   return (
     <select

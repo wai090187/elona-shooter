@@ -18,6 +18,7 @@ export interface StandardHeroEventHandlers {
   onMoveAxis?: (axisX: -1 | 0 | 1, axisY: -1 | 0 | 1) => void;
   onKillReward?: (score: number) => void;
   onDirectDamage?: (damage: number, damageType: DamageType) => void;
+  onTeamFocusUpdated?: (rank: number) => void;
 }
 
 export function bindStandardHeroEvents(
@@ -40,6 +41,7 @@ export function bindStandardHeroEvents(
     bus.on('level:targets_updated', ({ targets }) => h.onTargetsUpdated(targets)),
     bus.on('level:bosses_updated', ({ targets }) => h.onBossesUpdated(targets)),
     bus.on('settings:updated', () => h.onSettingsUpdated()),
+    bus.on('castle:updated', () => h.onSettingsUpdated()),
   ];
 
   if (h.onRevive) {
@@ -70,6 +72,10 @@ export function bindStandardHeroEvents(
     unsubs.push(bus.on('level:target_attacked_player', ({ damage, damageType }) => {
       dmgCb(damage, damageType ?? 'slash');
     }));
+  }
+  if (h.onTeamFocusUpdated) {
+    const focusCb = h.onTeamFocusUpdated;
+    unsubs.push(bus.on('squad:updated', ({ teamPassives }) => focusCb(teamPassives.focus ?? 0)));
   }
   return unsubs;
 }

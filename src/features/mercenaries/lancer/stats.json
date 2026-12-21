@@ -1,0 +1,18 @@
+{
+  "kind": "lancer",
+  "displayName": "Lancer",
+  "role": "melee",
+  "passiveLabel": "Đâm xuyên 3 mục tiêu",
+  "hireCostCopper": 110,
+  "dailySalaryCopper": 20,
+  "maxHp": 160,
+  "damage": 28,
+  "damageType": "thrust",
+  "attackCooldown": 1.05,
+  "range": 118,
+  "critChancePercent": 10,
+  "critDamagePercent": 160,
+  "dodgeChancePercent": 5,
+  "spriteScale": 0.32,
+  "pierceCount": 3
+}

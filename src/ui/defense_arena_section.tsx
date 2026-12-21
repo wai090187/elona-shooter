@@ -1,12 +1,10 @@
 import type { MouseEvent, PointerEvent, RefObject } from 'react';
 import type { PlayerUiState } from '../core/engine_types';
 import levelStats from '../features/levels/stats.json';
-import type { PendingSkillOffer } from '../shared/progression';
 import type { GameSpeedMultiplier, PlayerActionState } from '../shared/types';
 import { ActionBar } from './action_bar';
 import { ArenaDefeatOverlay } from './arena_defeat_overlay';
 import { GameHud, type CurrencyUi, type StageProgressUi } from './hud';
-import { SkillOfferBanner } from './skill_offer_banner';
 
 interface DefenseArenaSectionProps {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -22,9 +20,8 @@ interface DefenseArenaSectionProps {
   isDefeated: boolean;
   isDraggingHero: boolean;
   isHoveringHero: boolean;
-  pendingSkillOffers: readonly PendingSkillOffer[];
-  onBuySkillOffer: (offerId: string, optionId: string) => void;
-  onDismissSkillOffer: (offerId: string) => void;
+  activeHeroOfferCount: number;
+  onOpenActiveHeroOffer: () => void;
   onSelectMap: (mapNumber: number) => void;
   onToggleAutoFire: () => void;
   onToggleNoCooldown: () => void;
@@ -43,8 +40,8 @@ interface DefenseArenaSectionProps {
 export function DefenseArenaSection({
   canvasRef, playerUi, castleUi, stageProgress, currency,
   autoFire, noCooldown, paused, muted, speedMultiplier,
-  isDefeated, isDraggingHero, isHoveringHero, pendingSkillOffers,
-  onBuySkillOffer, onDismissSkillOffer, onSelectMap,
+  isDefeated, isDraggingHero, isHoveringHero, activeHeroOfferCount,
+  onOpenActiveHeroOffer, onSelectMap,
   onToggleAutoFire, onToggleNoCooldown, onTogglePause, onSelectSpeed,
   onToggleMute, onReviveOrReset, onTriggerAction,
   onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClick,
@@ -63,7 +60,8 @@ export function DefenseArenaSection({
         autoFire={autoFire} noCooldown={noCooldown} paused={paused} muted={muted} speedMultiplier={speedMultiplier}
         onSelectMap={onSelectMap} onToggleAutoFire={onToggleAutoFire} onToggleNoCooldown={onToggleNoCooldown}
         onTogglePause={onTogglePause} onSelectSpeed={onSelectSpeed} onToggleMute={onToggleMute}
-        onReviveOrReset={onReviveOrReset}
+        onReviveOrReset={onReviveOrReset} levelUpOfferCount={activeHeroOfferCount}
+        onOpenLevelUpOffer={onOpenActiveHeroOffer}
       />
 
       <div className="relative w-full bg-slate-950">
@@ -75,11 +73,6 @@ export function DefenseArenaSection({
         />
         {isDefeated && <ArenaDefeatOverlay onReviveOrReset={onReviveOrReset} />}
       </div>
-
-      <SkillOfferBanner
-        offers={pendingSkillOffers} totalCopper={currency.totalCopper}
-        onBuyOption={onBuySkillOffer} onDismissOffer={onDismissSkillOffer}
-      />
 
       <ActionBar
         heroClass={playerUi.heroClass} heroLevel={playerUi.level} activeState={playerUi.state}

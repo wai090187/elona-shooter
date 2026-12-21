@@ -38,6 +38,7 @@ export interface HeroSnapshotSource {
   aimY: number;
   castRemaining?: number;
   castTotal?: number;
+  normalRange?: number;
   buffs: HeroBuffTracker;
   personalPassives: Record<PersonalPassiveId, number>;
   skillLevels: Record<string, number>;
@@ -80,7 +81,7 @@ export function buildHeroSnapshot(src: HeroSnapshotSource): PlayerSnapshot {
     invulnerableRemaining: bf.invulnerableRemaining || undefined,
     activeVisualBuff: bf.activeVisualBuff, buffVisualAge: bf.buffVisualAge,
     autoFire: src.autoFire, aimX: src.aimX, aimY: src.aimY,
-    castRemaining: src.castRemaining, castTotal: src.castTotal,
+    castRemaining: src.castRemaining, castTotal: src.castTotal, normalRange: src.normalRange,
   };
 }
 

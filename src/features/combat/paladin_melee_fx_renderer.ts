@@ -24,8 +24,8 @@ export function renderPaladinCleavesAndBuffs(
   alpha: number
 ): boolean {
   if (ef.type === 'pala_normal_cleave') {
-    const maxR = Math.max(48, ef.radius ?? 76);
-    const rx = maxR * (0.42 + progress * 0.45);
+    const maxR = Math.max(18, ef.radius ?? 78);
+    const rx = maxR * (0.52 + progress * 0.48);
     const ry = rx * 0.32;
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y + 18));
@@ -45,7 +45,8 @@ export function renderPaladinCleavesAndBuffs(
   }
 
   if (ef.type === 'pala_shield_aura') {
-    const r = 34 + progress * 24;
+    const s = Math.max(0.35, Math.min(3.5, (ef.radius ?? 48) / 48));
+    const r = (34 + progress * 24) * s;
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y - 6));
     ctx.strokeStyle = `rgba(125, 211, 252, ${alpha * 0.85})`;
@@ -62,7 +63,8 @@ export function renderPaladinCleavesAndBuffs(
   }
 
   if (ef.type === 'pala_shield_bash_fx') {
-    const reach = Math.max(64, ef.length ?? 110);
+    const reach = Math.max(24, ef.length ?? 157);
+    const arcScale = Math.max(0.4, Math.min(3.0, reach / 157));
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
     ctx.scale(ef.direction, 1);
@@ -71,26 +73,27 @@ export function renderPaladinCleavesAndBuffs(
     ctx.strokeStyle = `rgba(254, 240, 138, ${alpha * 0.92})`;
     ctx.lineWidth = 2.4 * (1 - progress * 0.45);
     ctx.beginPath();
-    ctx.arc(tipX, 0, 14 + progress * 16, -0.9, 0.9);
+    ctx.arc(tipX, 0, (14 + progress * 16) * arcScale, -0.9, 0.9);
     ctx.stroke();
 
     ctx.strokeStyle = `rgba(253, 224, 71, ${alpha * 0.7})`;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(tipX - 10, -8);
-    ctx.lineTo(tipX + 10 + progress * 12, -14);
-    ctx.moveTo(tipX - 8, 8);
-    ctx.lineTo(tipX + 12 + progress * 12, 13);
+    ctx.moveTo(tipX - 10 * arcScale, -8 * arcScale);
+    ctx.lineTo(tipX + (10 + progress * 12) * arcScale, -14 * arcScale);
+    ctx.moveTo(tipX - 8 * arcScale, 8 * arcScale);
+    ctx.lineTo(tipX + (12 + progress * 12) * arcScale, 13 * arcScale);
     ctx.stroke();
     ctx.restore();
     return true;
   }
 
   if (ef.type === 'pala_immortal_fx') {
+    const s = Math.max(0.35, Math.min(3.5, (ef.radius ?? 56) / 56));
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
-    const rx = 26 + progress * 34;
-    const ry = 9 + progress * 12;
+    const rx = (26 + progress * 34) * s;
+    const ry = (9 + progress * 12) * s;
     ctx.strokeStyle = `rgba(250, 204, 21, ${alpha * 0.95})`;
     ctx.lineWidth = 3 * (1 - progress * 0.4);
     ctx.beginPath();

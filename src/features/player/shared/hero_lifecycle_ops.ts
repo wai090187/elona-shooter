@@ -1,8 +1,11 @@
 import { computeArmorDamage } from '../../../shared/damage_matrix';
+import { rollDodge } from '../../../shared/dodge';
 import type { EventBus } from '../../../shared/event_bus';
+import { getEffectiveHeroArmorDr, getEffectiveHeroDodge } from '../../../shared/hero_equipment';
 import { runtimeConfig } from '../../../shared/runtime_config';
-import type { ArmorType, DamageType } from '../../../shared/types';
+import type { ArmorType, DamageType, HeroClass } from '../../../shared/types';
 import { applyHeroFlatHeal, type HeroMutableVitals } from './hero_heal_and_shield';
+import { computeHeroLevelPassiveBonus } from './hero_level_passive';
 
 export type { HeroMutableVitals };
 
@@ -10,12 +13,12 @@ export function applyHeroDamage(params: {
   bus: EventBus;
   heroId: string;
   armorType: ArmorType;
-  v: HeroMutableVitals;
+  v: HeroMutableVitals & { heroClass?: HeroClass };
   damage: number;
   damageType: DamageType;
   useDamageReduction?: boolean;
   onDied: () => void;
-}): { mitigatedDamage: number; shieldAbsorbed: number; hpDamage: number; died: boolean; hitFlashTimer?: number } {
+}): { mitigatedDamage: number; shieldAbsorbed: number; hpDamage: number; died: boolean; dodged?: boolean; hitFlashTimer?: number } {
   const { bus, heroId, armorType, v, damage, damageType, useDamageReduction, onDied } = params;
   if (v.state === 'death' || v.hp <= 0 || damage <= 0) {
     return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0, died: false };
@@ -24,9 +27,24 @@ export function applyHeroDamage(params: {
   if (useDamageReduction && bf.invulnerableRemaining > 0) {
     return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0, died: false };
   }
+  const dodgeChance = v.heroClass ? getEffectiveHeroDodge(v.heroClass) : 0;
+  if (rollDodge(dodgeChance, damageType)) {
+    return { mitigatedDamage: 0, shieldAbsorbed: 0, hpDamage: 0, died: false, dodged: true };
+  }
   let mitigatedDamage = computeArmorDamage(damage, damageType, armorType);
-  if (useDamageReduction && bf.damageReductionRemaining > 0 && bf.damageReductionPercent > 0) {
-    mitigatedDamage = Math.max(1, Math.round(mitigatedDamage * (1 - bf.damageReductionPercent / 100)));
+  const passiveCfg = v.heroClass ? runtimeConfig[v.heroClass]?.levelPassive : undefined;
+  const passiveDrPct =
+    v.heroClass && passiveCfg?.kind === 'damage_reduction'
+      ? computeHeroLevelPassiveBonus(v.heroClass, v.level)
+      : 0;
+  const armorDrPct = v.heroClass ? getEffectiveHeroArmorDr(v.heroClass) : 0;
+  const activeDrPct =
+    useDamageReduction && bf.damageReductionRemaining > 0 && bf.damageReductionPercent > 0
+      ? bf.damageReductionPercent
+      : 0;
+  const totalDrPct = Math.min(90, passiveDrPct + activeDrPct + armorDrPct);
+  if (totalDrPct > 0) {
+    mitigatedDamage = Math.max(1, Math.round(mitigatedDamage * (1 - totalDrPct / 100)));
   }
 
   let remaining = mitigatedDamage;

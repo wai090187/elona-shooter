@@ -1,13 +1,10 @@
 import { computeArmorDamage, getArmorDamageMultiplier } from '../../shared/damage_matrix';
+import { rollDodge } from '../../shared/dodge';
 import type { EventBus } from '../../shared/event_bus';
+import { getEffectiveHeroBaseDamage, getEffectiveHeroCritChance, getEffectiveHeroCritDamage } from '../../shared/hero_equipment';
 import { getSkillLevelMultiplier, scaleSkillDurationStat, scaleSkillIntStat } from '../../shared/progression';
 import { runtimeConfig, type HeroSkillConfig, type ProjectileStatConfig } from '../../shared/runtime_config';
-import type {
-  DamageType,
-  FacingDirection,
-  PlayerActionState,
-  TargetSnapshot,
-} from '../../shared/types';
+import type { DamageType, FacingDirection, PlayerActionState, TargetSnapshot } from '../../shared/types';
 import type { HeroBuffTracker } from './shared/hero_buffs';
 
 export const PALADIN_ATTACK_STATES = new Set<PlayerActionState>(['shoot', 'pala_earth_wave', 'pala_shield', 'pala_shield_bash', 'pala_holy_jump', 'pala_immortal']);
@@ -36,10 +33,11 @@ export function computePaladinScaledDamage(
 ): number {
   const cfg = runtimeConfig.paladin;
   const skillConfig = cfg.skills[skillState];
-  if (!skillConfig) return cfg.baseDamage;
+  const effBase = getEffectiveHeroBaseDamage('paladin');
+  if (!skillConfig) return effBase;
   const baseDamage =
     typeof skillConfig.damagePercent === 'number'
-      ? (cfg.baseDamage * skillConfig.damagePercent) / 100
+      ? (effBase * skillConfig.damagePercent) / 100
       : skillConfig.damage;
   const dmgStep = (runtimeConfig.passives.personal.damage.stepPercent ?? 5) / 100;
   const damageMult = 1 + dmgStep * personalDamageRank;
@@ -56,8 +54,12 @@ export function emitPaladinTargetHit(
   projType: NonNullable<(typeof runtimeConfig.paladin.skills)[string]>['projectileType'],
   extra: { knockbackX?: number; stunDuration?: number } = {}
 ): void {
-  const critChancePercent = runtimeConfig.paladin.critChancePercent ?? 6;
-  const critDamagePercent = runtimeConfig.paladin.critDamagePercent ?? 150;
+  if (rollDodge(target.dodgeChancePercent, damageType)) {
+    ctx.bus.emit('combat:dodged', { x: target.x, y: target.y - target.hoverHeight - 52, isHero: false, targetId: target.id });
+    return;
+  }
+  const critChancePercent = getEffectiveHeroCritChance('paladin');
+  const critDamagePercent = getEffectiveHeroCritDamage('paladin');
   const isCrit = critChancePercent > 0 && Math.random() * 100 < critChancePercent;
   const rolledDamage = isCrit
     ? Math.max(1, Math.round((scaledDamage * critDamagePercent) / 100))
@@ -102,8 +104,8 @@ export function executePaladinSupportOrWaveSkill(
       damage: scaledDamage,
       damageType,
       groundY: ctx.groundY,
-      critChancePercent: runtimeConfig.paladin.critChancePercent ?? 6,
-      critDamagePercent: runtimeConfig.paladin.critDamagePercent ?? 150,
+      critChancePercent: getEffectiveHeroCritChance('paladin'),
+      critDamagePercent: getEffectiveHeroCritDamage('paladin'),
       knockbackX: scaleSkillIntStat(skillConfig.knockbackX ?? projStat?.knockbackX ?? 140, skillLevel),
     });
     return true;
@@ -120,7 +122,7 @@ export function executePaladinSupportOrWaveSkill(
       x: ctx.x,
       y: ctx.groundY - 26,
       direction: ctx.facing,
-      radius: 48,
+      radius: Math.max(16, projStat?.hitRadius ?? 48),
     });
     return true;
   }
@@ -134,7 +136,7 @@ export function executePaladinSupportOrWaveSkill(
       x: ctx.x,
       y: ctx.groundY,
       direction: ctx.facing,
-      radius: 56,
+      radius: Math.max(16, projStat?.hitRadius ?? 56),
     });
     return true;
   }

@@ -2,8 +2,14 @@ import squadStats from './stats.json';
 import type { EventBus } from '../../shared/event_bus';
 import { INITIAL_UNLOCKED_HEROES, type PendingSkillOffer } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
-import type { HeroClass, HeroSlotId, PersonalPassiveId, TeamPassiveId } from '../../shared/types';
-import type { PlayerSnapshot } from '../player/player';
+import type { SavedSquadState } from '../../shared/save_types'; import type { HeroClass, HeroSlotId, PersonalPassiveId, TeamPassiveId } from '../../shared/types';
+import { exportSquadSaveData, restoreSquadSaveData } from './squad_persistence'; import type { PlayerSnapshot } from '../player/player';
+import {
+  repairSquadCastleWall,
+  resetSquadCastleWall,
+  syncSquadCastleUpgrades,
+  type SquadCastleState,
+} from './squad_castle_ops';
 import {
   buildSlotLayouts, collectAllHeroEntries, collectGroundBlockers, collectSlotSnapshots, collectTowerBlocker, findFirstSquadHero, findSquadHeroById,
 } from './squad_slot_layout';
@@ -14,7 +20,7 @@ import {
 } from './squad_slots';
 import { createInitialTeamPassives, getPersonalPassiveUpgradeCost, getTeamExpMultiplier, getTeamPassiveUpgradeCost } from './squad_passives';
 import { attachSquadManagerSubscriptions } from './squad_manager_bindings';
-import { enqueueLevelUpSkillOffers, purchaseSkillOfferOption, unlockAndAssignHeroForMap } from './squad_progression_ops';
+import { enqueueLevelUpSkillOffers, purchaseSkillOfferOption, unlockAndAssignHeroesUpToMap } from './squad_progression_ops';
 import { selectSquadHero, setSquadSlotHero, setSquadSlotPosition, swapSquadSlotHeroes } from './squad_slot_operations';
 import { emitSquadSnapshot, resetSquadHeroesProgress, stepSquadHeroes, upgradeSquadPersonalPassive, upgradeSquadTeamPassive } from './squad_state_ops';
 
@@ -29,8 +35,13 @@ export class SquadManager {
   private activeHeroId = '';
   private nextHeroSeq = 1;
   private nextOfferSeq = 1;
-  private castleMaxHp: number = Math.max(1, runtimeConfig.progression.castleMaxHp ?? 50);
-  private castleHp: number = this.castleMaxHp;
+  private castle: SquadCastleState = {
+    castleMaxHp: Math.max(1, runtimeConfig.progression.castleMaxHp ?? 50),
+    castleHp: Math.max(1, runtimeConfig.progression.castleMaxHp ?? 50),
+    wallHpBonusPercent: 0,
+    wallDrPercent: 0,
+    wallAutoRepairPerPhase: 0,
+  };
   private tickState = { reviveUiThrottle: 0, expUiSyncDirty: false };
   private nightsCleared = 0;
   private totalCopper = squadStats.startingCopper;
@@ -48,15 +59,21 @@ export class SquadManager {
 
     this.unsubscribers = attachSquadManagerSubscriptions({
       bus: this.bus, heroes: this.heroes, slotPositions: this.slotPositions, teamPassives: this.teamPassives,
-      getCastleState: () => ({ hp: this.castleHp, maxHp: this.castleMaxHp }),
-      setCastleState: (hp, maxHp) => { this.castleHp = hp; if (maxHp !== undefined) this.castleMaxHp = maxHp; },
+      getCastleState: () => ({ hp: this.castle.castleHp, maxHp: this.castle.castleMaxHp }),
+      getWallDrPercent: () => this.castle.wallDrPercent,
+      getWallAutoRepairPerPhase: () => this.castle.wallAutoRepairPerPhase,
+      onCastleUpgradesUpdated: (hpPct, drPct, autoRepair) => {
+        if (syncSquadCastleUpgrades(this.castle, this.heroes, () => this.emitCastleUpdated(), hpPct, drPct, autoRepair)) this.emitSquadUpdated();
+      },
+      onRepairWallRequested: () => this.repairWall(),
+      setCastleState: (hp, maxHp) => { this.castle.castleHp = hp; if (maxHp !== undefined) this.castle.castleMaxHp = maxHp; },
       getExpMultiplier: () => this.getExpMultiplier(), getHeroById: (id) => findSquadHeroById(this.heroes, id),
       selectHero: (id) => this.selectHero(id), setSlot: (s, c, e) => this.setSlot(s, c, e),
       setPosition: (s, x, y) => this.setPosition(s, x, y), swapSlots: (f, t, x, y) => this.swapSlots(f, t, x, y),
       upgradeTeamPassive: (id) => this.upgradeTeamPassive(id), upgradePersonalPassive: (h, id) => this.upgradePersonalPassive(h, id),
       toggleHeroSkill: (h, k, e) => this.toggleHeroSkill(h, k, e),
       buyLevelSkillOffer: (o, opt) => this.buyLevelSkillOffer(o, opt), dismissLevelSkillOffer: (o) => this.dismissLevelSkillOffer(o),
-      onCopperUpdated: (c) => { this.totalCopper = c; }, onNightCleared: (m) => this.handleMapCleared(m),
+      onCopperUpdated: (c) => { this.totalCopper = c; }, onMapReached: (m) => this.handleMapReached(m), onNightCleared: () => this.handleMapCleared(),
       onHeroLeveledUp: (p) => this.handleHeroLeveledUp(p), markExpDirty: () => { this.tickState.expUiSyncDirty = true; },
       emitSquadUpdated: () => this.emitSquadUpdated(), emitCastleUpdated: () => this.emitCastleUpdated(),
     });
@@ -71,14 +88,16 @@ export class SquadManager {
   }
 
   private getExpMultiplier(): number { return getTeamExpMultiplier(this.nightsCleared, this.teamPassives); }
-  private handleMapCleared(mapNumber: number): void {
-    this.nightsCleared++;
-    const unlocked = unlockAndAssignHeroForMap({ mapNumber, unlockedHeroes: this.unlockedHeroes, heroes: this.heroes, setSlot: (s, c, e) => this.setSlot(s, c, e), swapSlots: (f, t) => swapSquadSlotHeroes(this.heroes, this.slotPositions, f, t) });
-    if (unlocked) this.bus.emit('squad:hero_unlocked', unlocked);
+  private handleMapReached(mapNumber: number): boolean {
+    const unlocked = unlockAndAssignHeroesUpToMap({ mapNumber, unlockedHeroes: this.unlockedHeroes, heroes: this.heroes, setSlot: (s, c, e) => this.setSlot(s, c, e), swapSlots: (f, t) => swapSquadSlotHeroes(this.heroes, this.slotPositions, f, t) });
+    for (const item of unlocked) this.bus.emit('squad:hero_unlocked', item);
+    return unlocked.length > 0;
   }
+  private handleMapCleared(): void { this.nightsCleared++; }
   private handleHeroLeveledUp(payload: { id: string; level: number; previousLevel?: number }): void {
-    this.nextOfferSeq = enqueueLevelUpSkillOffers({ heroes: this.heroes, teamPassives: this.teamPassives, pendingOffers: this.pendingSkillOffers, nextOfferSeq: this.nextOfferSeq, heroId: payload.id, level: payload.level, previousLevel: payload.previousLevel });
-    if (this.pendingSkillOffers.length > 0) this.emitSquadUpdated();
+    const res = enqueueLevelUpSkillOffers({ bus: this.bus, heroes: this.heroes, teamPassives: this.teamPassives, pendingOffers: this.pendingSkillOffers, nextOfferSeq: this.nextOfferSeq, activeHeroId: this.activeHeroId, nightsCleared: this.nightsCleared, heroId: payload.id, level: payload.level, previousLevel: payload.previousLevel });
+    this.nextOfferSeq = res.nextOfferSeq;
+    if (res.didAutoPick || this.pendingSkillOffers.length > 0) this.emitSquadUpdated();
   }
 
   setSlot(slotId: HeroSlotId, heroClass: HeroClass | null, emitUpdate = true): void {
@@ -109,9 +128,10 @@ export class SquadManager {
   toggleHeroSkill(heroId: string, skillKey: string, enabled: boolean): void { const h = findSquadHeroById(this.heroes, heroId); if (h) { h.setSkillEnabled(skillKey, enabled); this.emitSquadUpdated(); } }
   buyLevelSkillOffer(offerId: string, optionId: string): boolean { const ok = purchaseSkillOfferOption({ bus: this.bus, heroes: this.heroes, teamPassives: this.teamPassives, pendingOffers: this.pendingSkillOffers, offerId, optionId, totalCopper: this.totalCopper, nightsCleared: this.nightsCleared }); if (ok) this.emitSquadUpdated(); return ok; }
   dismissLevelSkillOffer(offerId: string): void { const next = this.pendingSkillOffers.filter((o) => o.offerId !== offerId); if (next.length !== this.pendingSkillOffers.length) { this.pendingSkillOffers = next; this.emitSquadUpdated(); } }
-  resetCastle(): void { this.castleMaxHp = Math.max(1, Math.round(runtimeConfig.progression.castleMaxHp ?? 50)); this.castleHp = this.castleMaxHp; this.emitCastleUpdated(); }
-  getCastleStatus(): { hp: number; maxHp: number } { return { hp: this.castleHp, maxHp: this.castleMaxHp }; }
-  resetAll(): void { this.nightsCleared = 0; this.teamPassives = createInitialTeamPassives(); this.unlockedHeroes = new Set(INITIAL_UNLOCKED_HEROES); this.pendingSkillOffers = []; this.resetCastle(); resetSquadHeroesProgress(this.heroes, (s, c, e) => this.setSlot(s, c, e), (id) => this.selectHero(id)); this.emitSquadUpdated(); }
+  repairWall(): boolean { return repairSquadCastleWall(this.bus, this.castle, this.totalCopper, () => this.emitCastleUpdated()); }
+  resetCastle(): void { resetSquadCastleWall(this.castle, () => this.emitCastleUpdated()); }
+  getCastleStatus(): { hp: number; maxHp: number } { return { hp: this.castle.castleHp, maxHp: this.castle.castleMaxHp }; }
+  resetAll(): void { this.nightsCleared = 0; this.castle.wallHpBonusPercent = 0; this.castle.wallDrPercent = 0; this.castle.wallAutoRepairPerPhase = 0; this.teamPassives = createInitialTeamPassives(); this.unlockedHeroes = new Set(INITIAL_UNLOCKED_HEROES); this.pendingSkillOffers = []; this.resetCastle(); resetSquadHeroesProgress(this.heroes, (s, c, e) => this.setSlot(s, c, e), (id) => this.selectHero(id)); this.emitSquadUpdated(); }
   reviveAll(): void { for (const h of this.heroes.values()) h.revive(); this.emitSquadUpdated(); }
   update(dt: number): void { if (stepSquadHeroes(this.heroes, dt, this.tickState)) this.emitSquadUpdated(); }
   getGroundSnapshots(): PlayerSnapshot[] { return collectSlotSnapshots(this.heroes, LANE_SLOT_IDS); }
@@ -122,6 +142,8 @@ export class SquadManager {
   getActiveHeroId(): string { return this.activeHeroId; }
   getUnlockedHeroes(): HeroClass[] { return Array.from(this.unlockedHeroes); }
   getPendingSkillOffers(): PendingSkillOffer[] { return this.pendingSkillOffers; }
+  exportSaveData(): SavedSquadState { return exportSquadSaveData({ heroes: this.heroes, slotPositions: this.slotPositions, castle: this.castle, nightsCleared: this.nightsCleared, unlockedHeroes: this.unlockedHeroes, teamPassives: this.teamPassives, activeHeroId: this.activeHeroId, nextHeroSeq: this.nextHeroSeq, nextOfferSeq: this.nextOfferSeq, pendingSkillOffers: this.pendingSkillOffers }); }
+  restoreSaveData(data: SavedSquadState): void { const n = restoreSquadSaveData({ bus: this.bus, stageWidth: this.stageWidth, heroFactory: this.heroFactory, heroes: this.heroes, slotPositions: this.slotPositions, castle: this.castle, data, onEmitSquadUpdated: () => this.emitSquadUpdated() }); this.nightsCleared = n.nightsCleared; this.unlockedHeroes = n.unlockedHeroes; this.teamPassives = n.teamPassives; this.activeHeroId = n.activeHeroId; this.nextHeroSeq = n.nextHeroSeq; this.nextOfferSeq = n.nextOfferSeq; this.pendingSkillOffers = n.pendingSkillOffers; this.emitSquadUpdated(); this.emitCastleUpdated(); }
   emitSquadUpdated(): void { emitSquadSnapshot(this.bus, this.heroes, this.activeHeroId, this.teamPassives, this.nightsCleared, this.unlockedHeroes, this.pendingSkillOffers); }
-  emitCastleUpdated(): void { this.bus.emit('level:castle_updated', { hp: this.castleHp, maxHp: this.castleMaxHp, defeated: this.castleHp <= 0 }); }
+  emitCastleUpdated(): void { this.bus.emit('level:castle_updated', { hp: this.castle.castleHp, maxHp: this.castle.castleMaxHp, defeated: this.castle.castleHp <= 0 }); }
 }

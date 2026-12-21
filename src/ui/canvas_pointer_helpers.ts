@@ -27,6 +27,18 @@ export function findHeroSnapshotAtCoords(
   );
 }
 
+export function findMercenaryAtCoords(
+  engine: GameEngineInstance | null,
+  x: number,
+  y: number
+) {
+  return (
+    engine?.mercenaries
+      .getSnapshot()
+      .hired.find((m) => m.alive && Math.abs(x - m.x) <= 26 && y >= m.y - 68 && y <= m.y + 14) ?? null
+  );
+}
+
 export function emitHeroDropSwapIfApplicable(
   engine: GameEngineInstance | null,
   dragSlotId: HeroSlotId,

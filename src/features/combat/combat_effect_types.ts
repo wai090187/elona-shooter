@@ -73,6 +73,7 @@ export interface ProjectileStatEntry {
 }
 
 export interface SpawnEnemyProjectilePayload {
+  attackerId?: number;
   kind: EnemyProjectileKind;
   x: number;
   y: number;

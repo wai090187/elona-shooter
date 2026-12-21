@@ -62,6 +62,9 @@ test('Hero skills unlock at levels 2, 4, 6, 8, 10 and remain gated beforehand', 
     }
   }
 
+  assert.equal(getHeroSkillUnlockLevel('monk', 'monk_heal_single'), 1);
+  assert.equal(isHeroSkillUnlocked('monk', 'monk_heal_single', 1), true);
+  assert.equal(isHeroSkillUnlocked('monk', 'monk_shield_single', 1), false);
   assert.equal(hasUnlockedAllActiveSkills('archer', 9), false);
   assert.equal(hasUnlockedAllActiveSkills('archer', 10), true);
   assert.equal(hasUnlockedAllActiveSkills('monk', 8), false);
@@ -69,7 +72,7 @@ test('Hero skills unlock at levels 2, 4, 6, 8, 10 and remain gated beforehand', 
   archer.dispose();
 });
 
-test('Clearing maps 2, 4, 6, 8, 10 unlocks heroes and auto-assigns slots', () => {
+test('Reaching maps 2, 4, 6, 8, 10 unlocks heroes immediately at that map and auto-assigns slots', () => {
   const bus = new EventBus();
   const squad = new SquadManager(bus, 1120, createSquadHero);
 
@@ -77,23 +80,26 @@ test('Clearing maps 2, 4, 6, 8, 10 unlocks heroes and auto-assigns slots', () =>
   squad.setSlot('tower', 'gunner');
   assert.equal(squad.getTowerSnapshot(), null);
 
-  bus.emit('level:map_cleared', { mapNumber: 2 });
+  bus.emit('level:phase_started', { mapNumber: 1, phaseIndex: 1 });
+  assert.deepEqual(squad.getUnlockedHeroes(), ['archer']);
+
+  bus.emit('level:phase_started', { mapNumber: 2, phaseIndex: 1 });
   assert.ok(squad.getUnlockedHeroes().includes('swordman'));
   assert.equal(squad.getSlotLayouts().find((s) => s.slotId === 'melee_0')?.heroClass, 'swordman');
 
-  bus.emit('level:map_cleared', { mapNumber: 4 });
+  bus.emit('level:phase_started', { mapNumber: 4, phaseIndex: 1 });
   assert.ok(squad.getUnlockedHeroes().includes('gunner'));
   assert.equal(squad.getTowerSnapshot()?.heroClass, 'gunner');
 
-  bus.emit('level:map_cleared', { mapNumber: 6 });
+  bus.emit('level:phase_started', { mapNumber: 6, phaseIndex: 1 });
   assert.ok(squad.getUnlockedHeroes().includes('monk'));
   assert.equal(squad.getWallSnapshot()?.heroClass, 'monk');
 
-  bus.emit('level:map_cleared', { mapNumber: 8 });
+  bus.emit('level:phase_started', { mapNumber: 8, phaseIndex: 1 });
   assert.ok(squad.getUnlockedHeroes().includes('paladin'));
   assert.equal(squad.getSlotLayouts().find((s) => s.slotId === 'melee_1')?.heroClass, 'paladin');
 
-  bus.emit('level:map_cleared', { mapNumber: 10 });
+  bus.emit('level:phase_started', { mapNumber: 10, phaseIndex: 1 });
   assert.ok(squad.getUnlockedHeroes().includes('mage'));
   assert.equal(squad.getSlotLayouts().find((s) => s.slotId === 'ground_1')?.heroClass, 'mage');
 

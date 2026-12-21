@@ -1,9 +1,11 @@
 {
   "id": "bird_big",
   "displayName": "Giant Owl",
+  "tier": 7,
   "armorType": "heavy",
   "damageType": "slash",
-  "maxHp": 34,
+  "dodgeChancePercent": 0,
+  "maxHp": 29,
   "speed": 50,
   "damage": 2,
   "attackInterval": 1.6,

@@ -21,6 +21,11 @@ export function useEngineActions(
     setPaused(true);
   }, []);
 
+  const clearDefeatedAndResume = useCallback(() => {
+    setIsDefeated(false);
+    setPaused(false);
+  }, []);
+
   const handleTriggerAction = useCallback(
     (action: PlayerActionState) => {
       setSelectedInspectorClip(action);
@@ -82,6 +87,8 @@ export function useEngineActions(
       engineRef.current?.stage.startMap(mapNumber);
       return;
     }
+    engineRef.current?.castle.resetAll();
+    engineRef.current?.mercenaries.resetAll();
     engineRef.current?.squad.resetAll();
     engineRef.current?.stage.resetLane();
     engineRef.current?.damageTracker.reset();
@@ -112,6 +119,7 @@ export function useEngineActions(
     speedMultiplier,
     isDefeated,
     markDefeated,
+    clearDefeatedAndResume,
     handleTriggerAction,
     handleToggleAutoFire,
     handleToggleNoCooldown,

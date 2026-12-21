@@ -27,8 +27,11 @@ export type EnemyProjectileKind = 'stone' | 'bomb' | 'pellet' | 'fireball';
 export interface EnemyStats {
   id: EnemyKind;
   displayName: string;
+  tier?: number;
+  manualMaxHp?: boolean;
   armorType: ArmorType;
   damageType: DamageType;
+  dodgeChancePercent?: number;
   maxHp: number;
   speed: number;
   damage: number;
@@ -64,6 +67,7 @@ export interface TargetSnapshot {
   id: number;
   kind: EnemyKind;
   armorType: ArmorType;
+  dodgeChancePercent?: number;
   x: number;
   y: number;
   hoverHeight: number;

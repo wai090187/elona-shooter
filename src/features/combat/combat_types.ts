@@ -55,6 +55,7 @@ export interface ActiveProjectile {
 
 export interface EnemyProjectile {
   id: number;
+  attackerId?: number;
   kind: EnemyProjectileKind;
   startX: number;
   startY: number;

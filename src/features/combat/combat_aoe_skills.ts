@@ -11,7 +11,7 @@ export function resolveAoeBurstHit(
   critChancePercent: number,
   critDamagePercent: number
 ): void {
-  const radius = Math.max(40, stat.hitRadius);
+  const radius = Math.max(16, stat.hitRadius);
   const isFreeze = payload.projectileType === 'mage_frozen';
   const freezeDuration = isFreeze ? Math.max(0.5, payload.freezeDuration ?? 2.0) : 0;
   const targetY = isFreeze ? clampGroundY(payload.aimY) : payload.aimY;

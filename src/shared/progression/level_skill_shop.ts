@@ -2,7 +2,9 @@ import { runtimeConfig } from '../runtime_config';
 import type { HeroClass, PersonalPassiveId, TeamPassiveId } from '../types';
 import {
   MAX_SKILL_LEVEL,
+  TEAM_PASSIVE_IDS,
   getHeroSkillUpgradeCost,
+  getInitialTeamPassiveRank,
   getPersonalPassiveUpgradeCost,
   getTeamPassiveUpgradeCost,
 } from './skill_scaling';
@@ -30,7 +32,6 @@ export interface PendingSkillOffer {
   options: SkillOfferOption[];
 }
 
-const TEAM_PASSIVE_IDS: readonly TeamPassiveId[] = ['cook', 'insurance', 'rich', 'heal', 'shield'];
 const PERSONAL_PASSIVE_IDS: readonly PersonalPassiveId[] = ['damage', 'speed', 'reloading', 'ammo'];
 
 function shuffleOptions<T>(items: T[], rng: () => number): T[] {
@@ -91,7 +92,7 @@ export function buildEligibleSkillPool(params: {
 
   for (const passiveId of TEAM_PASSIVE_IDS) {
     const meta = runtimeConfig.passives.team[passiveId];
-    const currentLevel = teamPassives[passiveId] ?? (passiveId === 'shield' ? 0 : 1);
+    const currentLevel = teamPassives[passiveId] ?? getInitialTeamPassiveRank(passiveId);
     if (currentLevel >= MAX_SKILL_LEVEL) continue;
     pool.push({
       id: `team:${passiveId}`,

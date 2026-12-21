@@ -54,14 +54,15 @@ export function stepLightningStrikeWaves(
 ): void {
   const waveInterval = Math.min(0.24, Math.max(0.12, (proj.lifetime - 0.15) / 4));
   const expectedWaves = Math.min(5, Math.floor(proj.age / waveInterval) + 1);
-  const waveOffsets = [0, -75, 75, -40, 40];
+  const radius = Math.max(16, proj.hitRadius);
+  const spreadScale = radius / 150;
+  const waveOffsets = [0, -75, 75, -40, 40].map((v) => Math.round(v * spreadScale));
   while (proj.beamTicks < expectedWaves) {
     const waveIdx = proj.beamTicks;
     const offset = waveOffsets[waveIdx] ?? 0;
     proj.beamTicks++;
     const waveX = Math.max(60, Math.min(stageWidth - 60, proj.targetX + offset));
     const waveY = clampGroundY(proj.targetY);
-    const radius = Math.max(40, proj.hitRadius);
     ctx.pushEffect({
       id: ctx.allocId(),
       type: 'mage_lightning_strike_impact',

@@ -5,13 +5,20 @@ export function renderWatchtower(ctx: CanvasRenderingContext2D, laneTopY: number
   const towerDeckY = squadStats.slots.tower.y;
   const towerLeft = towerDeckX - 48;
   const towerWidth = 98;
-  const wallBaseY = laneTopY - 34;
+  const wallBaseY = laneTopY - 2;
+
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(towerLeft + towerWidth - 12, laneTopY - 22, 90, 18);
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(towerLeft + towerWidth - 12, laneTopY - 22, 90, 3);
 
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(towerLeft + 10, towerDeckY, towerWidth - 20, wallBaseY - towerDeckY);
   ctx.strokeStyle = '#334155';
   ctx.lineWidth = 2;
   ctx.strokeRect(towerLeft + 10, towerDeckY, towerWidth - 20, wallBaseY - towerDeckY);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(towerLeft + 4, wallBaseY - 8, towerWidth - 8, 8);
 
   ctx.strokeStyle = '#785a3c';
   ctx.lineWidth = 4;

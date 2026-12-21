@@ -3,7 +3,8 @@ import type { EnemyActor } from './actor_types';
 
 export function applyEnemyActorKnockback(actor: EnemyActor, dx: number): void {
   if (!actor.alive || dx <= 0) return;
-  actor.x = Math.max(-24, actor.x - dx);
+  const minX = Math.min(actor.x, 24);
+  actor.x = Math.max(minX, actor.x - dx);
   if (actor.animState === 'attack') {
     actor.leaping = false;
     actor.hoverHeight = actor.baseHoverHeight;

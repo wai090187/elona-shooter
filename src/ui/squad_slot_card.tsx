@@ -1,6 +1,9 @@
 import { HeartPulse, Shield, Swords } from 'lucide-react';
 import type { SlotLayoutEntry } from '../features/squad/squad_manager';
 import type { HeroClass, HeroSlotId, HeroSummary } from '../shared/types';
+import { LevelUpOfferButton } from './level_up_offer_button';
+import type { SquadCelebrationEvent } from './squad_celebration_detector';
+import { SquadCelebrationFx } from './squad_celebration_fx';
 import { SquadSlotActions } from './squad_slot_actions';
 import { SquadSlotSelect } from './squad_slot_select';
 
@@ -10,6 +13,9 @@ interface SquadSlotCardProps {
   unlockedHeroes: readonly HeroClass[];
   isSelected: boolean;
   isPositioning: boolean;
+  celebration?: SquadCelebrationEvent;
+  levelUpOfferCount?: number;
+  onOpenLevelUpOffer?: (heroId: string) => void;
   onSelectHero: (heroId: string) => void;
   onSetSlot: (slotId: HeroSlotId, heroClass: HeroClass | null) => void;
   onStartPositioning: (slotId: HeroSlotId | null) => void;
@@ -23,6 +29,9 @@ export function SquadSlotCard({
   unlockedHeroes,
   isSelected,
   isPositioning,
+  celebration,
+  levelUpOfferCount = 0,
+  onOpenLevelUpOffer,
   onSelectHero,
   onSetSlot,
   onStartPositioning,
@@ -30,10 +39,11 @@ export function SquadSlotCard({
   onToggleHeroSkill,
 }: SquadSlotCardProps) {
   const isFixedPost = slot.isTower || slot.isWall;
+  const celebrationRing = celebration?.kind === 'tier_unlock' ? 'ring-2 ring-amber-400/80' : celebration?.kind === 'level_up' ? 'ring-2 ring-emerald-400/80' : '';
 
   return (
     <div
-      className={`flex flex-col justify-between gap-2.5 rounded-md border p-3 transition-colors ${
+      className={`relative flex flex-col justify-between gap-2.5 rounded-md border p-3 transition-colors ${celebrationRing} ${
         isSelected
           ? 'border-amber-400/70 bg-slate-800/80'
           : slot.isWall
@@ -43,6 +53,7 @@ export function SquadSlotCard({
           : 'border-slate-800 bg-slate-950/60'
       }`}
     >
+      <SquadCelebrationFx celebration={celebration} />
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-xs font-semibold text-slate-100 truncate">{slot.label}</span>
@@ -67,8 +78,10 @@ export function SquadSlotCard({
       {hero ? (
         <div className="flex flex-col gap-1.5 text-[11px] font-mono tabular-nums text-slate-300">
           <div className="flex flex-wrap items-center gap-1.5">
+            <span>Lv.{hero.level} ·</span>
+            <LevelUpOfferButton count={levelUpOfferCount} onClick={() => onOpenLevelUpOffer?.(hero.id)} />
             <span>
-              Lv.{hero.level} · HP {hero.hp}/{hero.maxHp}
+              HP {hero.hp}/{hero.maxHp}
               {hero.shield > 0 ? ` · +${hero.shield}S` : ''}
             </span>
             {(hero.shieldBuffRemaining ?? 0) > 0 && (

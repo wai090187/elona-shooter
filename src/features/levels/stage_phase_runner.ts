@@ -25,7 +25,7 @@ export function stepStageProgression(
   totalActive: number,
   cb: StageStepCallbacks
 ): void {
-  if (state.completedAllMaps) return;
+  if (state.completedAllMaps || state.awaitingCastleContinue) return;
 
   if (state.breakRemaining > 0) {
     state.breakRemaining = Math.max(0, state.breakRemaining - dt);
@@ -76,14 +76,16 @@ export function stepStageProgression(
       );
       cb.emitProgress();
     } else {
-      cb.bus.emit('level:map_cleared', { mapNumber: state.currentMapPlan.mapNumber });
-      if (state.currentMapPlan.mapNumber < TOTAL_MAPS) {
-        cb.startNextMap(state.currentMapPlan.mapNumber + 1);
-      } else {
+      const totalMaps = Math.max(1, runtimeConfig.progression.totalMaps || TOTAL_MAPS);
+      state.awaitingCastleContinue = true;
+      if (state.currentMapPlan.mapNumber >= totalMaps) {
         state.completedAllMaps = true;
-        cb.spawnBanner('ALL 20 MAPS CLEARED!', '#fde047', 2.0, 46);
-        cb.emitProgress();
+        cb.spawnBanner(`ALL ${totalMaps} MAPS CLEARED!`, '#fde047', 2.0, 46);
+      } else {
+        cb.spawnBanner(`MAP ${state.currentMapPlan.mapNumber} CLEAR!`, '#fde047', 2.0, 46);
       }
+      cb.bus.emit('level:map_cleared', { mapNumber: state.currentMapPlan.mapNumber });
+      cb.emitProgress();
     }
   }
 }

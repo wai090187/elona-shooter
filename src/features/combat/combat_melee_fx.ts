@@ -11,10 +11,10 @@ export function createMeleeEffect(
   comboStep?: 1 | 2 | 3
 ): ActiveEffect | null {
   if (kind === 'sword_slash') {
-    return { id, type: 'sword_slash_arc', x, y, direction, age: 0, lifetime: 0.24 };
+    return { id, type: 'sword_slash_arc', x, y, direction, radius, age: 0, lifetime: 0.24 };
   }
   if (kind === 'sword_fire') {
-    return { id, type: 'sword_fire_arc', x, y, direction, age: 0, lifetime: 0.36 };
+    return { id, type: 'sword_fire_arc', x, y, direction, radius, age: 0, lifetime: 0.36 };
   }
   if (kind === 'sword_tornado') {
     return { id, type: 'sword_tornado_ring', x, y, direction, length: radius, age: 0, lifetime: 0.45 };
@@ -29,13 +29,14 @@ export function createMeleeEffect(
       x,
       y,
       direction,
+      radius,
       comboStep: comboStep ?? 1,
       age: 0,
       lifetime: comboStep === 3 ? 0.34 : 0.24,
     };
   }
   if (kind === 'sword_pillar') {
-    return { id, type: 'sword_pillar_shock', x, y, direction, age: 0, lifetime: 0.56 };
+    return { id, type: 'sword_pillar_shock', x, y, direction, radius, age: 0, lifetime: 0.56 };
   }
   if (kind === 'pala_normal') {
     return { id, type: 'pala_normal_cleave', x, y, direction, radius, age: 0, lifetime: 0.28 };

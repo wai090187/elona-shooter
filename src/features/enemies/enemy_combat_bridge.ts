@@ -116,6 +116,7 @@ export function spawnEnemyRangedAttack(
   const spawnOffsetY = actor.hoverHeight > 0 ? actor.hoverHeight + 16 : 36;
 
   bus.emit('enemy:projectile_spawned', {
+    attackerId: actor.id,
     kind: projectileKind,
     x: actor.x + 20,
     y: actor.y - spawnOffsetY,

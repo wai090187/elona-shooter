@@ -1,6 +1,7 @@
 import { runtimeConfig } from '../../shared/runtime_config';
 import { getPaladinEffectDefinitions, type LoadedPaladinAtlas } from '../player/paladin_atlas';
 import type { ActiveEffect, ActiveProjectile } from './combat';
+import { getProjectileHitScale } from './combat_fx_scaling';
 import { renderPaladinCleavesAndBuffs } from './paladin_melee_fx_renderer';
 
 export function renderPaladinProjectile(
@@ -25,8 +26,9 @@ export function renderPaladinProjectile(
   ctx.translate(Math.round(proj.x), Math.round(proj.y));
   ctx.scale(proj.direction, 1);
 
+  const hitScale = getProjectileHitScale('pala_earth_wave', proj.hitRadius);
   if (img && frame) {
-    const fxScale = runtimeConfig.paladin.spriteScale;
+    const fxScale = runtimeConfig.paladin.spriteScale * hitScale;
     const w = frame.width * fxScale;
     const h = frame.height * fxScale;
     ctx.drawImage(img, -frame.anchorX * fxScale, -frame.anchorY * fxScale, w, h);
@@ -35,14 +37,14 @@ export function renderPaladinProjectile(
   }
 
   const rise = Math.min(1, proj.age / 0.14);
-  const h1 = 44 * rise;
+  const h1 = 44 * rise * hitScale;
   ctx.fillStyle = '#78716c';
   ctx.strokeStyle = '#1c1917';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(-14, 3);
-  ctx.lineTo(4, -h1);
-  ctx.lineTo(22, 3);
+  ctx.moveTo(-14 * hitScale, 3 * hitScale);
+  ctx.lineTo(4 * hitScale, -h1);
+  ctx.lineTo(22 * hitScale, 3 * hitScale);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -69,13 +71,14 @@ export function renderPaladinEffect(
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
     const isLanding = (ef.comboStep ?? 2) >= 2;
-    const maxR = isLanding ? Math.max(100, ef.length ?? 145) : 44;
-    const rx = 20 + progress * maxR;
+    const maxR = isLanding ? Math.max(24, ef.length ?? 145) : 44;
+    const landingScale = isLanding ? Math.max(0.35, Math.min(3.5, maxR / 145)) : 1;
+    const rx = 20 * landingScale + progress * maxR;
     const ry = rx * 0.32;
 
     if (isLanding) {
       ctx.strokeStyle = `rgba(253, 224, 71, ${alpha * 0.9})`;
-      ctx.lineWidth = 3.5 * (1 - progress * 0.45);
+      ctx.lineWidth = Math.max(1.5, 3.5 * (1 - progress * 0.45) * (0.65 + 0.35 * landingScale));
       ctx.beginPath();
       ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -84,7 +87,7 @@ export function renderPaladinEffect(
       const frame = jumpDef?.frames?.[0];
       const img = frame ? paladinAtlas.getFrameImage(frame.file) : null;
       if (img && frame) {
-        const fxScale = palaScale * (1.02 + Math.sin(progress * Math.PI) * 0.12);
+        const fxScale = palaScale * (1.02 + Math.sin(progress * Math.PI) * 0.12) * landingScale;
         ctx.globalAlpha = alpha;
         ctx.drawImage(
           img,

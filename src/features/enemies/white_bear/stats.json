@@ -1,8 +1,10 @@
 {
   "id": "white_bear",
   "displayName": "White Bear",
+  "tier": 6,
   "armorType": "heavy",
   "damageType": "crush",
+  "dodgeChancePercent": 0,
   "maxHp": 24,
   "speed": 28,
   "damage": 1,

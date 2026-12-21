@@ -1,9 +1,14 @@
 import {
   MONSTER_TIER_ORDER,
+  clampMaxMonsterTiers,
+  computeMonsterHpForTier,
+  getMonsterTier,
   recalculateMonsterTierHps,
+  setMaxMonsterTiers,
   type RuntimeGameConfig,
 } from '../../../shared/runtime_config';
 import { NumberInput } from '../settings_inputs';
+import { MonsterMapScalingSection } from './monster_map_scaling_section';
 
 interface MonsterScalingSectionProps {
   draft: RuntimeGameConfig;
@@ -11,22 +16,38 @@ interface MonsterScalingSectionProps {
 }
 
 export function MonsterScalingSection({ draft, onUpdateScaling }: MonsterScalingSectionProps) {
+  const maxTiers = clampMaxMonsterTiers(draft.scaling.maxMonsterTiers ?? 20);
+  const highestUsedTier = MONSTER_TIER_ORDER.reduce(
+    (max, k) => Math.max(max, getMonsterTier(draft.monsters[k], k, maxTiers)),
+    7
+  );
+  const previewTiers = Array.from(
+    { length: Math.min(maxTiers, highestUsedTier) },
+    (_, idx) => idx + 1
+  );
+
   return (
     <div className="rounded-lg border border-amber-500/30 bg-slate-900/90 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
         <div>
           <h3 className="font-display text-sm font-semibold text-amber-400">
-            Mốc Máu Base &amp; % Tăng lũy kế (Monster)
+            Mốc Máu Base &amp; Tier Monster
           </h3>
           <p className="text-[11px] text-slate-400">
-            Khi thay đổi mốc Base hoặc % tăng lũy kế, máu tất cả Monster sẽ tự động cập nhật theo bậc.
+            Máu tự động tăng lũy kế theo Tier; quái đã sửa tay số máu sẽ không bị ghi đè khi đổi Base.
           </p>
         </div>
         <span className="font-mono text-[11px] text-emerald-400 tabular-nums">
-          {MONSTER_TIER_ORDER.map((k) => draft.monsters[k].maxHp).join(' → ')} HP
+          {previewTiers
+            .map(
+              (tier) =>
+                `T${tier}:${computeMonsterHpForTier(tier, draft.scaling.monsterBaseHp, draft.scaling.monsterTierGrowthPercent)}`
+            )
+            .join(' · ')}{' '}
+          HP
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <NumberInput
           label="Máu Base Monster (Tier 1)"
           value={draft.scaling.monsterBaseHp}
@@ -38,7 +59,7 @@ export function MonsterScalingSection({ draft, onUpdateScaling }: MonsterScaling
           }
         />
         <NumberInput
-          label="% Tăng lũy kế mỗi tier"
+          label="% Tăng lũy kế mỗi Tier"
           value={draft.scaling.monsterTierGrowthPercent}
           min={0}
           step={5}
@@ -48,7 +69,26 @@ export function MonsterScalingSection({ draft, onUpdateScaling }: MonsterScaling
             )
           }
         />
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <NumberInput
+              label="Số Tier (Mặc định 20)"
+              value={maxTiers}
+              min={1}
+              step={1}
+              onChange={(val) => onUpdateScaling((prev) => setMaxMonsterTiers(prev, val))}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => onUpdateScaling((prev) => setMaxMonsterTiers(prev, maxTiers + 1))}
+            className="h-[34px] shrink-0 rounded border border-amber-500/40 bg-amber-500/15 px-2.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25"
+          >
+            + Thêm Tier
+          </button>
+        </div>
       </div>
+      <MonsterMapScalingSection draft={draft} onUpdateScaling={onUpdateScaling} />
     </div>
   );
 }

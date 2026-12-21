@@ -33,9 +33,10 @@ export function tickBossActor(params: {
   dt: number;
   stopX: number;
   groundBlockers: ReadonlyArray<GroundBlocker>;
+  speedMultiplier?: number;
   onDefeated: (actor: EnemyActor, killerId?: string) => void;
 }): void {
-  const { bus, boss, dt, stopX, groundBlockers, onDefeated } = params;
+  const { bus, boss, dt, stopX, groundBlockers, speedMultiplier = 1, onDefeated } = params;
   let effectiveStopX = stopX;
   let blockedByHeroId: string | undefined;
   let hitsWall = true;
@@ -62,6 +63,7 @@ export function tickBossActor(params: {
     effectiveStopX,
     (damage, actor) => {
       bus.emit('level:target_attacked_player', {
+        attackerId: actor.id,
         damage,
         damageType: actor.damageType,
         isFlying: actor.hoverHeight > 20,
@@ -90,6 +92,8 @@ export function tickBossActor(params: {
         projectileType: burnProj,
       });
       if (died) onDefeated(actor, killerId);
-    }
+    },
+    undefined,
+    speedMultiplier
   );
 }

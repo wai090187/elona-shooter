@@ -14,7 +14,7 @@ function drawFlameCarpet(
     proj.age > proj.lifetime - 0.6
       ? Math.max(0, (proj.lifetime - proj.age) / 0.6)
       : Math.min(1, proj.age / 0.2);
-  const rx = Math.max(70, proj.hitRadius);
+  const rx = Math.max(24, proj.hitRadius);
   const ry = rx * 0.34;
   const pulse = 0.86 + 0.14 * Math.sin(proj.age * 11);
 
@@ -37,7 +37,7 @@ function drawFlameCarpet(
   ctx.restore();
 
   if (frames.length > 0) {
-    const baseScale = spriteScale * 0.54;
+    const baseScale = spriteScale * 0.54 * Math.max(0.35, Math.min(3.5, rx / 135));
     const anchors = [
       { ox: -rx * 0.84, oy: ry * 0.06, phase: 1, scale: 0.96 },
       { ox: -rx * 0.68, oy: -ry * 0.16, phase: 0, scale: 0.98 },

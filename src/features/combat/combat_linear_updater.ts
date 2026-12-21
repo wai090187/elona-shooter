@@ -54,6 +54,7 @@ export function stepLinearOrFlame(
           x: target.x,
           y: cap.centerY,
           direction: proj.direction,
+          radius: proj.hitRadius,
           age: 0,
           lifetime: 0.25,
         });
@@ -81,6 +82,7 @@ export function stepSkyDrop(ctx: InstantSkillContext, proj: ActiveProjectile): v
     x: proj.x,
     y: proj.targetY,
     direction: proj.direction,
+    radius: proj.hitRadius,
     age: 0,
     lifetime: 0.55,
   });

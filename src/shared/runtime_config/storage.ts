@@ -64,6 +64,8 @@ export function applyRuntimeConfig(next: RuntimeGameConfig): void {
   runtimeConfig.bosses = fresh.bosses;
   runtimeConfig.progression = fresh.progression;
   runtimeConfig.scaling = fresh.scaling;
+  runtimeConfig.castle = fresh.castle;
+  runtimeConfig.mercenaries = fresh.mercenaries;
   runtimeConfig.armorMatrix = fresh.armorMatrix;
   setActiveArmorMatrix(fresh.armorMatrix);
 

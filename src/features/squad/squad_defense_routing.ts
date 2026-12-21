@@ -6,58 +6,50 @@ import type { DamageType, HeroSlotId } from '../../shared/types';
 import { findGroundLaneDefender, nearestGroundRowIndex } from './squad_lane_targeting';
 import { GROUND_SLOT_IDS, type HeroController } from './squad_slots';
 
-export function applyHeroDamage(
-  bus: EventBus,
-  hero: HeroController,
-  damage: number,
-  damageType: DamageType
-): void {
+export function applyHeroDamage(bus: EventBus, hero: HeroController, damage: number, damageType: DamageType): void {
   if (hero.heroClass === 'monk') return;
-  const result = hero.takeDamage(damage, damageType);
-  if (result.shieldAbsorbed > 0 || result.hpDamage > 0) {
+  const res = hero.takeDamage(damage, damageType);
+  if (res.dodged) {
+    const sum = hero.getSummary();
+    bus.emit('combat:dodged', { x: sum.x, y: sum.y - 54, isHero: true, heroId: hero.id });
+    return;
+  }
+  if (res.shieldAbsorbed > 0 || res.hpDamage > 0) {
     bus.emit('hero:damaged', {
-      heroId: hero.id,
-      heroClass: hero.heroClass,
-      slotId: hero.slotId,
-      damageType,
-      rawDamage: damage,
-      mitigatedDamage: result.mitigatedDamage,
-      shieldAbsorbed: result.shieldAbsorbed,
-      hpDamage: result.hpDamage,
+      heroId: hero.id, heroClass: hero.heroClass, slotId: hero.slotId, damageType,
+      rawDamage: damage, mitigatedDamage: res.mitigatedDamage, shieldAbsorbed: res.shieldAbsorbed, hpDamage: res.hpDamage,
     });
   }
 }
 
 export function damageCastle(params: {
-  bus: EventBus;
-  castleHp: number;
-  castleMaxHp: number;
-  insuranceRank: number;
-  damage: number;
-  x: number;
-  y: number;
+  bus: EventBus; castleHp: number; castleMaxHp: number; insuranceRank: number;
+  defenderRank?: number; reflectRank?: number; wallDrPercent?: number; attackerId?: number; rng?: () => number;
+  damage: number; x: number; y: number;
 }): number {
-  const { bus, castleHp, castleMaxHp, insuranceRank, damage, x, y } = params;
+  const { bus, castleHp, castleMaxHp, insuranceRank, defenderRank = 0, reflectRank = 0, wallDrPercent = 0, attackerId, rng = Math.random, damage, x, y } = params;
   if (damage <= 0 || castleHp <= 0) return castleHp;
-  const nextCastleHp = Math.max(0, castleHp - damage);
-  bus.emit('level:castle_damaged', {
-    damage,
-    hp: nextCastleHp,
-    maxHp: castleMaxHp,
-    x,
-    y,
-  });
+
+  if (reflectRank > 0 && typeof attackerId === 'number') {
+    const reflectDamage = Math.round(reflectRank * Math.max(0, runtimeConfig.passives.team.reflect?.stepDamage ?? 1));
+    if (reflectDamage > 0) bus.emit('combat:wall_reflect_hit', { targetId: attackerId, damage: reflectDamage });
+  }
+
+  const defenderChance = Math.min(100, Math.max(0, defenderRank * (runtimeConfig.passives.team.defender?.stepPercent ?? 3)));
+  if (defenderChance > 0 && rng() * 100 < defenderChance) {
+    bus.emit('level:castle_blocked', { x, y });
+    return castleHp;
+  }
+
+  const reducedDamage =
+    wallDrPercent > 0
+      ? Math.max(1, Math.round(damage * (1 - Math.min(95, Math.max(0, wallDrPercent)) / 100)))
+      : Math.max(1, Math.round(damage));
+  const nextCastleHp = Math.max(0, castleHp - reducedDamage);
+  bus.emit('level:castle_damaged', { damage: reducedDamage, hp: nextCastleHp, maxHp: castleMaxHp, x, y });
   if (insuranceRank > 0) {
-    const stepCopper = Math.max(0, runtimeConfig.passives.team.insurance.stepCopper ?? 1);
-    const payout = Math.round(insuranceRank * stepCopper);
-    if (payout > 0) {
-      bus.emit('economy:add_copper', {
-        amount: payout,
-        reason: 'Insurance',
-        x,
-        y: y - 34,
-      });
-    }
+    const payout = Math.round(insuranceRank * Math.max(0, runtimeConfig.passives.team.insurance.stepCopper ?? 1));
+    if (payout > 0) bus.emit('economy:add_copper', { amount: payout, reason: 'Insurance', x, y: y - 34 });
   }
   return nextCastleHp;
 }
@@ -67,37 +59,32 @@ export interface RouteEnemyAttackParams {
   heroes: ReadonlyMap<HeroSlotId, HeroController>;
   slotPositions: ReadonlyMap<HeroSlotId, { x: number; y: number }>;
   getHeroById: (heroId: string) => HeroController | undefined;
-  castleHp: number;
-  castleMaxHp: number;
-  insuranceRank: number;
-  payload: { damage: number; damageType?: DamageType; isFlying?: boolean; attackerY?: number; attackerX?: number; targetHeroId?: string; hitsWall?: boolean };
+  castleHp: number; castleMaxHp: number; insuranceRank: number;
+  defenderRank?: number; reflectRank?: number; wallDrPercent?: number; rng?: () => number;
+  payload: { attackerId?: number; damage: number; damageType?: DamageType; isFlying?: boolean; attackerY?: number; attackerX?: number; targetHeroId?: string; hitsWall?: boolean };
   onHeroDamaged: () => void;
   onCastleDamaged: (nextHp: number) => void;
 }
 
 export function routeEnemyAttack(params: RouteEnemyAttackParams): void {
-  const { bus, heroes, slotPositions, getHeroById, castleHp, castleMaxHp, insuranceRank, payload, onHeroDamaged, onCastleDamaged } = params;
-  const { damage, damageType = 'slash', isFlying, attackerY, targetHeroId, hitsWall } = payload;
+  const { bus, heroes, slotPositions, getHeroById, castleHp, castleMaxHp, insuranceRank, defenderRank, reflectRank, wallDrPercent, rng, payload, onHeroDamaged, onCastleDamaged } = params;
+  const { attackerId, damage, damageType = 'slash', isFlying, attackerY, targetHeroId, hitsWall } = payload;
   if (castleHp <= 0 || damage <= 0) return;
 
   const wallX = levelStats.barricadeX - 8;
-  const applyCastle = (wx: number, wy: number) => {
-    onCastleDamaged(damageCastle({ bus, castleHp, castleMaxHp, insuranceRank, damage, x: wx, y: wy }));
+  const applyCastle = (x: number, y: number) => {
+    onCastleDamaged(damageCastle({ bus, castleHp, castleMaxHp, insuranceRank, defenderRank, reflectRank, wallDrPercent, attackerId, rng, damage, x, y }));
   };
 
   if (hitsWall) {
-    const wallY = typeof attackerY === 'number' ? attackerY - (isFlying ? 110 : 24) : levelStats.groundY - 24;
-    applyCastle(wallX, wallY);
+    applyCastle(wallX, typeof attackerY === 'number' ? attackerY - (isFlying ? 110 : 24) : levelStats.groundY - 24);
     return;
   }
 
   if (targetHeroId) {
+    if (targetHeroId.startsWith('merc_')) return;
     const targetHero = getHeroById(targetHeroId);
-    if (targetHero && targetHero.isAlive()) {
-      applyHeroDamage(bus, targetHero, damage, damageType);
-      onHeroDamaged();
-      return;
-    }
+    if (targetHero && targetHero.isAlive()) { applyHeroDamage(bus, targetHero, damage, damageType); onHeroDamaged(); return; }
   }
 
   if (isFlying) {

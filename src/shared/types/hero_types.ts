@@ -18,7 +18,16 @@ export type HeroSlotId =
   | 'melee_0'
   | 'melee_1';
 
-export type TeamPassiveId = 'cook' | 'insurance' | 'rich' | 'heal' | 'shield';
+export type TeamPassiveId =
+  | 'cook'
+  | 'insurance'
+  | 'rich'
+  | 'heal'
+  | 'shield'
+  | 'focus'
+  | 'defender'
+  | 'threat'
+  | 'reflect';
 
 export type PersonalPassiveId = 'damage' | 'speed' | 'reloading' | 'ammo';
 

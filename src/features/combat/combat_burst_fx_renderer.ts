@@ -1,6 +1,7 @@
 import type { LoadedGunnerAtlas } from '../player/gunner_atlas';
 import type { LoadedSpriteAtlas } from '../player/sprite_atlas';
 import type { ActiveEffect } from './combat';
+import { getEffectRadiusScale } from './combat_fx_scaling';
 import { renderExplosionAndRainEffect } from './combat_explosion_fx_renderer';
 
 export function renderCombatBurstEffect(
@@ -61,21 +62,22 @@ export function renderCombatBurstEffect(
   }
 
   if (ef.type === 'pierce_hit_spark') {
+    const s = getEffectRadiusScale('gun_pierce_small', ef.radius, 7, 0.5, 3.0);
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
     ctx.scale(ef.direction, 1);
     ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.9})`;
     ctx.lineWidth = 2.4 * (1 - progress * 0.5);
     ctx.beginPath();
-    ctx.arc(0, 0, 7 + progress * 22, 0, Math.PI * 2);
+    ctx.arc(0, 0, (7 + progress * 22) * s, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.strokeStyle = `rgba(224, 242, 254, ${alpha})`;
     ctx.lineWidth = 2;
-    for (const dy of [-8, 0, 8]) {
+    for (const dy of [-8 * s, 0, 8 * s]) {
       ctx.beginPath();
-      ctx.moveTo(-6, dy * 0.4);
-      ctx.lineTo(14 + progress * 18, dy * (1 + progress));
+      ctx.moveTo(-6 * s, dy * 0.4);
+      ctx.lineTo((14 + progress * 18) * s, dy * (1 + progress));
       ctx.stroke();
     }
     ctx.restore();
@@ -84,15 +86,16 @@ export function renderCombatBurstEffect(
 
   if (ef.type === 'bullet_crosshair_impact' || ef.type === 'weak_spot_crit') {
     const isCrit = ef.type === 'weak_spot_crit';
+    const s = isCrit ? 1 : getEffectRadiusScale('bullet', ef.radius, 12, 0.45, 3.5);
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
     ctx.strokeStyle = `rgba(253, 224, 71, ${isCrit ? alpha : alpha * 0.9})`;
     ctx.lineWidth = (isCrit ? 2.5 : 2) * (1 - progress * (isCrit ? 0.5 : 0.45));
     ctx.beginPath();
-    ctx.arc(0, 0, (isCrit ? 6 : 5) + progress * (isCrit ? 18 : 16), 0, Math.PI * 2);
+    ctx.arc(0, 0, ((isCrit ? 6 : 5) + progress * (isCrit ? 18 : 16)) * s, 0, Math.PI * 2);
     ctx.stroke();
 
-    const ray = isCrit ? (1 - progress * 0.4) * 18 : 7 + progress * 8;
+    const ray = isCrit ? (1 - progress * 0.4) * 18 : (7 + progress * 8) * s;
     ctx.strokeStyle = `rgba(254, 249, 195, ${alpha})`;
     ctx.lineWidth = isCrit ? 2.2 : 1.6;
     ctx.beginPath();

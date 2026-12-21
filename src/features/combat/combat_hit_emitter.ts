@@ -1,4 +1,5 @@
 import { computeArmorDamage, getArmorDamageMultiplier } from '../../shared/damage_matrix';
+import { rollDodge } from '../../shared/dodge';
 import type { EventBus } from '../../shared/event_bus';
 import type { DamageType, FacingDirection, ProjectileKind, TargetSnapshot } from '../../shared/types';
 import type { ActiveEffect, ActiveProjectile } from './combat_types';
@@ -37,6 +38,10 @@ export function emitTargetProjectileHit(params: {
     critChancePercent, critDamagePercent, direction, allocId, pushEffect,
     knockbackX, dotDps, dotDuration, slowPercent, slowDuration, freezeDuration,
   } = params;
+  if (rollDodge(target.dodgeChancePercent, damageType)) {
+    bus.emit('combat:dodged', { x: target.x, y: centerY - 24, isHero: false, targetId: target.id });
+    return;
+  }
   const { finalDamage, isCrit } = rollCritDamage(baseDamage, { critChancePercent, critDamagePercent });
   const adjustedDamage = computeArmorDamage(finalDamage, damageType, target.armorType);
   bus.emit('combat:projectile_hit', {

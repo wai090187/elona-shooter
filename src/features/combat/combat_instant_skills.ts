@@ -49,6 +49,7 @@ export function resolveCrosshairHit(
       x: payload.aimX,
       y: payload.aimY,
       direction: payload.direction,
+      radius: stat.hitRadius,
       age: 0,
       lifetime: 0.2,
     });

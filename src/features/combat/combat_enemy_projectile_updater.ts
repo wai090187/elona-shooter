@@ -13,6 +13,7 @@ export function createEnemyProjectile(
   const duration = Math.max(0.5, dist / Math.max(180, payload.speed));
   return {
     id,
+    attackerId: payload.attackerId,
     kind: payload.kind,
     startX: payload.x,
     startY: payload.y,
@@ -78,6 +79,7 @@ export function stepEnemyProjectiles(params: {
         });
       }
       bus.emit('level:target_attacked_player', {
+        attackerId: ep.attackerId,
         damage: ep.damage,
         damageType: ep.damageType,
         isFlying: false,

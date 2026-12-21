@@ -7,15 +7,23 @@
   "baseDamage": 4,
   "critChancePercent": 3,
   "critDamagePercent": 150,
+  "dodgeChancePercent": 0,
   "expBase": 100,
   "expGrowthPercent": 10,
+  "dropChancePercent": 10,
   "magSize": 30,
-  "reloadTime": 4.0,
+  "reloadTime": 4,
   "facing": -1,
   "spriteScale": 0.56,
   "attackCooldown": 0.2,
   "normalRange": 747,
   "usesAmmo": true,
+  "levelPassive": {
+    "kind": "attack_range",
+    "perLevel": 10,
+    "maxLevels": 20,
+    "applyScope": "normal"
+  },
   "skills": {
     "shoot": {
       "label": "Rapid Burst",
@@ -30,7 +38,7 @@
     "gun_pierce_recoil": {
       "label": "Recoil Piercer",
       "hotkey": "1",
-      "cooldown": 6.0,
+      "cooldown": 6,
       "projectileType": "gun_pierce_small",
       "damageType": "thrust",
       "damagePercent": 180,
@@ -40,7 +48,7 @@
     "gun_bazooka": {
       "label": "Long Bazooka",
       "hotkey": "2",
-      "cooldown": 11.0,
+      "cooldown": 11,
       "projectileType": "bazooka_rocket",
       "damageType": "crush",
       "damagePercent": 480,
@@ -61,24 +69,24 @@
     "gun_flamethrower": {
       "label": "Flamethrower DOT",
       "hotkey": "4",
-      "cooldown": 10.0,
+      "cooldown": 10,
       "projectileType": "flamethrower_flame",
       "damageType": "magic",
       "damagePercent": 120,
       "damage": 5,
       "dotDps": 8,
-      "dotDuration": 3.0
+      "dotDuration": 3
     },
     "gun_grenade_trio": {
       "label": "3x Timed Grenades",
       "hotkey": "5",
-      "cooldown": 30.0,
+      "cooldown": 30,
       "projectileType": "grenade",
       "damageType": "crush",
       "damagePercent": 600,
       "damage": 24,
       "grenadeCount": 3,
-      "fuseSeconds": 1.0
+      "fuseSeconds": 1
     }
   }
 }

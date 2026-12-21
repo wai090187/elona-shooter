@@ -1,4 +1,7 @@
 export type {
+  HeroLevelPassiveConfig,
+  HeroLevelPassiveKind,
+  HeroPassiveApplyScope,
   HeroSkillConfig,
   HeroStatsConfig,
   PassivesConfig,
@@ -13,14 +16,28 @@ export type {
 
 export {
   MONSTER_TIER_ORDER,
+  DEFAULT_MONSTER_TIERS,
   BOSS_TIER_ORDER,
   cloneDefaults,
 } from './runtime_config/defaults';
 
 export {
+  clampMaxMonsterTiers,
+  computeMonsterHpForTier,
+  getMonsterTier,
+  getSortedMonsterKindsByTier,
   recalculateMonsterTierHps,
   recalculateBossTierHps,
+  resetMonsterHpToTier,
+  setMaxMonsterTiers,
+  updateMonsterTier,
 } from './runtime_config/scaling';
+
+export {
+  computeMapScalingBrackets,
+  computeMapScaledStat,
+  resolveMapScaledEnemyStats,
+} from './runtime_config/map_scaling';
 
 export {
   runtimeConfig,

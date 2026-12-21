@@ -1,4 +1,5 @@
 import animationsData from './animations.json';
+import { getEffectiveHeroMaxHp, getEffectiveHeroSkillCooldown } from '../../shared/hero_equipment';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type { AnimationClipMeta, DamageType, HeroClass, HeroSlotId, HeroSummary, PersonalPassiveId, PlayerActionState, TargetSnapshot } from '../../shared/types';
@@ -9,10 +10,9 @@ import { advanceClipFrames, selectRangedAutoTarget, tickHeroCooldowns } from './
 import { applyHeroDamage, applyHeroExpGain, stepHeroBuffUpdate } from './shared/hero_lifecycle_ops';
 import { applyHeroFlatHeal, applyHeroFlatShield, applyHeroHealFraction, applyHeroShieldFraction } from './shared/hero_heal_and_shield';
 import { bindStandardHeroEvents } from './shared/hero_event_bindings';
+import { tryAutoSkillWithFallback } from './shared/hero_auto_skill';
 import { buildHeroSnapshot, buildHeroSummary, emitHeroStateChanged } from './shared/hero_state_snapshots';
-import type { PlayerSnapshot } from './shared/player_snapshot';
-
-export type { PlayerSnapshot };
+import type { SavedHeroState } from '../../shared/save_types'; import { restoreHeroActorSaveState } from './shared/hero_save_ops'; import type { PlayerSnapshot } from './shared/player_snapshot'; export type { PlayerSnapshot };
 const ATTACK_STATES = new Set<PlayerActionState>(['shoot', 'skill_ice_pierce', 'skill_ice_rain', 'skill_fire_phoenix', 'skill_wind_volley', 'skill_light_beam']);
 const AUTO_SKILLS: readonly PlayerActionState[] = ['skill_ice_pierce', 'skill_ice_rain', 'skill_fire_phoenix', 'skill_wind_volley', 'skill_light_beam'];
 
@@ -49,8 +49,9 @@ export class ArcherPlayer {
       onTargetsUpdated: (t) => { this.s.enemyTargets = t; this.s.activeTargets = [...t, ...this.s.bossTargets]; },
       onBossesUpdated: (t) => { this.s.bossTargets = t; this.s.activeTargets = [...this.s.enemyTargets, ...t]; },
       onKillReward: (score) => this.gainExp(Math.ceil(Math.ceil(score / 10) * this.s.expMultiplier)),
-      onSettingsUpdated: () => { syncHeroSettingsMaxHp(this.s, runtimeConfig.archer.maxHp, runtimeConfig.archer.expBase ?? 100); this.emitStateChanged(); },
+      onSettingsUpdated: () => { syncHeroSettingsMaxHp(this.s, getEffectiveHeroMaxHp('archer'), runtimeConfig.archer.expBase ?? 100); this.emitStateChanged(); },
       onDirectDamage: managedBySquad ? undefined : (d, dt) => this.takeDamage(d, dt),
+      onTeamFocusUpdated: (r) => { this.s.teamFocusRank = r; },
     });
     if (this.s.isFocusedHero) this.emitStateChanged();
   }
@@ -89,8 +90,11 @@ export class ArcherPlayer {
     const canAuto = this.s.autoFire || !this.s.isFocusedHero;
     if (canAuto && this.s.state === 'idle' && this.s.hp > 0 && this.s.y >= this.s.groundY && this.selectAutoTarget() !== null) {
       const ready = AUTO_SKILLS.filter((sk) => this.isSkillEnabled(sk) && (this.s.cooldowns[sk] ?? 0) <= 0);
-      if (ready.length > 0) { this.s.pendingAimMode = 'auto'; this.triggerAction(ready[Math.floor(Math.random() * ready.length)]); }
-      else if (this.s.cooldowns.shoot <= 0 && this.selectAutoTarget(this.getNormalRange()) !== null) { this.s.pendingAimMode = 'auto'; this.triggerAction('shoot'); }
+      tryAutoSkillWithFallback({
+        s: this.s, readySkills: ready, skillsCfg: runtimeConfig.archer.skills, canShoot: this.selectAutoTarget(this.getNormalRange()) !== null,
+        onTriggerSkill: (sk) => { this.s.pendingAimMode = 'auto'; this.triggerAction(sk); },
+        onTriggerShoot: () => { this.s.pendingAimMode = 'auto'; this.triggerAction('shoot'); },
+      });
     }
     this.advanceAnimation(dt);
   }
@@ -99,7 +103,7 @@ export class ArcherPlayer {
     const res = applyHeroDamage({ bus: this.bus, heroId: this.id, armorType: runtimeConfig.archer.armorType, v: this.s, damage, damageType, onDied: () => this.enterState('death', true) });
     if (res.hitFlashTimer) this.s.hitFlashTimer = res.hitFlashTimer;
     this.emitStateChanged();
-    return { mitigatedDamage: res.mitigatedDamage, shieldAbsorbed: res.shieldAbsorbed, hpDamage: res.hpDamage };
+    return { mitigatedDamage: res.mitigatedDamage, shieldAbsorbed: res.shieldAbsorbed, hpDamage: res.hpDamage, dodged: res.dodged };
   }
   private gainExp(amount: number): void {
     if (applyHeroExpGain({ bus: this.bus, heroId: this.id, x: this.s.x, y: this.s.y, v: this.s, amount, growthPercent: runtimeConfig.archer.expGrowthPercent ?? 10 })) this.emitStateChanged();
@@ -117,7 +121,7 @@ export class ArcherPlayer {
     const bypassCd = this.s.noCooldown && this.s.isFocusedHero;
     if ((this.s.cooldowns[action] ?? 0) > 0 && !this.s.paused && !bypassCd) return;
     const speedMult = 1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed;
-    this.s.cooldowns[action] = bypassCd ? 0 : skillConfig.cooldown / speedMult;
+    this.s.cooldowns[action] = bypassCd ? 0 : getEffectiveHeroSkillCooldown('archer', action, skillConfig.cooldown) / speedMult;
     this.bus.emit('player:bow_draw', { action });
     this.s.lockedFrame = null;
     this.enterState(action, true);
@@ -139,6 +143,6 @@ export class ArcherPlayer {
     });
     if (!step.finished) { this.s.frameIndex = step.frameIndex; this.s.frameTimer = step.frameTimer; this.s.releaseFiredForClip = step.releaseFiredForClip; if (step.changed) this.emitStateChanged(); }
   }
-  private getClipMeta(state: PlayerActionState): AnimationClipMeta { return (animationsData.animations as Record<string, AnimationClipMeta>)[state] ?? animationsData.animations.idle; }
-  private emitStateChanged(): void { if (this.s.isFocusedHero) emitHeroStateChanged(this.bus, this.s, this.getClipMeta(this.s.state).frames.length); }
+  restoreSaveState(d: SavedHeroState): void { restoreHeroActorSaveState(this.s, d, (st, f) => this.enterState(st, f), () => this.emitStateChanged()); }
+  private getClipMeta(state: PlayerActionState): AnimationClipMeta { return (animationsData.animations as Record<string, AnimationClipMeta>)[state] ?? animationsData.animations.idle; } private emitStateChanged(): void { if (this.s.isFocusedHero) emitHeroStateChanged(this.bus, this.s, this.getClipMeta(this.s.state).frames.length); }
 }

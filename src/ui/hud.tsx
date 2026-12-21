@@ -59,6 +59,8 @@ interface HudProps {
   onSelectSpeed: (speed: GameSpeedMultiplier) => void;
   onToggleMute: () => void;
   onReviveOrReset: () => void;
+  levelUpOfferCount?: number;
+  onOpenLevelUpOffer?: () => void;
 }
 
 export function GameHud(props: HudProps) {
@@ -75,6 +77,7 @@ export function GameHud(props: HudProps) {
             shieldBuffRemaining={props.shieldBuffRemaining ?? 0} healBuffRemaining={props.healBuffRemaining ?? 0}
             healBuffPerSec={props.healBuffPerSec ?? 0} damageReductionPercent={props.damageReductionPercent ?? 0}
             damageReductionRemaining={props.damageReductionRemaining ?? 0} invulnerableRemaining={props.invulnerableRemaining ?? 0}
+            levelUpOfferCount={props.levelUpOfferCount} onOpenLevelUpOffer={props.onOpenLevelUpOffer}
           />
 
           <div className="flex items-center gap-2">

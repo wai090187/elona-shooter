@@ -13,6 +13,7 @@ export interface StageProgressionState {
   breakRemaining: number;
   breakEmitThrottle: number;
   completedAllMaps: boolean;
+  awaitingCastleContinue: boolean;
   spawnTimer: number;
 }
 
@@ -34,6 +35,7 @@ export function createInitialStageState(): StageProgressionState {
     breakRemaining: 0,
     breakEmitThrottle: 0,
     completedAllMaps: false,
+    awaitingCastleContinue: false,
     spawnTimer: 0.5,
   };
 }

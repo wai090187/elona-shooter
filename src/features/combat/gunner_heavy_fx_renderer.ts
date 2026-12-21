@@ -1,5 +1,6 @@
 import { getGunnerProjectileDefinitions, type LoadedGunnerAtlas } from '../player/gunner_atlas';
 import type { ActiveProjectile } from './combat';
+import { clampFxScale, getProjectileHitScale } from './combat_fx_scaling';
 
 export function renderGunnerHeavyProjectile(
   ctx: CanvasRenderingContext2D,
@@ -11,7 +12,8 @@ export function renderGunnerHeavyProjectile(
 
   if (proj.type === 'flamethrower_flame') {
     const progress = Math.min(1, proj.age / proj.lifetime);
-    const r = 11 + progress * 27;
+    const hs = getProjectileHitScale('flamethrower_flame', proj.hitRadius);
+    const r = (11 + progress * 27) * hs;
     const alpha = Math.max(0.35, 1 - progress * 0.55);
     ctx.save();
     ctx.translate(Math.round(proj.x), Math.round(proj.y));
@@ -47,10 +49,11 @@ export function renderGunnerHeavyProjectile(
     if (proj.landed) {
       const fuseFrac = Math.max(0, proj.fuseTimer);
       const pulse = Math.sin(proj.age * 24) * 0.5 + 0.5;
+      const splashScale = proj.splashRadius > 0 ? clampFxScale(proj.splashRadius / 96, 0.25, 4) : 0.35;
       ctx.strokeStyle = `rgba(239, 68, 68, ${0.45 + pulse * 0.45})`;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.ellipse(0, 4, 28, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, 28 * splashScale, 10 * splashScale, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
@@ -58,8 +61,9 @@ export function renderGunnerHeavyProjectile(
       ctx.fillText(`${fuseFrac.toFixed(1)}s`, 0, -14);
     }
 
+    const hitScale = getProjectileHitScale('grenade', proj.hitRadius);
     if (img && frame) {
-      const gScale = spriteScale * 1.15;
+      const gScale = spriteScale * 1.15 * hitScale;
       const w = frame.width * gScale;
       const h = frame.height * gScale;
       if (!proj.landed) ctx.rotate(-proj.age * 11);
@@ -67,7 +71,7 @@ export function renderGunnerHeavyProjectile(
     } else {
       ctx.fillStyle = '#3f6212';
       ctx.beginPath();
-      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, 5.5 * hitScale, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

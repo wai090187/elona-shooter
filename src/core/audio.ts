@@ -1,26 +1,16 @@
+import { SKILL_UNLOCK_LEVELS } from '../shared/progression';
 import { runtimeConfig } from '../shared/runtime_config';
 import type { EventBus } from '../shared/event_bus';
 import type { ProjectileKind } from '../shared/types';
-import {
-  GUNNER_AUDIO_FILES,
-  type PaladinSynthKind,
-  type SynthShotKind,
-} from './audio/audio_assets';
+import { GUNNER_AUDIO_FILES, type PaladinSynthKind, type SynthShotKind } from './audio/audio_assets';
 import { AudioClipBank } from './audio/audio_clips';
-import {
-  playBowDrawSynth,
-  playHitSynth,
-  playPaladinSynth,
-  playShotSynth,
-} from './audio/audio_synth';
-import {
-  collectConfiguredCustomAudioIds,
-  resolveSkillAudioPlayback,
-} from './audio/skill_audio_resolver';
+import { playBowDrawSynth, playCelebrationSynth, playHitSynth, playMapVictorySynth, playPaladinSynth, playShotSynth } from './audio/audio_synth';
+import { collectConfiguredCustomAudioIds, resolveSkillAudioPlayback } from './audio/skill_audio_resolver';
 
 export class AudioEngine {
   private readonly clips = new AudioClipBank();
   private unsubscribers: Array<() => void> = [];
+  private lastCelebrationAt = 0;
 
   constructor(bus: EventBus) {
     this.clips.preloadCustomAudioIds(collectConfiguredCustomAudioIds());
@@ -35,17 +25,18 @@ export class AudioEngine {
       bus.on('player:reloading', () => this.clips.playClip(GUNNER_AUDIO_FILES.gunReload, 0.5, 160)),
       bus.on('combat:explosion', ({ kind }) => this.playExplosion(kind)),
       bus.on('combat:projectile_hit', () => this.playHit()),
+      bus.on('player:leveled_up', ({ level, previousLevel }) => {
+        const prev = previousLevel ?? level - 1;
+        this.playCelebrationSound(SKILL_UNLOCK_LEVELS.some((lv) => lv > prev && lv <= level) ? 'tier_unlock' : 'level_up');
+      }),
+      bus.on('squad:hero_unlocked', () => this.playCelebrationSound('tier_unlock')),
+      bus.on('level:map_cleared', () => this.playMapVictorySound()),
       bus.on('settings:updated', () => this.clips.preloadCustomAudioIds(collectConfiguredCustomAudioIds()))
     );
   }
 
-  setMuted(muted: boolean): void {
-    this.clips.setMuted(muted);
-  }
-
-  isMuted(): boolean {
-    return this.clips.isMuted();
-  }
+  setMuted(muted: boolean): void { this.clips.setMuted(muted); }
+  isMuted(): boolean { return this.clips.isMuted(); }
 
   dispose(): void {
     for (const unsub of this.unsubscribers) unsub();
@@ -53,14 +44,8 @@ export class AudioEngine {
     this.clips.dispose();
   }
 
-  private playExplosion(kind: 'fire' | 'bazooka' | 'grenade'): void {
-    if (kind === 'grenade') this.clips.playClip(GUNNER_AUDIO_FILES.explosion, 0.52, 120);
-  }
-
-  private playBowDraw(): void {
-    const ctx = this.clips.ensureContext();
-    if (ctx) playBowDrawSynth(ctx);
-  }
+  private playExplosion(kind: 'fire' | 'bazooka' | 'grenade'): void { if (kind === 'grenade') this.clips.playClip(GUNNER_AUDIO_FILES.explosion, 0.52, 120); }
+  private playBowDraw(): void { const ctx = this.clips.ensureContext(); if (ctx) playBowDrawSynth(ctx); }
 
   private playSkillAudio(kind: ProjectileKind): void {
     const resolved = resolveSkillAudioPlayback(kind);
@@ -139,8 +124,26 @@ export class AudioEngine {
     if (ctx) playPaladinSynth(ctx, sound, resolved.volumeMultiplier);
   }
 
-  private playHit(): void {
+  private playHit(): void { const ctx = this.clips.ensureContext(); if (ctx) playHitSynth(ctx); }
+
+  playCelebrationSound(kind: 'level_up' | 'tier_unlock'): void {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - this.lastCelebrationAt < 90) return;
     const ctx = this.clips.ensureContext();
-    if (ctx) playHitSynth(ctx);
+    if (!ctx) return;
+    this.lastCelebrationAt = now;
+    playCelebrationSynth(ctx, kind);
+  }
+
+  playMapVictorySound(): void {
+    const cfg = runtimeConfig.castle?.victoryAudio;
+    const volMult = Math.max(0, Math.min(200, cfg?.volumePercent ?? 100)) / 100;
+    if (volMult <= 0) return;
+    if (cfg?.customAudioId) {
+      this.clips.playCustomClip(cfg.customAudioId, Math.max(0, Math.min(2, 0.75 * volMult)), 200, cfg.trimStartSec, cfg.trimEndSec);
+      return;
+    }
+    const ctx = this.clips.ensureContext();
+    if (ctx) playMapVictorySynth(ctx, volMult);
   }
 }

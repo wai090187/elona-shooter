@@ -1,9 +1,11 @@
 {
   "id": "cat_shot",
   "displayName": "Slingshot Cat",
+  "tier": 2,
   "armorType": "light",
   "damageType": "thrust",
-  "maxHp": 13,
+  "dodgeChancePercent": 0,
+  "maxHp": 12,
   "speed": 82,
   "damage": 1,
   "attackInterval": 1.9,

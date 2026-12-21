@@ -7,8 +7,10 @@
   "baseDamage": 12,
   "critChancePercent": 8,
   "critDamagePercent": 150,
+  "dodgeChancePercent": 0,
   "expBase": 100,
   "expGrowthPercent": 10,
+  "dropChancePercent": 10,
   "moveSpeed": 0,
   "jumpVelocity": 360,
   "gravity": 1100,
@@ -18,6 +20,12 @@
   "normalRange": 1050,
   "usesAmmo": false,
   "stationaryPost": true,
+  "levelPassive": {
+    "kind": "damage_percent",
+    "perLevel": 2,
+    "maxLevels": 20,
+    "applyScope": "normal"
+  },
   "skills": {
     "shoot": {
       "label": "Arcane Bolt",
@@ -31,7 +39,7 @@
     "mage_beam": {
       "label": "Arcane Beam",
       "hotkey": "1",
-      "cooldown": 7.0,
+      "cooldown": 7,
       "projectileType": "mage_beam",
       "damageType": "magic",
       "damagePercent": 280,
@@ -40,8 +48,8 @@
     "mage_lightning_chain": {
       "label": "Lightning Chain",
       "hotkey": "2",
-      "cooldown": 9.0,
-      "castTime": 1.0,
+      "cooldown": 9,
+      "castTime": 1,
       "chainCount": 5,
       "projectileType": "mage_lightning_chain",
       "damageType": "magic",
@@ -51,9 +59,9 @@
     "mage_frozen": {
       "label": "Frozen Nova",
       "hotkey": "3",
-      "cooldown": 12.0,
+      "cooldown": 12,
       "castTime": 1.5,
-      "freezeDuration": 2.0,
+      "freezeDuration": 2,
       "projectileType": "mage_frozen",
       "damageType": "magic",
       "damagePercent": 220,
@@ -62,8 +70,8 @@
     "mage_flame": {
       "label": "Flame Carpet",
       "hotkey": "4",
-      "cooldown": 11.0,
-      "castTime": 1.0,
+      "cooldown": 11,
+      "castTime": 1,
       "projectileType": "mage_flame",
       "damageType": "magic",
       "damagePercent": 140,
@@ -74,8 +82,8 @@
     "mage_lightning_strike": {
       "label": "Lightning Strike",
       "hotkey": "5",
-      "cooldown": 24.0,
-      "castTime": 2.0,
+      "cooldown": 24,
+      "castTime": 2,
       "projectileType": "mage_lightning_strike",
       "damageType": "magic",
       "damagePercent": 560,

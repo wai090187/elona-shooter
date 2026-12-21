@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { HeroStatsConfig, RuntimeGameConfig } from '../../shared/runtime_config';
 import { HeroBaseSection } from './sections/hero_base_section';
+import { HeroLevelPassiveSection } from './sections/hero_level_passive_section';
 import { HeroProgressionSection } from './sections/hero_progression_section';
 import { SettingsFilterBar, matchesSearchQuery } from './settings_filter_bar';
 import type { SelectOption } from './settings_inputs';
@@ -45,7 +46,8 @@ export function MainHeroesTab({ draft, onUpdateHero }: MainHeroesTabProps) {
       hero.displayName,
       hero.id,
       hero.armorType,
-      hero.damageType
+      hero.damageType,
+      hero.levelPassive?.kind
     );
   });
 
@@ -75,6 +77,7 @@ export function MainHeroesTab({ draft, onUpdateHero }: MainHeroesTabProps) {
             <div className="flex flex-col gap-3">
               <HeroBaseSection heroKey={key} hero={hero} onUpdateHero={onUpdateHero} />
               <HeroProgressionSection heroKey={key} hero={hero} onUpdateHero={onUpdateHero} />
+              <HeroLevelPassiveSection heroKey={key} hero={hero} onUpdateHero={onUpdateHero} />
             </div>
           </div>
         );

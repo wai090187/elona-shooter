@@ -1,15 +1,8 @@
+import { TEAM_PASSIVE_IDS } from '../../../shared/progression';
 import type { RuntimeGameConfig, TeamPassiveConfig } from '../../../shared/runtime_config';
 import type { TeamPassiveId } from '../../../shared/types';
 import { matchesSearchQuery } from '../settings_filter_bar';
 import { NumberInput, TextInput } from '../settings_inputs';
-
-const TEAM_PASSIVE_ORDER: readonly TeamPassiveId[] = [
-  'cook',
-  'insurance',
-  'rich',
-  'heal',
-  'shield',
-];
 
 interface TeamPassivesSectionProps {
   teamPassives: RuntimeGameConfig['passives']['team'];
@@ -23,7 +16,7 @@ export function TeamPassivesSection({
   onUpdateTeamPassive,
 }: TeamPassivesSectionProps) {
   const sectionMatches = matchesSearchQuery(searchQuery, 'Bị động Team', 'Team Passives');
-  const visibleIds = TEAM_PASSIVE_ORDER.filter((id) => {
+  const visibleIds = TEAM_PASSIVE_IDS.filter((id) => {
     if (sectionMatches) return true;
     const item = teamPassives[id];
     return matchesSearchQuery(searchQuery, item.label, item.description, id);
@@ -43,6 +36,7 @@ export function TeamPassivesSection({
         {visibleIds.map((id) => {
           const item = teamPassives[id];
           const isInsurance = id === 'insurance';
+          const isReflect = id === 'reflect';
           return (
             <div
               key={id}
@@ -65,6 +59,16 @@ export function TeamPassivesSection({
                     min={0}
                     onChange={(val) =>
                       onUpdateTeamPassive(id, { stepCopper: Math.round(val) })
+                    }
+                  />
+                ) : isReflect ? (
+                  <NumberInput
+                    label="Sát thương phản / cấp"
+                    value={item.stepDamage ?? 1}
+                    step={1}
+                    min={0}
+                    onChange={(val) =>
+                      onUpdateTeamPassive(id, { stepDamage: Math.round(val) })
                     }
                   />
                 ) : (

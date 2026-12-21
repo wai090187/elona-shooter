@@ -7,7 +7,7 @@ export function renderMageBoltSplashEffect(
   progress: number,
   alpha: number
 ): void {
-  const maxR = Math.max(26, ef.radius ?? 68);
+  const maxR = Math.max(12, ef.radius ?? 68);
   const r = 10 + progress * maxR * 0.78;
   ctx.save();
   ctx.translate(Math.round(ef.x), Math.round(ef.y));
@@ -36,13 +36,14 @@ export function renderMageFrozenImpactEffect(
   alpha: number
 ): void {
   const mageDefs = getMageEffectDefinitions();
-  const maxR = Math.max(90, ef.radius ?? 220);
-  const rx = 28 + Math.min(1, progress * 1.4) * maxR;
+  const maxR = Math.max(24, ef.radius ?? 220);
+  const scaleRatio = Math.max(0.35, Math.min(3.5, maxR / 220));
+  const rx = 28 * scaleRatio + Math.min(1, progress * 1.4) * maxR;
   const ry = rx * 0.36;
   ctx.save();
   ctx.translate(Math.round(ef.x), Math.round(ef.y));
 
-  const frostGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, rx);
+  const frostGlow = ctx.createRadialGradient(0, 0, 8 * scaleRatio, 0, 0, rx);
   frostGlow.addColorStop(0, `rgba(224, 242, 254, ${alpha * 0.72})`);
   frostGlow.addColorStop(0.55, `rgba(34, 211, 238, ${alpha * 0.4})`);
   frostGlow.addColorStop(1, 'rgba(6, 182, 212, 0)');
@@ -52,18 +53,20 @@ export function renderMageFrozenImpactEffect(
   ctx.fill();
 
   ctx.strokeStyle = `rgba(165, 243, 252, ${alpha * 0.92})`;
-  ctx.lineWidth = 3.5 * (1 - progress * 0.4);
+  ctx.lineWidth = Math.max(1.5, 3.5 * (1 - progress * 0.4) * (0.65 + 0.35 * scaleRatio));
   ctx.beginPath();
   ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
   ctx.stroke();
 
-  const coreBurst = ctx.createRadialGradient(0, -34, 6, 0, -34, 88);
+  const burstR = 88 * scaleRatio;
+  const burstY = -34 * scaleRatio;
+  const coreBurst = ctx.createRadialGradient(0, burstY, 6 * scaleRatio, 0, burstY, burstR);
   coreBurst.addColorStop(0, `rgba(240, 249, 255, ${alpha * 0.78})`);
   coreBurst.addColorStop(0.55, `rgba(103, 232, 249, ${alpha * 0.42})`);
   coreBurst.addColorStop(1, 'rgba(6, 182, 212, 0)');
   ctx.fillStyle = coreBurst;
   ctx.beginPath();
-  ctx.arc(0, -34, 88, 0, Math.PI * 2);
+  ctx.arc(0, burstY, burstR, 0, Math.PI * 2);
   ctx.fill();
 
   const frames = mageDefs.mage_frozen?.frames ?? [];
@@ -72,7 +75,7 @@ export function renderMageFrozenImpactEffect(
     const fr = frames[fIdx];
     const img = mageAtlas.getFrameImage(fr.file);
     if (img) {
-      const fScale = spriteScale * 1.7;
+      const fScale = spriteScale * 1.7 * scaleRatio;
       const w = fr.width * fScale;
       const h = fr.height * fScale;
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));

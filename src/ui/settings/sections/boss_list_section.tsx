@@ -83,6 +83,13 @@ export function BossListSection({
                 onChange={(val) => onUpdateBoss(kind, { damage: val })}
               />
               <NumberInput
+                label="Tỷ lệ né tránh (%)"
+                value={boss.dodgeChancePercent ?? 0}
+                step={1}
+                min={0}
+                onChange={(val) => onUpdateBoss(kind, { dodgeChancePercent: Math.max(0, Math.min(100, val)) })}
+              />
+              <NumberInput
                 label="Tốc độ di chuyển"
                 value={boss.speed}
                 min={1}

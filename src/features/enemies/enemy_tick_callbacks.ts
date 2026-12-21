@@ -12,9 +12,19 @@ export function tickEnemyActor(params: {
   stopX: number;
   groundBlockers: ReadonlyArray<GroundBlocker>;
   towerBlocker: { heroId: string; x: number; y: number } | null;
+  speedMultiplier?: number;
   onDefeated: (actor: EnemyActor, score: number, killerId?: string) => void;
 }): void {
-  const { bus, enemy, dt, stopX, groundBlockers, towerBlocker, onDefeated } = params;
+  const {
+    bus,
+    enemy,
+    dt,
+    stopX,
+    groundBlockers,
+    towerBlocker,
+    speedMultiplier = 1,
+    onDefeated,
+  } = params;
   const { effectiveStopX, blockedByHeroId, hitsWall } = resolveEnemyBlocking(
     enemy,
     stopX,
@@ -27,6 +37,7 @@ export function tickEnemyActor(params: {
     effectiveStopX,
     (damage, actor) => {
       bus.emit('level:target_attacked_player', {
+        attackerId: actor.id,
         damage,
         damageType: actor.damageType,
         isFlying: actor.hoverHeight >= 60 || actor.kind === 'bird' || actor.kind === 'bird_big',
@@ -52,6 +63,7 @@ export function tickEnemyActor(params: {
     (actor) => {
       bus.emit('combat:explosion', { kind: 'grenade', x: actor.x, y: actor.y - 24 });
       onDefeated(actor, 0, undefined);
-    }
+    },
+    speedMultiplier
   );
 }

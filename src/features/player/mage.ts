@@ -1,4 +1,5 @@
 import mageAnimationsData from './mage_animations.json';
+import { getEffectiveHeroMaxHp, getEffectiveHeroSkillCooldown } from '../../shared/hero_equipment';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type { AnimationClipMeta, DamageType, HeroClass, HeroSlotId, HeroSummary, PersonalPassiveId, PlayerActionState, TargetSnapshot } from '../../shared/types';
@@ -9,7 +10,10 @@ import { advanceClipFrames, selectRangedAutoTarget, tickHeroCooldowns } from './
 import { applyHeroDamage, applyHeroExpGain, stepHeroBuffUpdate } from './shared/hero_lifecycle_ops';
 import { applyHeroFlatHeal, applyHeroFlatShield, applyHeroHealFraction, applyHeroShieldFraction } from './shared/hero_heal_and_shield';
 import { bindStandardHeroEvents } from './shared/hero_event_bindings';
+import { tryAutoSkillWithFallback } from './shared/hero_auto_skill';
 import { buildHeroSnapshot, buildHeroSummary, emitHeroStateChanged } from './shared/hero_state_snapshots';
+import type { SavedHeroState } from '../../shared/save_types';
+import { restoreHeroActorSaveState } from './shared/hero_save_ops';
 import type { PlayerSnapshot } from './shared/player_snapshot';
 
 const ATTACK_STATES = new Set<PlayerActionState>(['shoot', 'mage_beam', 'mage_lightning_chain', 'mage_frozen', 'mage_flame', 'mage_lightning_strike']);
@@ -37,14 +41,14 @@ export class MagePlayer {
       onAim: (x, y) => { this.s.manualAimX = x; this.s.manualAimY = y; this.s.aimX = x; this.s.aimY = y; },
       onAction: (action) => this.triggerAction(action, 'manual'),
       onJump: () => { if ((this.s.castRemaining ?? 0) <= 0) tryHeroJump(this.s, ATTACK_STATES, runtimeConfig.mage.jumpVelocity ?? 360, () => this.enterState('jump')); },
-      onRevive: () => this.revive(), onToggleAutoFire: (en) => { this.s.autoFire = en; },
+      onRevive: () => this.revive(), onToggleAutoFire: (en) => { this.s.autoFire = en; }, onTeamFocusUpdated: (r) => { this.s.teamFocusRank = r; },
       onToggleNoCooldown: (en) => { this.s.noCooldown = en; if (en && this.s.isFocusedHero) { clearCooldownMap(this.s.cooldowns); this.emitStateChanged(); } },
       onTogglePause: (p) => { this.s.paused = p; if (!p) this.s.lockedFrame = null; },
       onPreviewClip: (clip, fi) => applyPreviewClipState(this.s, clip, fi, (st) => this.getClipMeta(st), (n, f) => this.enterState(n, f), () => this.emitStateChanged()),
       onTargetsUpdated: (t) => { this.s.enemyTargets = t; this.s.activeTargets = [...t, ...this.s.bossTargets]; },
       onBossesUpdated: (t) => { this.s.bossTargets = t; this.s.activeTargets = [...this.s.enemyTargets, ...t]; },
       onKillReward: (score) => this.gainExp(Math.ceil(Math.ceil(score / 10) * this.s.expMultiplier)),
-      onSettingsUpdated: () => { syncHeroSettingsMaxHp(this.s, runtimeConfig.mage.maxHp, runtimeConfig.mage.expBase ?? 100); this.emitStateChanged(); },
+      onSettingsUpdated: () => { syncHeroSettingsMaxHp(this.s, getEffectiveHeroMaxHp('mage'), runtimeConfig.mage.expBase ?? 100); this.emitStateChanged(); },
     });
   }
 
@@ -81,8 +85,7 @@ export class MagePlayer {
     if (canAuto && this.s.state === 'idle' && (this.s.castRemaining ?? 0) <= 0 && this.s.hp > 0 && this.s.y >= this.s.groundY && this.selectAutoTarget() !== null) {
       const hasGround = this.selectAutoTarget(undefined, true) !== null;
       const ready = AUTO_SKILLS.filter((sk) => this.isSkillEnabled(sk) && (this.s.cooldowns[sk] ?? 0) <= 0 && (!isGroundOnlyMageSkill(sk) || hasGround));
-      if (ready.length > 0) this.triggerAction(ready[Math.floor(Math.random() * ready.length)], 'auto');
-      else if (this.s.cooldowns.shoot <= 0 && this.selectAutoTarget(this.getNormalRange()) !== null) this.triggerAction('shoot', 'auto');
+      tryAutoSkillWithFallback({ s: this.s, readySkills: ready, skillsCfg: runtimeConfig.mage.skills, canShoot: this.selectAutoTarget(this.getNormalRange()) !== null, onTriggerSkill: (sk) => this.triggerAction(sk, 'auto'), onTriggerShoot: () => this.triggerAction('shoot', 'auto') });
     }
     this.advanceAnimation(dt);
   }
@@ -90,7 +93,7 @@ export class MagePlayer {
   takeDamage(damage: number, damageType: DamageType = 'slash') {
     const res = applyHeroDamage({ bus: this.bus, heroId: this.id, armorType: runtimeConfig.mage.armorType, v: this.s, damage, damageType, onDied: () => { this.s.castRemaining = 0; this.s.castTotal = 0; this.enterState('death', true); } });
     this.emitStateChanged();
-    return { mitigatedDamage: res.mitigatedDamage, shieldAbsorbed: res.shieldAbsorbed, hpDamage: res.hpDamage };
+    return { mitigatedDamage: res.mitigatedDamage, shieldAbsorbed: res.shieldAbsorbed, hpDamage: res.hpDamage, dodged: res.dodged };
   }
   private gainExp(amount: number): void { if (applyHeroExpGain({ bus: this.bus, heroId: this.id, x: this.s.x, y: this.s.y, v: this.s, amount, growthPercent: runtimeConfig.mage.expGrowthPercent ?? 10 })) this.emitStateChanged(); }
   resetProgress(): void { resetHeroBase(this.s, runtimeConfig.mage.expBase ?? 100, () => this.revive()); }
@@ -106,7 +109,7 @@ export class MagePlayer {
     if (!skillConfig || !this.isSkillEnabled(action)) return;
     const bypassCd = this.s.noCooldown && this.s.isFocusedHero;
     if ((this.s.cooldowns[action] ?? 0) > 0 && !this.s.paused && !bypassCd) return;
-    this.s.cooldowns[action] = bypassCd ? 0 : skillConfig.cooldown / (1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed);
+    this.s.cooldowns[action] = bypassCd ? 0 : getEffectiveHeroSkillCooldown('mage', action, skillConfig.cooldown) / (1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed);
     const castTime = Math.max(0, skillConfig.castTime ?? 0);
     this.s.castTotal = castTime; this.s.castRemaining = castTime; this.s.pendingAimMode = aimMode; this.s.lockedFrame = null;
     const target = aimMode === 'auto' ? this.selectAutoTarget(action === 'shoot' ? this.getNormalRange() : undefined, isGroundOnlyMageSkill(action)) : null;
@@ -124,6 +127,7 @@ export class MagePlayer {
     const step = advanceClipFrames({ clip, dt, state: this.s.state, frameIndex: this.s.frameIndex, frameTimer: this.s.frameTimer, releaseFiredForClip: this.s.releaseFiredForClip, speedMult, onRelease: fire, onFinishNonLoop: () => this.enterState('idle', true) });
     if (!step.finished) { this.s.frameIndex = step.frameIndex; this.s.frameTimer = step.frameTimer; this.s.releaseFiredForClip = step.releaseFiredForClip; if (step.changed) this.emitStateChanged(); }
   }
+  restoreSaveState(d: SavedHeroState): void { restoreHeroActorSaveState(this.s, d, (st, f) => this.enterState(st, f), () => this.emitStateChanged()); }
   private getClipMeta(state: PlayerActionState): AnimationClipMeta { return (mageAnimationsData.animations as Record<string, AnimationClipMeta>)[state] ?? mageAnimationsData.animations.idle; }
   private emitStateChanged(): void { if (this.s.isFocusedHero) emitHeroStateChanged(this.bus, this.s, this.getClipMeta(this.s.state).frames.length); }
 }

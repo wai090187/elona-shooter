@@ -34,7 +34,8 @@ export function advanceEnemyActorUpdate(
   onAttackPlayer: (damage: number, actor: EnemyActor) => void,
   onSpawnProjectile?: (actor: EnemyActor) => void,
   onBurnTick?: (actor: EnemyActor, damage: number, killerId?: string) => void,
-  onSuicideExplode?: (actor: EnemyActor) => void
+  onSuicideExplode?: (actor: EnemyActor) => void,
+  speedMultiplier = 1
 ): void {
   if (actor.finished) return;
 
@@ -55,6 +56,7 @@ export function advanceEnemyActorUpdate(
   }
 
   const slowMult = actor.slowTimer > 0 ? Math.max(0.1, 1 - actor.slowPercent / 100) : 1;
+  const effMult = slowMult * Math.max(0.1, speedMultiplier);
   const effectiveStopX = Math.min(barricadeStopX, actor.stopDistance);
   const isRanged = Number.isFinite(actor.stopDistance);
   const leapDist = actor.suicideBomb ? Math.max(24, actor.leapDistance) : 0;
@@ -62,7 +64,7 @@ export function advanceEnemyActorUpdate(
 
   if (actor.x < attackReachX) {
     if (actor.animState !== 'attack') {
-      actor.x += actor.speed * slowMult * dt;
+      actor.x += actor.speed * effMult * dt;
     }
     if (actor.animState === 'hurt' && actor.hitFlashTimer <= 0) {
       actor.animState = 'move';
@@ -86,7 +88,7 @@ export function advanceEnemyActorUpdate(
       }
     } else {
       if (actor.x < effectiveStopX && actor.animState !== 'attack') {
-        actor.x = Math.min(effectiveStopX, actor.x + actor.speed * slowMult * dt);
+        actor.x = Math.min(effectiveStopX, actor.x + actor.speed * effMult * dt);
       }
       actor.attackTimer += dt;
       if (actor.attackTimer >= actor.attackInterval && actor.animState !== 'attack') {

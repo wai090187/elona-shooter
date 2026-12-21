@@ -11,6 +11,10 @@ export function attachSquadManagerSubscriptions(params: {
   slotPositions: Map<HeroSlotId, { x: number; y: number }>;
   teamPassives: Record<TeamPassiveId, number>;
   getCastleState: () => { hp: number; maxHp: number };
+  getWallDrPercent: () => number;
+  getWallAutoRepairPerPhase: () => number;
+  onCastleUpgradesUpdated: (bonusHpPct: number, wallDrPct: number, autoRepairPerPhase: number) => void;
+  onRepairWallRequested: () => void;
   setCastleState: (hp: number, maxHp?: number) => void;
   getExpMultiplier: () => number;
   getHeroById: (heroId: string) => HeroController | undefined;
@@ -24,6 +28,7 @@ export function attachSquadManagerSubscriptions(params: {
   buyLevelSkillOffer: (offerId: string, optionId: string) => void;
   dismissLevelSkillOffer: (offerId: string) => void;
   onCopperUpdated: (totalCopper: number) => void;
+  onMapReached: (mapNumber: number) => boolean;
   onNightCleared: (mapNumber: number) => void;
   onHeroLeveledUp: (payload: { id: string; level: number; previousLevel?: number }) => void;
   markExpDirty: () => void;
@@ -36,6 +41,10 @@ export function attachSquadManagerSubscriptions(params: {
     slotPositions,
     teamPassives,
     getCastleState,
+    getWallDrPercent,
+    getWallAutoRepairPerPhase,
+    onCastleUpgradesUpdated,
+    onRepairWallRequested,
     setCastleState,
     getExpMultiplier,
     getHeroById,
@@ -49,6 +58,7 @@ export function attachSquadManagerSubscriptions(params: {
     buyLevelSkillOffer,
     dismissLevelSkillOffer,
     onCopperUpdated,
+    onMapReached,
     onNightCleared,
     onHeroLeveledUp,
     markExpDirty,
@@ -56,7 +66,7 @@ export function attachSquadManagerSubscriptions(params: {
     emitCastleUpdated,
   } = params;
 
-  return bindSquadEvents(bus, {
+  const unsubs = bindSquadEvents(bus, {
     selectHero,
     setSlot,
     setPosition,
@@ -67,11 +77,24 @@ export function attachSquadManagerSubscriptions(params: {
     buyLevelSkillOffer,
     dismissLevelSkillOffer,
     onCurrencyUpdated: onCopperUpdated,
-    onPhaseStarted: () => {
-      if (applyPhaseStartShield(heroes, teamPassives.shield)) emitSquadUpdated();
+    onPhaseStarted: (mapNumber) => {
+      const unlockedAny = onMapReached(mapNumber);
+      const shieldedAny = applyPhaseStartShield(heroes, teamPassives.shield);
+      if (unlockedAny || shieldedAny) emitSquadUpdated();
     },
     onPhaseCleared: () => {
-      if (applyPhaseClearHeal(heroes, teamPassives.heal)) emitSquadUpdated();
+      const healNeeded = applyPhaseClearHeal(heroes, teamPassives.heal);
+      const autoRepair = getWallAutoRepairPerPhase();
+      if (autoRepair > 0) {
+        const castle = getCastleState();
+        if (castle.hp > 0 && castle.hp < castle.maxHp) {
+          const nextHp = Math.min(castle.maxHp, castle.hp + autoRepair);
+          setCastleState(nextHp);
+          emitCastleUpdated();
+          bus.emit('castle:repaired', { amount: nextHp - castle.hp, hp: nextHp, maxHp: castle.maxHp, cost: 0 });
+        }
+      }
+      if (healNeeded) emitSquadUpdated();
     },
     onMapCleared: (mapNumber) => {
       onNightCleared(mapNumber);
@@ -93,6 +116,9 @@ export function attachSquadManagerSubscriptions(params: {
         castleHp: castle.hp,
         castleMaxHp: castle.maxHp,
         insuranceRank: teamPassives.insurance,
+        defenderRank: teamPassives.defender,
+        reflectRank: teamPassives.reflect,
+        wallDrPercent: getWallDrPercent(),
         payload,
         onHeroDamaged: emitSquadUpdated,
         onCastleDamaged: (nextHp) => {
@@ -102,16 +128,17 @@ export function attachSquadManagerSubscriptions(params: {
         },
       });
     },
-    onSettingsUpdated: (nextCastleMax) => {
-      const castle = getCastleState();
-      if (castle.maxHp !== nextCastleMax) {
-        const ratio = castle.maxHp > 0 ? castle.hp / castle.maxHp : 1;
-        const nextHp = castle.hp <= 0 ? 0 : Math.min(nextCastleMax, Math.max(1, Math.round(nextCastleMax * ratio)));
-        setCastleState(nextHp, nextCastleMax);
-        emitCastleUpdated();
-      }
+    onSettingsUpdated: () => {
+      onCastleUpgradesUpdated(undefined as unknown as number, undefined as unknown as number, undefined as unknown as number);
       syncHeroExpMultipliers(heroes, getExpMultiplier());
       emitSquadUpdated();
     },
   });
+  unsubs.push(
+    bus.on('castle:updated', (snap) => {
+      onCastleUpgradesUpdated(snap.wallHpBonusPercent, snap.wallDamageReductionPercent, snap.wallAutoRepairPerPhase);
+    }),
+    bus.on('castle:repair_wall', () => onRepairWallRequested())
+  );
+  return unsubs;
 }

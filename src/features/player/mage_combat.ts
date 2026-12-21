@@ -1,10 +1,15 @@
 import levelStats from '../levels/stats.json';
 import type { EventBus } from '../../shared/event_bus';
+import { getEffectiveHeroBaseDamage, getEffectiveHeroCritChance, getEffectiveHeroCritDamage } from '../../shared/hero_equipment';
 import { scaleSkillDurationStat, scaleSkillIntStat } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { AnimationClipMeta, FacingDirection, PlayerActionState, TargetSnapshot } from '../../shared/types';
 import type { HeroActorState } from './shared/hero_actor_state';
 import { computeScaledSkillDamage } from './shared/hero_clip_stepper';
+import {
+  computeHeroLevelPassiveBonus,
+  doesHeroPassiveApplyToAction,
+} from './shared/hero_level_passive';
 
 export function isGroundOnlyMageSkill(action: PlayerActionState): boolean {
   return action === 'mage_frozen' || action === 'mage_flame';
@@ -67,15 +72,19 @@ export function fireMageSkillProjectiles(
   if (!skillConfig) return;
 
   const skillLevel = s.skillLevels[action] ?? 1;
+  const passiveDmgPct = doesHeroPassiveApplyToAction('mage', action)
+    ? computeHeroLevelPassiveBonus('mage', s.level)
+    : 0;
   const scaledDamage = computeScaledSkillDamage(
-    runtimeConfig.mage.baseDamage,
+    getEffectiveHeroBaseDamage('mage'),
     skillConfig,
     s.personalPassives.damage,
     s.buffs,
-    skillLevel
+    skillLevel,
+    passiveDmgPct
   );
-  const critChancePercent = runtimeConfig.mage.critChancePercent ?? 8;
-  const critDamagePercent = runtimeConfig.mage.critDamagePercent ?? 150;
+  const critChancePercent = getEffectiveHeroCritChance('mage');
+  const critDamagePercent = getEffectiveHeroCritDamage('mage');
   const groundOnly = isGroundOnlyMageSkill(action);
 
   let aimX = s.manualAimX;
@@ -103,13 +112,15 @@ export function fireMageSkillProjectiles(
   const spawnY = s.y + offset.y * scale;
   const safeAimX = Math.abs(aimX - spawnX) < 12 ? spawnX + shootDir * 36 : aimX;
   const angle = Math.atan2(aimY - spawnY, safeAimX - spawnX);
+  const rawDotDps = scaleSkillIntStat(skillConfig.dotDps, skillLevel);
+  const dotDps = rawDotDps && passiveDmgPct > 0 ? Math.max(1, Math.round(rawDotDps * (1 + passiveDmgPct / 100))) : rawDotDps;
 
   bus.emit('player:projectile_spawned', {
     attackerId: s.id, projectileType: skillConfig.projectileType, x: spawnX, y: spawnY,
     direction: shootDir, angle, aimX: safeAimX, aimY, damage: scaledDamage,
     damageType: skillConfig.damageType ?? runtimeConfig.mage.damageType,
     groundY: s.groundY, critChancePercent, critDamagePercent,
-    dotDps: scaleSkillIntStat(skillConfig.dotDps, skillLevel),
+    dotDps,
     dotDuration: scaleSkillDurationStat(skillConfig.dotDuration, skillLevel),
     chainCount: skillConfig.chainCount,
     freezeDuration: scaleSkillDurationStat(skillConfig.freezeDuration, skillLevel),

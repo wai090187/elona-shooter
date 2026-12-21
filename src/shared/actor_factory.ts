@@ -35,6 +35,7 @@ export function createEnemyActorFromData(
     kind: stats.id,
     armorType: stats.armorType,
     damageType: stats.damageType,
+    dodgeChancePercent: Math.max(0, Math.min(100, stats.dodgeChancePercent ?? 0)),
     x,
     y,
     hoverHeight: baseHoverHeight,
@@ -88,7 +89,8 @@ export function createEnemyActorFromData(
       onAttackPlayer,
       onSpawnProjectile,
       onBurnTick,
-      onSuicideExplode
+      onSuicideExplode,
+      speedMultiplier
     ) {
       advanceEnemyActorUpdate(
         actor,
@@ -98,7 +100,8 @@ export function createEnemyActorFromData(
         onAttackPlayer,
         onSpawnProjectile,
         onBurnTick,
-        onSuicideExplode
+        onSuicideExplode,
+        speedMultiplier
       );
     },
     takeHit(damage: number): boolean {

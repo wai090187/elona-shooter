@@ -31,9 +31,13 @@ test('damage_matrix computes multipliers and supports custom matrix override', (
 
 test('runtime_config scaling and normalization sanitize revisions and skill audio', () => {
   const base = cloneDefaults();
+  base.monsters.white_bear = { ...base.monsters.white_bear, maxHp: 99, manualMaxHp: true };
   const scaledMonsters = recalculateMonsterTierHps(base, 10, 20);
   assert.equal(scaledMonsters.monsters.mouse_pike.maxHp, 10);
-  assert.equal(scaledMonsters.monsters.goblin.maxHp, 12);
+  assert.equal(scaledMonsters.monsters.slime.maxHp, 12);
+  assert.equal(scaledMonsters.monsters.cat_shot.maxHp, 12);
+  assert.equal(scaledMonsters.monsters.goblin.maxHp, 14);
+  assert.equal(scaledMonsters.monsters.white_bear.maxHp, 99);
 
   const scaledBosses = recalculateBossTierHps(base, 100, 50, 25);
   assert.equal(scaledBosses.bosses.slime_boss.maxHp, 100);

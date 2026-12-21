@@ -1,9 +1,11 @@
 {
   "id": "dragon_baby",
   "displayName": "Baby Dragon",
+  "tier": 5,
   "armorType": "medium",
   "damageType": "magic",
-  "maxHp": 22,
+  "dodgeChancePercent": 0,
+  "maxHp": 20,
   "speed": 88,
   "damage": 2,
   "attackInterval": 1.8,

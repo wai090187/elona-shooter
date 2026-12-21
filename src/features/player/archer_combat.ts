@@ -1,9 +1,14 @@
 import type { EventBus } from '../../shared/event_bus';
+import { getEffectiveHeroBaseDamage, getEffectiveHeroCritChance, getEffectiveHeroCritDamage } from '../../shared/hero_equipment';
 import { scaleSkillDurationStat, scaleSkillIntStat } from '../../shared/progression';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { AnimationClipMeta, FacingDirection, TargetSnapshot } from '../../shared/types';
 import type { HeroActorState } from './shared/hero_actor_state';
 import { computeScaledSkillDamage } from './shared/hero_clip_stepper';
+import {
+  computeHeroLevelPassiveBonus,
+  doesHeroPassiveApplyToAction,
+} from './shared/hero_level_passive';
 
 export function spawnArcherProjectile(
   bus: EventBus,
@@ -17,14 +22,17 @@ export function spawnArcherProjectile(
 
   const skillLevel = s.skillLevels[s.state] ?? 1;
   const scaledDamage = computeScaledSkillDamage(
-    runtimeConfig.archer.baseDamage,
+    getEffectiveHeroBaseDamage('archer'),
     skillConfig,
     s.personalPassives.damage,
     s.buffs,
     skillLevel
   );
-  const critChancePercent = runtimeConfig.archer.critChancePercent ?? 10;
-  const critDamagePercent = runtimeConfig.archer.critDamagePercent ?? 150;
+  const passiveCrit = doesHeroPassiveApplyToAction('archer', s.state)
+    ? computeHeroLevelPassiveBonus('archer', s.level)
+    : 0;
+  const critChancePercent = Math.min(100, getEffectiveHeroCritChance('archer') + passiveCrit);
+  const critDamagePercent = getEffectiveHeroCritDamage('archer');
 
   let aimX = s.manualAimX;
   let aimY = s.manualAimY;

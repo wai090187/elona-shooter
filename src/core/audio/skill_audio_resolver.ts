@@ -53,5 +53,7 @@ export function collectConfiguredCustomAudioIds(): string[] {
       }
     }
   }
+  const victoryId = runtimeConfig.castle?.victoryAudio?.customAudioId;
+  if (victoryId) ids.add(victoryId);
   return Array.from(ids);
 }

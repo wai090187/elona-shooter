@@ -21,22 +21,37 @@ import swordmanStats from '../../features/player/swordman_stats.json';
 import squadStats from '../../features/squad/stats.json';
 import { cloneArmorDamageMatrix } from '../damage_matrix';
 import type { BossKind, RegularEnemyKind } from '../types';
+import { createDefaultCastleConfig } from './castle_normalize';
+import { createDefaultMercenaryConfig } from './mercenary_normalize';
 import type { RuntimeGameConfig } from './types';
 
 export { mergeRecords, normalizeRuntimeConfig } from './normalize';
 
 export const MONSTER_TIER_ORDER: readonly RegularEnemyKind[] = [
   'mouse_pike',
-  'goblin',
-  'cat_shot',
-  'bird',
-  'monkey_thrower',
   'slime',
-  'white_bear',
+  'cat_shot',
+  'goblin',
+  'monkey_thrower',
   'monkey_bomb',
+  'bird',
   'dragon_baby',
+  'white_bear',
   'bird_big',
 ];
+
+export const DEFAULT_MONSTER_TIERS: Record<RegularEnemyKind, number> = {
+  mouse_pike: 1,
+  slime: 2,
+  cat_shot: 2,
+  goblin: 3,
+  monkey_thrower: 3,
+  monkey_bomb: 4,
+  bird: 4,
+  dragon_baby: 5,
+  white_bear: 6,
+  bird_big: 7,
+};
 
 export const BOSS_TIER_ORDER: readonly BossKind[] = ['slime_boss', 'ghost_blade'];
 
@@ -46,7 +61,7 @@ export const CUSTOM_DEFAULT_KEY = 'silver_horn_custom_default_settings_v1';
 export function cloneDefaults(): RuntimeGameConfig {
   return JSON.parse(
     JSON.stringify({
-      configRevision: 4,
+      configRevision: 6,
       archer: archerStats,
       gunner: gunnerStats,
       swordman: swordmanStats,
@@ -60,14 +75,14 @@ export function cloneDefaults(): RuntimeGameConfig {
       projectiles: combatStats.projectiles,
       monsters: {
         mouse_pike: mousePikeStats,
-        goblin: goblinStats,
-        cat_shot: catShotStats,
-        bird: birdStats,
-        monkey_thrower: monkeyStats,
         slime: slimeStats,
-        white_bear: whiteBearStats,
+        cat_shot: catShotStats,
+        goblin: goblinStats,
+        monkey_thrower: monkeyStats,
         monkey_bomb: monkeyBombStats,
+        bird: birdStats,
         dragon_baby: dragonBabyStats,
+        white_bear: whiteBearStats,
         bird_big: birdBigStats,
       },
       bosses: {
@@ -76,12 +91,19 @@ export function cloneDefaults(): RuntimeGameConfig {
       },
       progression: levelStats.progression,
       scaling: {
+        maxMonsterTiers: 20,
         monsterBaseHp: mousePikeStats.maxHp,
         monsterTierGrowthPercent: 20,
         bossBaseHp: slimeBossStats.maxHp,
         bossTierGrowthPercent: 50,
         bossTierFlatBonus: 30,
+        mapScalingInterval: 5,
+        mapMonsterHpPercent: 20,
+        mapMonsterDamagePercent: 50,
+        mapMonsterSpeedPercent: 10,
       },
+      castle: createDefaultCastleConfig(),
+      mercenaries: createDefaultMercenaryConfig(),
       armorMatrix: cloneArmorDamageMatrix(),
     })
   ) as RuntimeGameConfig;

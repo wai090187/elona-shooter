@@ -1,9 +1,11 @@
 {
   "id": "monkey_bomb",
   "displayName": "Bomb Monkey",
+  "tier": 4,
   "armorType": "light",
   "damageType": "crush",
-  "maxHp": 19,
+  "dodgeChancePercent": 0,
+  "maxHp": 17,
   "speed": 148,
   "damage": 2,
   "attackInterval": 0.6,

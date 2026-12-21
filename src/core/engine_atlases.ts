@@ -1,5 +1,6 @@
 import { createBossAtlas } from '../features/bosses/boss_atlas';
 import { createEnemyAtlas } from '../features/enemies/enemy_atlas';
+import { createMercenaryAtlas } from '../features/mercenaries/mercenary_atlas';
 import { createGunnerAtlas } from '../features/player/gunner_atlas';
 import { createMageAtlas } from '../features/player/mage_atlas';
 import { createMonkAtlas } from '../features/player/monk_atlas';
@@ -18,5 +19,6 @@ export function createArenaAtlases(): ArenaAtlases {
     paladin: createPaladinAtlas(),
     enemy: createEnemyAtlas(),
     boss: createBossAtlas(),
+    mercenary: createMercenaryAtlas(),
   };
 }

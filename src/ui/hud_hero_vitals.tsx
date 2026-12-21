@@ -1,6 +1,7 @@
 import { Shield } from 'lucide-react';
 import type { HeroClass } from '../shared/types';
 import { HudBuffBadges } from './hud_buff_badges';
+import { LevelUpOfferButton } from './level_up_offer_button';
 
 const HERO_HP_LABELS: Record<HeroClass, string> = {
   archer: 'Archer HP',
@@ -26,6 +27,8 @@ interface HudHeroVitalsProps {
   damageReductionPercent: number;
   damageReductionRemaining: number;
   invulnerableRemaining: number;
+  levelUpOfferCount?: number;
+  onOpenLevelUpOffer?: () => void;
 }
 
 export function HudHeroVitals(p: HudHeroVitalsProps) {
@@ -49,6 +52,10 @@ export function HudHeroVitals(p: HudHeroVitalsProps) {
       </div>
 
       <div className="flex items-center gap-2.5">
+        <LevelUpOfferButton
+          count={p.levelUpOfferCount ?? 0}
+          onClick={() => p.onOpenLevelUpOffer?.()}
+        />
         <span className="text-xs font-medium text-slate-400">{HERO_HP_LABELS[p.heroClass]}</span>
         <div className="relative h-2.5 w-24 overflow-hidden rounded-sm bg-slate-800">
           <div

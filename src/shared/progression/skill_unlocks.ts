@@ -8,7 +8,7 @@ export function getHeroActiveSkillKeys(heroClass: HeroClass): string[] {
 }
 
 export function getHeroSkillUnlockLevel(heroClass: HeroClass, skillKey: string): number {
-  if (skillKey === 'shoot') return 1;
+  if (skillKey === 'shoot' || (heroClass === 'monk' && skillKey === 'monk_heal_single')) return 1;
   const activeKeys = getHeroActiveSkillKeys(heroClass);
   const idx = activeKeys.indexOf(skillKey);
   if (idx < 0) return 1;

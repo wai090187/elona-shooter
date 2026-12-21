@@ -97,6 +97,10 @@ export class HeroBuffTracker {
     this.timers.invulnerableRemaining = Math.max(this.timers.invulnerableRemaining, duration);
   }
 
+  getTimedShieldAmount(): number {
+    return this.timers.timedShieldAmount;
+  }
+
   update(dt: number, currentShield: number): { nextShield: number; healTickAmount: number; stateDirty: boolean } {
     return stepHeroBuffTimers(this.timers, dt, currentShield, this.buffOrder.length > 0, this.removeBuffOrder);
   }

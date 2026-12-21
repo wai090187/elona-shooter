@@ -1,10 +1,9 @@
 import { formatCurrencyDrop } from '../features/levels/map_progression';
 import { getTeamPassiveUpgradeCost } from '../features/squad/squad_manager';
-import { MAX_SKILL_LEVEL } from '../shared/progression';
+import { MAX_SKILL_LEVEL, TEAM_PASSIVE_IDS, getInitialTeamPassiveRank } from '../shared/progression';
 import { runtimeConfig } from '../shared/runtime_config';
 import type { HeroClass, HeroSummary, PersonalPassiveId, TeamPassiveId } from '../shared/types';
 
-const TEAM_PASSIVE_ORDER: TeamPassiveId[] = ['cook', 'insurance', 'rich', 'heal', 'shield'];
 const PERSONAL_PASSIVE_ORDER: PersonalPassiveId[] = ['damage', 'speed', 'reloading', 'ammo'];
 
 function formatHeroClassLabel(heroClass: HeroClass): string {
@@ -40,9 +39,9 @@ export function SquadPassivesSection({
           Bị động Team (Tất cả Hero nhận được)
         </h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {TEAM_PASSIVE_ORDER.map((id) => {
+          {TEAM_PASSIVE_IDS.map((id) => {
             const meta = runtimeConfig.passives.team[id];
-            const rank = teamPassives[id] ?? (id === 'shield' ? 0 : 1);
+            const rank = teamPassives[id] ?? getInitialTeamPassiveRank(id);
             const isMax = rank >= MAX_SKILL_LEVEL;
             const cost = getTeamPassiveUpgradeCost(id, rank);
             const canAfford = !isMax && totalCopper >= cost;

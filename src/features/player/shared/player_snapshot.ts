@@ -52,6 +52,7 @@ export interface PlayerSnapshot {
   aimY: number;
   castRemaining?: number;
   castTotal?: number;
+  normalRange?: number;
 }
 
 export interface HeroActorState {
@@ -107,5 +108,8 @@ export interface HeroActorState {
   aimY: number;
   castRemaining?: number;
   castTotal?: number;
+  lifestealPool?: number;
+  teamFocusRank?: number;
+  normalRange?: number;
 }
 

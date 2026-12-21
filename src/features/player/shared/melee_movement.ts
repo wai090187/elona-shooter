@@ -71,8 +71,9 @@ export function stepMeleeLocomotion(params: {
   isFocusedHero: boolean;
   isAttacking: boolean;
   activeTargets: readonly TargetSnapshot[];
+  maxVerticalDiff?: number;
 }): { isMoving: boolean } {
-  const { m, dt, speed, meleeRange, autoFire, isFocusedHero, isAttacking, activeTargets } = params;
+  const { m, dt, speed, meleeRange, autoFire, isFocusedHero, isAttacking, activeTargets, maxVerticalDiff = 22 } = params;
   let isMoving = false;
 
   if (m.moveAxisX !== 0 || m.moveAxisY !== 0) {
@@ -113,7 +114,7 @@ export function stepMeleeLocomotion(params: {
   }
 
   if ((autoFire || !isFocusedHero) && !isAttacking && m.vy === 0) {
-    const closeEnemy = findMeleeTargetInReach(m.x, m.groundY, meleeRange, activeTargets, m.pursuitTargetId);
+    const closeEnemy = findMeleeTargetInReach(m.x, m.groundY, meleeRange, activeTargets, m.pursuitTargetId, maxVerticalDiff);
     if (closeEnemy) {
       m.pursuitTargetId = closeEnemy.id;
       if (Math.abs(closeEnemy.x - m.x) > 6) m.facing = closeEnemy.x <= m.x ? -1 : 1;
@@ -122,7 +123,7 @@ export function stepMeleeLocomotion(params: {
     const { target, nextPursuitId } = selectMeleePursuitTarget(m.x, m.groundY, activeTargets, m.pursuitTargetId);
     m.pursuitTargetId = nextPursuitId;
     if (target) {
-      const contactOffset = Math.max(28, Math.min(42, target.radius + 14));
+      const contactOffset = Math.max(22, Math.min(34, target.radius + 10));
       const goalX = clampMeleeX(target.x + (m.x < target.x - 18 ? -contactOffset : contactOffset));
       const goalY = clampMeleeY(target.y);
       const dx = goalX - m.x;

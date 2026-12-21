@@ -1,9 +1,11 @@
 {
   "id": "goblin",
   "displayName": "Goblin",
+  "tier": 3,
   "armorType": "light",
   "damageType": "slash",
-  "maxHp": 12,
+  "dodgeChancePercent": 0,
+  "maxHp": 14,
   "speed": 96,
   "damage": 1,
   "attackInterval": 1.15,

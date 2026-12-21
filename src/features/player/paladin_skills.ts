@@ -22,7 +22,7 @@ export function executePaladinSkillRelease(
   const projStat = runtimeConfig.projectiles[projType];
   const damageType: DamageType = skillConfig.damageType ?? runtimeConfig.paladin.damageType;
   const scaledDamage = computePaladinScaledDamage(state, ctx.personalDamageRank, ctx.buffs, skillLevel);
-  const meleeRange = Math.max(44, runtimeConfig.paladin.meleeRange ?? 62);
+  const meleeRange = Math.max(24, runtimeConfig.paladin.meleeRange ?? 62);
 
   if (executePaladinSupportOrWaveSkill(ctx, state, skillConfig, projStat, scaledDamage, damageType)) {
     return;
@@ -35,7 +35,7 @@ export function executePaladinSkillRelease(
     const dashTraveled = Math.abs(nextX - prevX);
     ctx.setX(nextX);
 
-    const lanceReach = meleeRange + 95;
+    const lanceReach = Math.max(24, Math.round((meleeRange + 95) * ((projStat?.hitRadius ?? 66) / 66)));
     ctx.bus.emit('player:melee_attack', {
       attackerId: ctx.id,
       kind: 'pala_shield_bash',
@@ -64,7 +64,7 @@ export function executePaladinSkillRelease(
   }
 
   if (state === 'pala_holy_jump') {
-    const hitRadius = Math.max(100, projStat?.hitRadius ?? 145);
+    const hitRadius = Math.max(24, Math.round((projStat?.hitRadius ?? 145) * (meleeRange / 62)));
     const stunDuration = Math.max(0.5, scaleSkillDurationStat(skillConfig.stunDuration ?? 1.0, skillLevel) ?? 1.0);
     ctx.bus.emit('player:paladin_audio', { sound: 'pala_holy_jump_land' });
     ctx.bus.emit('player:melee_attack', {
@@ -88,7 +88,7 @@ export function executePaladinSkillRelease(
   }
 
   // Normal attack: small AoE splash melee damage
-  const splashRadius = Math.max(60, projStat?.hitRadius ?? 78);
+  const splashRadius = Math.max(18, Math.round((projStat?.hitRadius ?? 78) * (meleeRange / 62)));
   const impactX = ctx.x + ctx.facing * 24;
   ctx.bus.emit('player:melee_attack', {
     attackerId: ctx.id,
@@ -104,7 +104,7 @@ export function executePaladinSkillRelease(
     .filter((t) => {
       if (!t.alive || t.hoverHeight > 42) return false;
       const dy = Math.abs(t.y - ctx.groundY);
-      return dy <= 52 && Math.hypot(t.x - impactX, dy) <= splashRadius + t.radius * 0.3;
+      return dy <= Math.max(36, Math.round(splashRadius * 0.7)) && Math.hypot(t.x - impactX, dy) <= splashRadius + t.radius * 0.3;
     })
     .sort((a, b) => Math.abs(a.x - impactX) - Math.abs(b.x - impactX))
     .slice(0, maxTargets);

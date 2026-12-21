@@ -10,8 +10,9 @@ export function renderMageLightningStrikeEffect(
   alpha: number
 ): void {
   const mageDefs = getMageEffectDefinitions();
-  const maxR = Math.max(70, ef.radius ?? 150);
-  const rx = 20 + progress * maxR * 0.85;
+  const maxR = Math.max(20, ef.radius ?? 150);
+  const scaleRatio = Math.max(0.35, Math.min(3.5, maxR / 150));
+  const rx = 20 * scaleRatio + progress * maxR * 0.85;
   const ry = rx * 0.36;
   const skyTopY = -Math.max(760, ef.y + 80);
   const descentRatio = Math.min(1, progress / 0.22);
@@ -22,17 +23,19 @@ export function renderMageLightningStrikeEffect(
 
   if (descentRatio >= 0.82) {
     const groundAlpha = alpha * Math.min(1, (descentRatio - 0.82) / 0.18);
-    const coreGlow = ctx.createRadialGradient(0, -28, 6, 0, -28, 96);
+    const glowR = 96 * scaleRatio;
+    const glowY = -28 * scaleRatio;
+    const coreGlow = ctx.createRadialGradient(0, glowY, 6 * scaleRatio, 0, glowY, glowR);
     coreGlow.addColorStop(0, `rgba(254, 249, 195, ${groundAlpha * 0.84})`);
     coreGlow.addColorStop(0.55, `rgba(250, 204, 21, ${groundAlpha * 0.45})`);
     coreGlow.addColorStop(1, 'rgba(234, 179, 8, 0)');
     ctx.fillStyle = coreGlow;
     ctx.beginPath();
-    ctx.arc(0, -28, 96, 0, Math.PI * 2);
+    ctx.arc(0, glowY, glowR, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = `rgba(250, 204, 21, ${groundAlpha * 0.9})`;
-    ctx.lineWidth = 3.5 * (1 - progress * 0.45);
+    ctx.lineWidth = Math.max(1.5, 3.5 * (1 - progress * 0.45) * (0.65 + 0.35 * scaleRatio));
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -44,7 +47,7 @@ export function renderMageLightningStrikeEffect(
     const fr = frames[fIdx];
     const img = mageAtlas.getFrameImage(fr.file);
     if (img) {
-      const sScale = spriteScale * 1.9;
+      const sScale = spriteScale * 1.9 * scaleRatio;
       const w = fr.width * sScale;
       const h = fr.height * sScale;
       const dstX = -fr.anchorX * sScale;
@@ -52,17 +55,18 @@ export function renderMageLightningStrikeEffect(
 
       ctx.save();
       ctx.beginPath();
-      ctx.rect(dstX - 80, skyTopY, w + 160, Math.max(12, boltBottomY - skyTopY));
+      ctx.rect(dstX - 80 * scaleRatio, skyTopY, w + 160 * scaleRatio, Math.max(12, boltBottomY - skyTopY));
       ctx.clip();
 
       if (progress < 0.78) {
         const shaftGlowAlpha = alpha * (1 - progress / 0.95);
-        const colGrad = ctx.createLinearGradient(-44, 0, 44, 0);
+        const colHalf = 44 * scaleRatio;
+        const colGrad = ctx.createLinearGradient(-colHalf, 0, colHalf, 0);
         colGrad.addColorStop(0, 'rgba(250, 204, 21, 0)');
         colGrad.addColorStop(0.5, `rgba(254, 249, 195, ${shaftGlowAlpha * 0.38})`);
         colGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
         ctx.fillStyle = colGrad;
-        ctx.fillRect(-44, skyTopY, 88, boltBottomY - skyTopY);
+        ctx.fillRect(-colHalf, skyTopY, colHalf * 2, boltBottomY - skyTopY);
       }
 
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));

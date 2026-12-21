@@ -1,4 +1,5 @@
 import type { SlotLayoutEntry } from '../features/squad/squad_manager';
+import type { PendingSkillOffer } from '../shared/progression';
 import type {
   HeroClass,
   HeroSlotId,
@@ -8,6 +9,7 @@ import type {
 } from '../shared/types';
 import { SquadPassivesSection } from './squad_passives_section';
 import { SquadSlotCard } from './squad_slot_card';
+import { useSquadCelebrations } from './use_squad_celebrations';
 
 interface SquadPanelProps {
   heroes: readonly HeroSummary[];
@@ -20,6 +22,9 @@ interface SquadPanelProps {
   expMultiplier: number;
   coinMultiplier: number;
   totalCopper: number;
+  pendingSkillOffers: readonly PendingSkillOffer[];
+  onTierUpgradeSound?: () => void;
+  onOpenLevelUpOffer: (heroId: string) => void;
   onSelectHero: (heroId: string) => void;
   onSetSlot: (slotId: HeroSlotId, heroClass: HeroClass | null) => void;
   onStartPositioning: (slotId: HeroSlotId | null) => void;
@@ -31,6 +36,11 @@ interface SquadPanelProps {
 
 export function SquadPanel(props: SquadPanelProps) {
   const { heroes, slots, activeHeroId, positioningSlotId } = props;
+  const celebrationsBySlot = useSquadCelebrations(
+    heroes,
+    props.unlockedHeroes,
+    props.onTierUpgradeSound
+  );
   const activeHero = heroes.find((h) => h.id === activeHeroId) ?? heroes[0] ?? null;
   const backlineSlots = slots.filter((s) => !s.meleeOnly);
   const meleeSlots = slots.filter((s) => s.meleeOnly);
@@ -44,6 +54,7 @@ export function SquadPanel(props: SquadPanelProps) {
 
   const renderSlot = (slot: SlotLayoutEntry) => {
     const hero = heroes.find((h) => h.slotId === slot.slotId);
+    const offerCount = hero ? props.pendingSkillOffers.filter((o) => o.heroId === hero.id).length : 0;
     return (
       <SquadSlotCard
         key={slot.slotId}
@@ -52,6 +63,9 @@ export function SquadPanel(props: SquadPanelProps) {
         unlockedHeroes={props.unlockedHeroes}
         isSelected={hero ? hero.id === activeHeroId : false}
         isPositioning={positioningSlotId === slot.slotId}
+        celebration={celebrationsBySlot.get(slot.slotId)}
+        levelUpOfferCount={offerCount}
+        onOpenLevelUpOffer={props.onOpenLevelUpOffer}
         onSelectHero={props.onSelectHero}
         onSetSlot={props.onSetSlot}
         onStartPositioning={props.onStartPositioning}

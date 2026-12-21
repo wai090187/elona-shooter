@@ -1,22 +1,9 @@
 import { ARMOR_TYPES, DAMAGE_TYPES, isArmorType, isDamageType } from '../damage_matrix';
-import { BOSS_TIER_ORDER, MONSTER_TIER_ORDER, cloneDefaults } from './defaults';
-import type { RuntimeGameConfig, SkillAudioConfig } from './types';
-
-function normalizeSkillAudio(raw: unknown): SkillAudioConfig {
-  const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-  const rawVol = typeof obj.volumePercent === 'number' && Number.isFinite(obj.volumePercent) ? obj.volumePercent : 100;
-  const out: SkillAudioConfig = { volumePercent: Math.max(0, Math.min(200, Math.round(rawVol))) };
-  if (typeof obj.customAudioId === 'string' && obj.customAudioId.trim()) out.customAudioId = obj.customAudioId.trim();
-  if (typeof obj.customAudioName === 'string' && obj.customAudioName.trim()) out.customAudioName = obj.customAudioName.trim();
-  if (typeof obj.durationSec === 'number' && Number.isFinite(obj.durationSec) && obj.durationSec > 0) out.durationSec = Math.round(obj.durationSec * 1000) / 1000;
-  if (typeof obj.trimStartSec === 'number' && Number.isFinite(obj.trimStartSec) && obj.trimStartSec >= 0) out.trimStartSec = Math.round(obj.trimStartSec * 1000) / 1000;
-  if (typeof obj.trimEndSec === 'number' && Number.isFinite(obj.trimEndSec) && obj.trimEndSec > 0) out.trimEndSec = Math.round(obj.trimEndSec * 1000) / 1000;
-  if (typeof out.trimStartSec === 'number' && typeof out.trimEndSec === 'number' && out.trimEndSec <= out.trimStartSec) {
-    delete out.trimStartSec;
-    delete out.trimEndSec;
-  }
-  return out;
-}
+import { normalizeAudioConfig, normalizeCastleConfig } from './castle_normalize';
+import { normalizeMercenaryConfig } from './mercenary_normalize';
+import { BOSS_TIER_ORDER, DEFAULT_MONSTER_TIERS, MONSTER_TIER_ORDER, cloneDefaults } from './defaults';
+import { clampMaxMonsterTiers, computeMonsterHpForTier, getMonsterTier } from './monster_tiers';
+import type { RuntimeGameConfig } from './types';
 
 export function mergeRecords<T extends Record<string, unknown>>(target: T, source: unknown): T {
   if (!source || typeof source !== 'object' || Array.isArray(source)) return target;
@@ -41,12 +28,23 @@ function normalizeHeroesSection(base: RuntimeGameConfig, defaults: RuntimeGameCo
     if (heroKey === 'paladin' && prevRevision < 3 && Math.abs(hero.spriteScale - 0.62) < 0.001) {
       hero.spriteScale = defHero.spriteScale;
     }
+    if (heroKey === 'swordman' && prevRevision < 6 && hero.meleeRange === 60) {
+      hero.meleeRange = defHero.meleeRange;
+    }
     hero.armorType = isArmorType(hero.armorType) ? hero.armorType : defHero.armorType;
     hero.damageType = isDamageType(hero.damageType) ? hero.damageType : defHero.damageType;
     hero.critChancePercent = Math.max(0, Math.min(100, hero.critChancePercent ?? 0));
     hero.critDamagePercent = Math.max(100, hero.critDamagePercent ?? 150);
+    hero.dodgeChancePercent = Math.max(0, Math.min(100, hero.dodgeChancePercent ?? defHero.dodgeChancePercent ?? 0)); hero.dropChancePercent = Math.max(0, Math.min(100, hero.dropChancePercent ?? defHero.dropChancePercent ?? 10));
     if (typeof defHero.normalRange === 'number') {
       hero.normalRange = Math.max(80, Math.round(hero.normalRange ?? defHero.normalRange));
+    }
+    if (defHero.levelPassive) {
+      const lp = (hero.levelPassive ??= { ...defHero.levelPassive });
+      lp.kind = defHero.levelPassive.kind;
+      lp.perLevel = typeof lp.perLevel === 'number' && Number.isFinite(lp.perLevel) ? Math.max(0, lp.perLevel) : defHero.levelPassive.perLevel;
+      lp.maxLevels = typeof lp.maxLevels === 'number' && Number.isFinite(lp.maxLevels) ? Math.max(0, Math.round(lp.maxLevels)) : defHero.levelPassive.maxLevels;
+      if (defHero.levelPassive.applyScope) lp.applyScope = lp.applyScope === 'all' ? 'all' : 'normal';
     }
     const srcHero = srcObj?.[heroKey] && typeof srcObj[heroKey] === 'object' && !Array.isArray(srcObj[heroKey])
       ? (srcObj[heroKey] as Record<string, unknown>) : undefined;
@@ -59,7 +57,7 @@ function normalizeHeroesSection(base: RuntimeGameConfig, defaults: RuntimeGameCo
       skill.enabled = skillKey === 'shoot' ? true : skill.enabled !== false;
       skill.damageType = isDamageType(skill.damageType) ? skill.damageType : defSkill?.damageType ?? hero.damageType;
       skill.damage = Math.max(1, Math.round((hero.baseDamage * skill.damagePercent) / 100));
-      skill.audio = normalizeSkillAudio(srcSkillObj?.audio ?? skill.audio);
+      skill.audio = normalizeAudioConfig(srcSkillObj?.audio ?? skill.audio);
     }
   }
 }
@@ -70,7 +68,7 @@ export function normalizeRuntimeConfig(source: unknown): RuntimeGameConfig {
   const srcObj = source && typeof source === 'object' && !Array.isArray(source) ? (source as Record<string, unknown>) : null;
   const prevRevision = typeof srcObj?.configRevision === 'number' ? srcObj.configRevision : 1;
   if (srcObj) mergeRecords(base as unknown as Record<string, unknown>, srcObj);
-  base.configRevision = 4;
+  base.configRevision = 6;
 
   normalizeHeroesSection(base, defaults, srcObj, prevRevision);
 
@@ -84,21 +82,36 @@ export function normalizeRuntimeConfig(source: unknown): RuntimeGameConfig {
       proj.lifetime = defaults.projectiles.mage_lightning_strike.lifetime;
     }
   }
+  base.scaling.maxMonsterTiers = clampMaxMonsterTiers(base.scaling.maxMonsterTiers ?? 20);
+  base.scaling.mapScalingInterval = prevRevision < 5 && base.scaling.mapScalingInterval === 10
+    ? 5 : Math.max(1, Math.round(base.scaling.mapScalingInterval ?? 5));
+  base.scaling.mapMonsterHpPercent = Math.max(0, base.scaling.mapMonsterHpPercent ?? 20);
+  base.scaling.mapMonsterDamagePercent = Math.max(0, base.scaling.mapMonsterDamagePercent ?? 50);
+  base.scaling.mapMonsterSpeedPercent = Math.max(0, base.scaling.mapMonsterSpeedPercent ?? 10);
+
+  const srcMonsters = srcObj?.monsters && typeof srcObj.monsters === 'object' && !Array.isArray(srcObj.monsters)
+    ? (srcObj.monsters as Record<string, Record<string, unknown> | undefined>) : undefined;
   for (const kind of MONSTER_TIER_ORDER) {
     const m = base.monsters[kind];
     const dm = defaults.monsters[kind];
+    const sm = srcMonsters?.[kind];
     m.armorType = isArmorType(m.armorType) ? m.armorType : dm.armorType;
-    m.damageType = isDamageType(m.damageType) ? m.damageType : dm.damageType;
+    m.damageType = isDamageType(m.damageType) ? m.damageType : dm.damageType; m.dodgeChancePercent = Math.max(0, Math.min(100, m.dodgeChancePercent ?? dm.dodgeChancePercent ?? 0));
     m.spriteScale = typeof m.spriteScale === 'number' && Number.isFinite(m.spriteScale)
       ? Math.max(0.03, Math.min(5, Math.round(m.spriteScale * 10000) / 10000)) : dm.spriteScale;
     if (prevRevision < 2 && kind === 'goblin' && m.spriteScale > 0.5) m.spriteScale = dm.spriteScale;
     if (dm.suicideBomb) { m.suicideBomb = true; m.leapDistance = m.leapDistance ?? dm.leapDistance; }
+    m.tier = prevRevision < 5 ? DEFAULT_MONSTER_TIERS[kind] : getMonsterTier(m, kind, base.scaling.maxMonsterTiers);
+    const tierHp = computeMonsterHpForTier(m.tier, base.scaling.monsterBaseHp, base.scaling.monsterTierGrowthPercent);
+    m.manualMaxHp = prevRevision < 5 ? false
+      : typeof sm?.manualMaxHp === 'boolean' ? sm.manualMaxHp : typeof sm?.maxHp === 'number' && sm.maxHp !== tierHp;
+    m.maxHp = m.manualMaxHp ? Math.max(1, Math.round(m.maxHp)) : tierHp;
   }
   for (const kind of BOSS_TIER_ORDER) {
     const b = base.bosses[kind];
     const db = defaults.bosses[kind];
     b.armorType = isArmorType(b.armorType) ? b.armorType : db.armorType;
-    b.damageType = isDamageType(b.damageType) ? b.damageType : db.damageType;
+    b.damageType = isDamageType(b.damageType) ? b.damageType : db.damageType; b.dodgeChancePercent = Math.max(0, Math.min(100, b.dodgeChancePercent ?? db.dodgeChancePercent ?? 0));
     b.spriteScale = typeof b.spriteScale === 'number' && Number.isFinite(b.spriteScale)
       ? Math.max(0.05, Math.min(5, Math.round(b.spriteScale * 10000) / 10000)) : db.spriteScale;
   }
@@ -112,6 +125,8 @@ export function normalizeRuntimeConfig(source: unknown): RuntimeGameConfig {
   base.progression.heroReviveSeconds = Math.max(0.5, base.progression.heroReviveSeconds ?? 10);
   base.progression.heroReviveHpPercent = Math.max(1, Math.min(100, base.progression.heroReviveHpPercent ?? 50));
   base.progression.showUnselectedHeroInfo = typeof base.progression.showUnselectedHeroInfo === 'boolean' ? base.progression.showUnselectedHeroInfo : true;
+  base.progression.autoSkillFailChancePercent = Math.max(0, Math.min(100, base.progression.autoSkillFailChancePercent ?? 50));
+  base.progression.autoTestRun = typeof base.progression.autoTestRun === 'boolean' ? base.progression.autoTestRun : false;
   for (const dmg of DAMAGE_TYPES) {
     for (const armor of ARMOR_TYPES) {
       const val = base.armorMatrix[dmg][armor];
@@ -119,5 +134,7 @@ export function normalizeRuntimeConfig(source: unknown): RuntimeGameConfig {
         ? Math.round(val * 1000) / 1000 : defaults.armorMatrix[dmg][armor];
     }
   }
+  normalizeCastleConfig(base.castle, srcObj?.castle);
+  normalizeMercenaryConfig(base.mercenaries);
   return base;
 }

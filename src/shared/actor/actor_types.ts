@@ -1,4 +1,4 @@
-import { getRuntimeUnitStats } from '../runtime_config';
+import { getRuntimeUnitStats, resolveMapScaledEnemyStats, runtimeConfig } from '../runtime_config';
 import type {
   ArmorType,
   DamageType,
@@ -16,7 +16,7 @@ export interface EnemyActor {
   readonly id: number;
   readonly kind: EnemyKind;
   armorType: ArmorType;
-  damageType: DamageType;
+  damageType: DamageType; dodgeChancePercent?: number;
   x: number;
   y: number;
   hoverHeight: number;
@@ -75,7 +75,8 @@ export interface EnemyActor {
       killerId?: string,
       projectileType?: ProjectileKind
     ) => void,
-    onSuicideExplode?: (actor: EnemyActor) => void
+    onSuicideExplode?: (actor: EnemyActor) => void,
+    speedMultiplier?: number
   ) => void;
   takeHit: (damage: number) => boolean;
   applyKnockback: (dx: number) => void;
@@ -94,7 +95,7 @@ export function toTargetSnapshot(actor: EnemyActor): TargetSnapshot {
   return {
     id: actor.id,
     kind: actor.kind,
-    armorType: actor.armorType,
+    armorType: actor.armorType, dodgeChancePercent: actor.dodgeChancePercent ?? 0,
     x: actor.x,
     y: actor.y,
     hoverHeight: actor.hoverHeight,
@@ -122,19 +123,21 @@ export function toTargetSnapshot(actor: EnemyActor): TargetSnapshot {
   };
 }
 
-export function syncEnemyActorRuntimeStats(actor: EnemyActor): void {
+export function syncEnemyActorRuntimeStats(actor: EnemyActor, mapNumber = 1): void {
   const s = getRuntimeUnitStats(actor.kind);
   if (!s) return;
+  const isBoss = actor.kind === 'slime_boss' || actor.kind === 'ghost_blade';
+  const scaled = isBoss ? s : resolveMapScaledEnemyStats(s, mapNumber, runtimeConfig.scaling);
   const oldMax = actor.maxHp;
   actor.armorType = s.armorType;
-  actor.damageType = s.damageType;
-  actor.maxHp = s.maxHp;
+  actor.damageType = s.damageType; actor.dodgeChancePercent = Math.max(0, Math.min(100, s.dodgeChancePercent ?? 0));
+  actor.maxHp = scaled.maxHp;
   if (actor.alive && oldMax > 0) {
-    actor.hp = Math.max(1, Math.min(s.maxHp, Math.round((actor.hp / oldMax) * s.maxHp)));
+    actor.hp = Math.max(1, Math.min(scaled.maxHp, Math.round((actor.hp / oldMax) * scaled.maxHp)));
   }
-  actor.speed = s.speed;
-  actor.damage = s.damage;
-  actor.score = computeUnitScore(s.maxHp, s.damage);
+  actor.speed = scaled.speed;
+  actor.damage = scaled.damage;
+  actor.score = computeUnitScore(scaled.maxHp, scaled.damage);
   actor.attackInterval = s.attackInterval;
   actor.radius = s.radius;
   actor.spriteScale = s.spriteScale;

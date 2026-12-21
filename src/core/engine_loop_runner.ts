@@ -29,10 +29,12 @@ export function startEngineLoop(params: {
   const loop = new GameLoop((dt) => {
     const { steps, stepDt } = computeSubSteppedTicks(dt, getSpeedMultiplier());
     for (let s = 0; s < steps; s++) {
+      const groundBlockers = [...engine.squad.getGroundBlockers(), ...engine.mercenaries.getGroundBlockers()];
       engine.stage.update(stepDt);
-      engine.enemies.update(stepDt, engine.squad.getGroundBlockers(), engine.squad.getTowerBlocker());
-      engine.bosses.update(stepDt, engine.squad.getGroundBlockers());
+      engine.enemies.update(stepDt, groundBlockers, engine.squad.getTowerBlocker());
+      engine.bosses.update(stepDt, groundBlockers);
       engine.squad.update(stepDt);
+      engine.mercenaries.update(stepDt);
       engine.combat.update(stepDt);
 
       for (let i = monkEffects.length - 1; i >= 0; i--) {

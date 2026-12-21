@@ -46,12 +46,13 @@ export function trySpawnSpecialProjectileKind(params: {
   }
 
   if (stat.kind === 'aoe_burst') {
+    const clampedAim = clampProjectileRange(payload.x, payload.y, payload.aimX, payload.aimY, configuredRange);
     if (payload.projectileType === 'mage_lightning_strike') {
-      const groundY = clampGroundY(payload.aimY);
+      const groundY = clampGroundY(clampedAim.y);
       pushProjectile({
         ...baseProj,
         id: ctx.allocId(),
-        x: payload.aimX,
+        x: clampedAim.x,
         y: groundY,
         startX: payload.x,
         startY: payload.y,
@@ -65,23 +66,32 @@ export function trySpawnSpecialProjectileKind(params: {
         slowPercent: 0,
         slowDuration: 0,
         lifetime: Math.max(1.25, stat.lifetime || 1.25),
-        maxRange: 0,
+        maxRange: configuredRange,
         kind: 'aoe_burst',
+        targetX: clampedAim.x,
         targetY: groundY,
         landed: true,
       });
       return true;
     }
-    resolveAoeBurstHit(ctx, payload, stat, damageType, critChancePercent, critDamagePercent);
+    resolveAoeBurstHit(
+      ctx,
+      { ...payload, aimX: clampedAim.x, aimY: clampedAim.y },
+      stat,
+      damageType,
+      critChancePercent,
+      critDamagePercent
+    );
     return true;
   }
 
   if (stat.kind === 'ground_zone') {
-    const groundAimY = clampGroundY(payload.aimY);
+    const clampedAim = clampProjectileRange(payload.x, payload.y, payload.aimX, payload.aimY, configuredRange);
+    const groundAimY = clampGroundY(clampedAim.y);
     pushProjectile({
       ...baseProj,
       id: ctx.allocId(),
-      x: payload.aimX,
+      x: clampedAim.x,
       y: groundAimY,
       startX: payload.x,
       startY: payload.y,
@@ -95,8 +105,9 @@ export function trySpawnSpecialProjectileKind(params: {
       slowPercent: 0,
       slowDuration: 0,
       lifetime: payload.dotDuration ?? stat.lifetime,
-      maxRange: 0,
+      maxRange: configuredRange,
       kind: 'ground_zone',
+      targetX: clampedAim.x,
       targetY: groundAimY,
       landed: true,
     });

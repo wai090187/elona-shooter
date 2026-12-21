@@ -3,6 +3,7 @@
   "displayName": "Ghost Blade Boss",
   "armorType": "heavy",
   "damageType": "slash",
+  "dodgeChancePercent": 0,
   "maxHp": 255,
   "speed": 18,
   "damage": 10,

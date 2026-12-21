@@ -76,3 +76,60 @@ export function playHitSynth(ctx: AudioContext): void {
   osc.start(now);
   osc.stop(now + 0.09);
 }
+
+export function playCelebrationSynth(
+  ctx: AudioContext,
+  kind: 'level_up' | 'tier_unlock'
+): void {
+  const now = ctx.currentTime;
+  const notes =
+    kind === 'tier_unlock'
+      ? [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51]
+      : [523.25, 659.25, 783.99, 1046.5];
+  const step = kind === 'tier_unlock' ? 0.068 : 0.065;
+  const dur = kind === 'tier_unlock' ? 0.24 : 0.18;
+
+  notes.forEach((freq, idx) => {
+    const start = now + idx * step;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = idx === notes.length - 1 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(idx === notes.length - 1 ? 0.11 : 0.08, start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  });
+}
+
+export function playMapVictorySynth(ctx: AudioContext, volumeScale = 1): void {
+  if (volumeScale <= 0) return;
+  const now = ctx.currentTime;
+  const seq: Array<{ f: number; t: number; dur: number; g: number; w: OscillatorType }> = [
+    { f: 392.0, t: 0.0, dur: 0.24, g: 0.09, w: 'triangle' },
+    { f: 523.25, t: 0.12, dur: 0.26, g: 0.1, w: 'triangle' },
+    { f: 659.25, t: 0.24, dur: 0.28, g: 0.11, w: 'triangle' },
+    { f: 783.99, t: 0.36, dur: 0.36, g: 0.12, w: 'sawtooth' },
+    { f: 523.25, t: 0.56, dur: 0.9, g: 0.075, w: 'triangle' },
+    { f: 659.25, t: 0.56, dur: 0.9, g: 0.075, w: 'triangle' },
+    { f: 783.99, t: 0.56, dur: 0.95, g: 0.085, w: 'sine' },
+    { f: 1046.5, t: 0.56, dur: 1.05, g: 0.11, w: 'sine' },
+  ];
+  for (const n of seq) {
+    const start = now + n.t;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = n.w;
+    osc.frequency.setValueAtTime(n.f, start);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(Math.min(0.35, n.g * volumeScale), start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + n.dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + n.dur + 0.04);
+  }
+}

@@ -1,4 +1,6 @@
+import type { CastleConfig } from '../castle_types';
 import type { ArmorDamageMatrix } from '../damage_matrix';
+import type { MercenaryConfig } from '../mercenary_types';
 import type {
   BossKind,
   EnemyStats,
@@ -12,7 +14,13 @@ import type {
   ProjectileStatConfig,
 } from './hero_config_types';
 
+export type { CastleConfig, CastleUpgradeConfig, CastleUpgradeId } from '../castle_types';
+export type { MercenaryBaseStats, MercenaryConfig, MercenaryKind } from '../mercenary_types';
+
 export type {
+  HeroLevelPassiveConfig,
+  HeroLevelPassiveKind,
+  HeroPassiveApplyScope,
   HeroSkillConfig,
   HeroStatsConfig,
   ProjectileStatConfig,
@@ -24,6 +32,7 @@ export interface TeamPassiveConfig {
   description: string;
   stepPercent?: number;
   stepCopper?: number;
+  stepDamage?: number;
   baseCostCopper: number;
   costStepCopper: number;
 }
@@ -54,14 +63,21 @@ export interface ProgressionConfig {
   heroReviveSeconds: number;
   heroReviveHpPercent: number;
   showUnselectedHeroInfo: boolean;
+  autoSkillFailChancePercent: number;
+  autoTestRun: boolean;
 }
 
 export interface TierScalingConfig {
+  maxMonsterTiers: number;
   monsterBaseHp: number;
   monsterTierGrowthPercent: number;
   bossBaseHp: number;
   bossTierGrowthPercent: number;
   bossTierFlatBonus: number;
+  mapScalingInterval: number;
+  mapMonsterHpPercent: number;
+  mapMonsterDamagePercent: number;
+  mapMonsterSpeedPercent: number;
 }
 
 export interface RuntimeGameConfig {
@@ -78,5 +94,7 @@ export interface RuntimeGameConfig {
   bosses: Record<BossKind, EnemyStats>;
   progression: ProgressionConfig;
   scaling: TierScalingConfig;
+  castle: CastleConfig;
+  mercenaries: MercenaryConfig;
   armorMatrix: ArmorDamageMatrix;
 }

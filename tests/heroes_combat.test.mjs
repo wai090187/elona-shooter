@@ -37,7 +37,7 @@ function validateHeroStatsAndSkills(
   assert.equal(gunnerStats.usesAmmo, true);
   assert.equal(gunnerStats.skills.gun_grenade_trio.grenadeCount, 3);
   assert.equal(swordmanStats.maxHp, playerStats.maxHp * 2);
-  assert.equal(swordmanStats.meleeRange, 60);
+  assert.equal(swordmanStats.meleeRange, 76);
   assert.equal(swordmanStats.skills.sword_wave.comboHits, 3);
   assert.equal(swordmanStats.skills.sword_lightning.dashDistance, 72);
   assert.equal(swordmanStats.skills.shoot.knockbackX ?? 0, 0);
@@ -214,7 +214,7 @@ function validateCombatAndHeroBehavior(combatStats) {
   assert.equal(archerSrc.includes('private isFocusedHero = true;'), false);
   assert.ok((archerSrc.includes('isFocusedHero: focused') || archerSrc.includes('this.isFocusedHero = !managedBySquad;')) && archerSrc.includes('getNormalRange()'));
   assert.equal(archerSrc.includes('Math.min(this.x - 45') || gunnerSrc.includes('Math.min(this.x - 45'), false);
-  assert.ok(gunnerSrc.includes('this.stageWidth * (2 / 3)') && gunnerSrc.includes('useAutoLinearBullet'));
+  assert.ok((gunnerSrc.includes('this.stageWidth * (2 / 3)') || gunnerSrc.includes('stageWidth * (2 / 3)')) && gunnerSrc.includes('useAutoLinearBullet'));
   assert.ok(swordmanSrc.includes('comboStepFired') && swordmanSrc.includes('pursuitTargetId') && swordmanSrc.includes('skillConfig.dashDistance'));
   assert.ok(
     mageSrc.includes('castRemaining') &&

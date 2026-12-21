@@ -24,7 +24,13 @@ export function applyHeroHealFraction(v: HeroMutableVitals, fraction: number): b
 
 export function applyHeroShieldFraction(v: HeroMutableVitals, fraction: number): boolean {
   if (v.hp <= 0 || fraction <= 0) return false;
-  v.shield = Math.min(v.maxShield, v.shield + Math.max(1, Math.round(v.maxHp * fraction)));
+  const phaseAmount = Math.max(1, Math.round(v.maxHp * fraction));
+  const timedShield = v.buffs.getTimedShieldAmount();
+  const currentBaseShield = Math.max(0, v.shield - timedShield);
+  if (currentBaseShield >= phaseAmount) return false;
+  const nextShield = Math.min(v.maxShield, timedShield + phaseAmount);
+  if (nextShield <= v.shield) return false;
+  v.shield = nextShield;
   return true;
 }
 

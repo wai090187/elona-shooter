@@ -1,6 +1,7 @@
 import { getGunnerProjectileDefinitions, type LoadedGunnerAtlas } from '../player/gunner_atlas';
 import { getProjectileDefinitions, type LoadedSpriteAtlas } from '../player/sprite_atlas';
 import type { ActiveEffect } from './combat';
+import { clampFxScale, getEffectRadiusScale } from './combat_fx_scaling';
 
 export function renderExplosionAndRainEffect(
   ctx: CanvasRenderingContext2D,
@@ -40,7 +41,9 @@ export function renderExplosionAndRainEffect(
       const frame = impactFrames[Math.min(impactFrames.length - 1, Math.floor(progress * impactFrames.length))];
       const img = gunnerAtlas.getFrameImage(frame.file);
       if (img) {
-        const eScale = spriteScale * (ef.type === 'bazooka_explosion' ? 1.25 : 1.15);
+        const defaultR = ef.type === 'bazooka_explosion' ? 112 : 96;
+        const rScale = ef.radius && ef.radius > 0 ? clampFxScale(ef.radius / defaultR) : 0.35;
+        const eScale = spriteScale * (ef.type === 'bazooka_explosion' ? 1.25 : 1.15) * rScale;
         const w = frame.width * eScale;
         const h = frame.height * eScale;
         ctx.save();
@@ -66,25 +69,31 @@ export function renderExplosionAndRainEffect(
   if (!img) return true;
 
   if (ef.type === 'fire_explosion') {
+    const s = getEffectRadiusScale('fire_phoenix', ef.radius, 144, 0.35, 4.0);
     ctx.save();
     ctx.strokeStyle = `rgba(251, 146, 60, ${alpha * 0.85})`;
-    ctx.lineWidth = 4.5 * (1 - progress * 0.5);
+    ctx.lineWidth = Math.max(1.5, 4.5 * (1 - progress * 0.5) * (0.65 + 0.35 * s));
     ctx.beginPath();
-    ctx.arc(Math.round(ef.x), Math.round(ef.y), 36 + progress * 140, 0, Math.PI * 2);
+    ctx.arc(Math.round(ef.x), Math.round(ef.y), (36 + progress * 140) * s, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   } else if (ef.type === 'ice_rain_impact') {
+    const s = getEffectRadiusScale('ice_rain', ef.radius, 104, 0.3, 4.0);
     ctx.save();
     ctx.strokeStyle = `rgba(125, 211, 252, ${alpha * 0.78})`;
-    ctx.lineWidth = 2.6 * (1 - progress * 0.45);
+    ctx.lineWidth = Math.max(1.2, 2.6 * (1 - progress * 0.45) * (0.65 + 0.35 * s));
     ctx.beginPath();
-    ctx.ellipse(Math.round(ef.x), Math.round(ef.y), 28 + progress * 68, 10 + progress * 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(Math.round(ef.x), Math.round(ef.y), (28 + progress * 68) * s, (10 + progress * 18) * s, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
-  const popScaleX = ef.type === 'fire_explosion' ? (0.85 + Math.sin(progress * Math.PI) * 0.3) * 2.15 : ef.type === 'ice_rain_impact' ? 2 : 1;
-  const popScaleY = ef.type === 'fire_explosion' ? (0.85 + Math.sin(progress * Math.PI) * 0.3) * 2.15 : ef.type === 'ice_rain_impact' ? 1.15 : 1;
+  const fxScale =
+    ef.type === 'fire_explosion' ? getEffectRadiusScale('fire_phoenix', ef.radius, 144, 0.35, 4.0)
+    : ef.type === 'ice_rain_impact' ? getEffectRadiusScale('ice_rain', ef.radius, 104, 0.3, 4.0)
+    : getEffectRadiusScale('light_beam', ef.radius, 52);
+  const popScaleX = (ef.type === 'fire_explosion' ? (0.85 + Math.sin(progress * Math.PI) * 0.3) * 2.15 : ef.type === 'ice_rain_impact' ? 2 : 1) * fxScale;
+  const popScaleY = (ef.type === 'fire_explosion' ? (0.85 + Math.sin(progress * Math.PI) * 0.3) * 2.15 : ef.type === 'ice_rain_impact' ? 1.15 : 1) * fxScale;
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   ctx.translate(Math.round(ef.x), Math.round(ef.y));

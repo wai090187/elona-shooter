@@ -16,11 +16,22 @@ function validateMonstersAndBosses() {
   }
   assert.equal(fs.existsSync(path.join(ROOT, 'src/features/bosses/boss_manager.ts')), true);
 
-  const expectedHpByTier = { mouse_pike: 10, goblin: 12, bird: 14, monkey_thrower: 17, slime: 20, white_bear: 24 };
-  for (const [kind, expectedHp] of Object.entries(expectedHpByTier)) {
+  const expectedTierAndHp = {
+    mouse_pike: [1, 10],
+    slime: [2, 12],
+    cat_shot: [2, 12],
+    goblin: [3, 14],
+    monkey_thrower: [3, 14],
+    monkey_bomb: [4, 17],
+    bird: [4, 17],
+    dragon_baby: [5, 20],
+    white_bear: [6, 24],
+    bird_big: [7, 29],
+  };
+  for (const [kind, [expectedTier, expectedHp]] of Object.entries(expectedTierAndHp)) {
     const s = readJson(`src/features/enemies/${kind}/stats.json`);
+    assert.equal(s.tier, expectedTier);
     assert.equal(s.maxHp, expectedHp);
-    assert.equal(s.damage, 1);
     assert.equal(s.weakSpotType, 'front');
   }
   const goblinStats = readJson('src/features/enemies/goblin/stats.json');
@@ -96,7 +107,11 @@ function validateStageAndSquadRules() {
   assert.equal(levelStats.progression.castleMaxHp, 50);
   assert.equal(levelStats.progression.heroReviveSeconds, 10);
   assert.equal(levelStats.progression.showUnselectedHeroInfo, true);
-  assert.ok(levelStats.barricadeX > squadStats.slots.ground_1.x && squadStats.slots.tower.x > levelStats.barricadeX);
+  assert.ok(
+    levelStats.barricadeX > squadStats.slots.ground_1.x &&
+      squadStats.slots.tower.x < levelStats.barricadeX &&
+      squadStats.slots.tower.x < levelStats.targetDummy.stopX
+  );
   assert.ok(stagePopupsSrc.includes("color: isWeakSpot ? '#f97316'") && !stagePopupsSrc.includes('x1.5 -'));
   assert.ok(stageHeroOverlaysSrc.includes('showUnselectedHeroInfo') && stageHudBarsSrc.includes('drawHeroBuffIcons'));
 
@@ -105,7 +120,17 @@ function validateStageAndSquadRules() {
   assert.equal(squadStats.maxWallTeammates, 1);
   assert.equal(squadStats.slots.melee_0.meleeOnly, true);
   assert.equal(squadStats.slots.wall.monkOnly, true);
-  assert.deepEqual(Object.keys(squadStats.teamPassives), ['cook', 'insurance', 'rich', 'heal', 'shield']);
+  assert.deepEqual(Object.keys(squadStats.teamPassives), [
+    'cook',
+    'insurance',
+    'rich',
+    'heal',
+    'shield',
+    'focus',
+    'defender',
+    'threat',
+    'reflect',
+  ]);
 
   const applyHeroDmgSlice = squadRoutingSrc.slice(squadRoutingSrc.indexOf('export function applyHeroDamage('), squadRoutingSrc.indexOf('export function damageCastle('));
   const damageCastleSlice = squadRoutingSrc.slice(squadRoutingSrc.indexOf('export function damageCastle('), squadRoutingSrc.indexOf('export function routeEnemyAttack('));

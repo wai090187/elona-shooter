@@ -1,4 +1,5 @@
 import { BossMapTab } from './boss_map_tab';
+import { CastleTab } from './castle_tab';
 import { GameplayTab } from './gameplay_tab';
 import { MainHeroesTab } from './main_heroes_tab';
 import { MonstersTab } from './monsters_tab';
@@ -19,6 +20,17 @@ export function SettingsTabContent({ s }: SettingsTabContentProps) {
           onUpdateProgression={s.updateProgressionField}
           onUpdateArmorMatrixCell={s.updateArmorMatrixCell}
           onResetArmorMatrix={s.resetArmorMatrix}
+        />
+      )}
+      {s.tab === 'castle' && (
+        <CastleTab
+          castle={s.draft.castle}
+          mercenaries={s.draft.mercenaries}
+          onUpdateCastle={s.updateCastleField}
+          onUpdateUpgrade={s.updateCastleUpgradeField}
+          onUpdateVictoryAudio={s.updateVictoryAudio}
+          onUpdateMercGlobal={s.updateMercGlobalField}
+          onUpdateMercUnit={s.updateMercUnitField}
         />
       )}
       {s.tab === 'main' && <MainHeroesTab draft={s.draft} onUpdateHero={s.updateHeroField} />}

@@ -1,8 +1,10 @@
 {
   "id": "mouse_pike",
   "displayName": "Mouse Pike",
+  "tier": 1,
   "armorType": "light",
   "damageType": "thrust",
+  "dodgeChancePercent": 0,
   "maxHp": 10,
   "speed": 124,
   "damage": 1,

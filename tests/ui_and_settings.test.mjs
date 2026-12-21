@@ -56,7 +56,7 @@ function validateCoreUiAndAppWiring() {
   const useActionsSrc = readSrc('src/core/use_engine_actions.ts');
   const arenaRendererSrc = readSrc('src/features/levels/arena_canvas_renderer.ts') + '\n' + readSrc('src/features/levels/stage_hero_renderer.ts');
   const appHeaderSrc = readSrc('src/ui/app_header.tsx');
-  const appSrc = readSrc('src/App.tsx');
+  const appSrc = readSrc('src/App.tsx') + '\n' + readSrc('src/ui/app_modals.tsx');
 
   assert.equal(actionBarSrc.includes("action: 'shoot'"), false);
   assert.equal(actionBarSrc.includes("action: 'quick_shot'"), false);
@@ -88,6 +88,18 @@ function validateCoreUiAndAppWiring() {
       arenaRendererSrc.indexOf('renderMageGroundZones') < arenaRendererSrc.indexOf('renderEnemyActor') &&
       appHeaderSrc.includes('Bảng Dame') &&
       appSrc.includes('<DamageSummaryModal') &&
+      appSrc.includes('<SkillOfferBanner') &&
+      hudSrc.includes('LevelUpOfferButton') &&
+      squadPanelSrc.includes('LevelUpOfferButton') &&
+      squadPanelSrc.includes('useSquadCelebrations') &&
+      squadPanelSrc.includes('SquadCelebrationFx') &&
+      readSrc('src/core/audio.ts').includes('playCelebrationSound') &&
+      appSrc.includes('onTierUpgradeSound') &&
+      fs.existsSync(path.join(ROOT, 'src/ui/squad_celebration_fx.tsx')) &&
+      fs.existsSync(path.join(ROOT, 'src/ui/squad_celebration_detector.ts')) &&
+      fs.existsSync(path.join(ROOT, 'src/ui/use_squad_celebrations.ts')) &&
+      fs.existsSync(path.join(ROOT, 'src/ui/level_up_offer_button.tsx')) &&
+      fs.existsSync(path.join(ROOT, 'src/ui/use_skill_offer_modal.ts')) &&
       fs.existsSync(path.join(ROOT, 'src/ui/skill_offer_banner.tsx')) &&
       fs.existsSync(path.join(ROOT, 'src/ui/damage_summary_modal.tsx'))
   );
@@ -143,9 +155,15 @@ function validateSettingsUi() {
       skillCardSrc.includes('freezeDuration') &&
       skillCardSrc.includes('stunDuration') &&
       skillCardSrc.includes('SkillAudioSection') &&
+      readSrc('src/ui/settings/sections/skill_card_projectile_params.tsx').includes('useState(false)') &&
+      readSrc('src/ui/settings/sections/skill_card_projectile_params.tsx').includes('aria-expanded={expanded}') &&
+      readSrc('src/ui/settings/sections/skill_audio_section.tsx').includes('useState(false)') &&
+      readSrc('src/ui/settings/sections/skill_audio_section.tsx').includes('aria-expanded={expanded}') &&
       fs.existsSync(path.join(ROOT, 'src/ui/settings/sections/skill_audio_section.tsx')) &&
       fs.existsSync(path.join(ROOT, 'src/ui/settings/sections/audio_trimmer_timeline.tsx')) &&
       storageSrc.includes('runtimeConfig.paladin = fresh.paladin') &&
+      readSrc('src/ui/settings/sections/hero_progression_section.tsx').includes('Tỷ lệ rớt tiền (%)') &&
+      fs.existsSync(path.join(ROOT, 'src/ui/settings/sections/monster_map_scaling_section.tsx')) &&
       monsterListSrc.includes('Kích cỡ (%)') &&
       bossListSrc.includes('Kích cỡ (%)')
   );

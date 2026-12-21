@@ -1,4 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
+import type { CastleConfig, CastleUpgradeConfig, CastleUpgradeId } from '../../shared/castle_types';
+import type { MercenaryBaseStats, MercenaryConfig, MercenaryKind } from '../../shared/mercenary_types';
 import { cloneArmorDamageMatrix } from '../../shared/damage_matrix';
 import {
   getRuntimeConfigSnapshot,
@@ -9,13 +11,14 @@ import {
   type PersonalPassiveConfig,
   type ProjectileStatConfig,
   type RuntimeGameConfig,
+  type SkillAudioConfig,
   type TeamPassiveConfig,
 } from '../../shared/runtime_config';
 import type { ArmorType, BossKind, DamageType, PersonalPassiveId, RegularEnemyKind, TeamPassiveId } from '../../shared/types';
 import { applyHeroFieldDraft, applyProjectileFieldDraft, applySkillFieldDraft, type HeroConfigKey } from './settings_draft_updaters';
 import type { SettingsNotice } from './settings_footer_section';
 
-export type SettingsTab = 'gameplay' | 'main' | 'skills' | 'passives' | 'monsters' | 'boss';
+export type SettingsTab = 'gameplay' | 'castle' | 'main' | 'skills' | 'passives' | 'monsters' | 'boss';
 
 export function useSettingsModalState(isOpen: boolean) {
   const [tab, setTab] = useState<SettingsTab>('gameplay');
@@ -77,6 +80,16 @@ export function useSettingsModalState(isOpen: boolean) {
       setDraft((d) => ({ ...d, bosses: { ...d.bosses, [k]: { ...d.bosses[k], ...p } } })),
     updateProgressionField: (p: Partial<RuntimeGameConfig['progression']>) =>
       setDraft((d) => ({ ...d, progression: { ...d.progression, ...p } })),
+    updateCastleField: (p: Partial<CastleConfig>) =>
+      setDraft((d) => ({ ...d, castle: { ...d.castle, ...p } })),
+    updateCastleUpgradeField: (id: CastleUpgradeId, p: Partial<CastleUpgradeConfig>) =>
+      setDraft((d) => ({ ...d, castle: { ...d.castle, upgrades: { ...d.castle.upgrades, [id]: { ...d.castle.upgrades[id], ...p } } } })),
+    updateVictoryAudio: (next: SkillAudioConfig) =>
+      setDraft((d) => ({ ...d, castle: { ...d.castle, victoryAudio: next } })),
+    updateMercGlobalField: (p: Partial<MercenaryConfig>) =>
+      setDraft((d) => ({ ...d, mercenaries: { ...d.mercenaries, ...p } })),
+    updateMercUnitField: (k: MercenaryKind, p: Partial<MercenaryBaseStats>) =>
+      setDraft((d) => ({ ...d, mercenaries: { ...d.mercenaries, units: { ...d.mercenaries.units, [k]: { ...d.mercenaries.units[k], ...p } } } })),
     updateArmorMatrixCell: (dmg: DamageType, armor: ArmorType, mult: number) =>
       setDraft((d) => ({ ...d, armorMatrix: { ...d.armorMatrix, [dmg]: { ...d.armorMatrix[dmg], [armor]: mult } } })),
     resetArmorMatrix: () => setDraft((d) => ({ ...d, armorMatrix: cloneArmorDamageMatrix() })),

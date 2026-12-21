@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import type {
   HeroSkillConfig,
   ProjectileStatConfig,
@@ -23,12 +25,27 @@ export function SkillCardProjectileParams({
   projectile,
   onUpdateProjectile,
 }: SkillCardProjectileParamsProps) {
+  const [expanded, setExpanded] = useState(false);
+  const pierceCount = skill.projectileType === 'wind_volley' ? 1 : projectile.pierce;
+
   return (
-    <div className="mt-3 border-t border-slate-800/70 pt-2.5">
-      <div className="mb-2 text-[11px] font-medium text-slate-400">
-        Đạn ({skill.projectileType})
-      </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+    <div className="mt-3 border-t border-slate-800/70 pt-2">
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        className="flex w-full items-center justify-between gap-2 rounded px-1.5 py-1 text-left text-[11px] text-slate-300 transition-colors hover:bg-slate-800/60 cursor-pointer"
+      >
+        <span className="inline-flex items-center gap-1.5 font-medium text-slate-300">
+          {expanded ? <ChevronDown className="h-3.5 w-3.5 text-slate-400" /> : <ChevronRight className="h-3.5 w-3.5 text-slate-400" />}
+          Đạn ({skill.projectileType})
+        </span>
+        <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+          Tốc {projectile.speed} · Xuyên {pierceCount} · R {projectile.hitRadius}
+        </span>
+      </button>
+      {expanded && (
+        <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <NumberInput
           label="Tốc độ bay"
           value={projectile.speed}
@@ -68,7 +85,7 @@ export function SkillCardProjectileParams({
             onChange={(val) => onUpdateProjectile(skill.projectileType, { splashRadius: val })}
           />
         )}
-        {(heroKey === 'archer' || heroKey === 'gunner' || heroKey === 'mage') && (
+        {(heroKey === 'archer' || heroKey === 'gunner' || heroKey === 'mage' || typeof projectile.maxRange === 'number') && (
           <NumberInput
             label="Tầm bay xa (px)"
             value={
@@ -103,6 +120,7 @@ export function SkillCardProjectileParams({
           />
         )}
       </div>
+      )}
     </div>
   );
 }

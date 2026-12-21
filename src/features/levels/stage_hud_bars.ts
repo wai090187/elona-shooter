@@ -10,7 +10,7 @@ export function drawCastleHpBar(
   const cBarH = 10;
   const cx = Math.min(
     levelStats.width - cBarW - 8,
-    Math.max(8, Math.round(squadStats.slots.tower.x - cBarW / 2))
+    Math.max(8, Math.round(squadStats.slots.wall.x - cBarW / 2))
   );
   const cy = 24;
   const ratio = Math.max(0, Math.min(1, castleStatus.hp / Math.max(1, castleStatus.maxHp)));

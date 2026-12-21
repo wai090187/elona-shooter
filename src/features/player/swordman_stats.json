@@ -7,10 +7,12 @@
   "baseDamage": 14,
   "critChancePercent": 5,
   "critDamagePercent": 150,
+  "dodgeChancePercent": 0,
   "expBase": 100,
   "expGrowthPercent": 10,
+  "dropChancePercent": 10,
   "moveSpeed": 180,
-  "meleeRange": 60,
+  "meleeRange": 76,
   "jumpVelocity": 360,
   "gravity": 1100,
   "facing": -1,
@@ -18,6 +20,12 @@
   "attackCooldown": 0.65,
   "usesAmmo": false,
   "stationaryPost": false,
+  "levelPassive": {
+    "kind": "lifesteal",
+    "perLevel": 1,
+    "maxLevels": 20,
+    "applyScope": "normal"
+  },
   "skills": {
     "shoot": {
       "label": "Sword Cleave",
@@ -31,18 +39,18 @@
     "sword_fire": {
       "label": "Flame Cleave",
       "hotkey": "1",
-      "cooldown": 7.0,
+      "cooldown": 7,
       "projectileType": "sword_fire",
       "damageType": "magic",
       "damagePercent": 240,
       "damage": 34,
       "dotDps": 8,
-      "dotDuration": 3.0
+      "dotDuration": 3
     },
     "sword_tornado": {
       "label": "Tornado Spin",
       "hotkey": "2",
-      "cooldown": 10.0,
+      "cooldown": 10,
       "projectileType": "sword_tornado",
       "damageType": "slash",
       "damagePercent": 280,
@@ -52,7 +60,7 @@
     "sword_lightning": {
       "label": "Thunder Thrust",
       "hotkey": "3",
-      "cooldown": 9.0,
+      "cooldown": 9,
       "projectileType": "sword_lightning",
       "damageType": "thrust",
       "damagePercent": 320,
@@ -63,7 +71,7 @@
     "sword_wave": {
       "label": "Triple Slash",
       "hotkey": "4",
-      "cooldown": 8.0,
+      "cooldown": 8,
       "projectileType": "sword_wave",
       "damageType": "slash",
       "damagePercent": 110,
@@ -74,7 +82,7 @@
     "sword_pillar": {
       "label": "Sacred Pillar",
       "hotkey": "5",
-      "cooldown": 30.0,
+      "cooldown": 30,
       "projectileType": "sword_pillar",
       "damageType": "magic",
       "damagePercent": 600,

@@ -8,14 +8,15 @@ export function renderSwordEffect(
 ): boolean {
   if (ef.type === 'sword_slash_arc' || ef.type === 'sword_fire_arc') {
     const isFire = ef.type === 'sword_fire_arc';
+    const rScale = Math.max(0.35, Math.min(3.5, (ef.radius ?? (isFire ? 60 : 58)) / (isFire ? 60 : 58)));
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
     ctx.scale(ef.direction, 1);
-    const r = (isFire ? 30 : 28) + progress * 16;
+    const r = ((isFire ? 30 : 28) + progress * 16) * rScale;
     ctx.strokeStyle = isFire
       ? `rgba(249, 115, 22, ${alpha})`
       : `rgba(125, 211, 252, ${alpha * 0.9})`;
-    ctx.lineWidth = (isFire ? 7 : 5) * (1 - progress * 0.45);
+    ctx.lineWidth = Math.max(1.8, (isFire ? 7 : 5) * (1 - progress * 0.45) * (0.65 + 0.35 * rScale));
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(-2, 0, r, -1.05, 1.05);
@@ -34,7 +35,7 @@ export function renderSwordEffect(
   if (ef.type === 'sword_tornado_ring') {
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
-    const baseR = Math.max(84, ef.length ?? 105);
+    const baseR = Math.max(20, ef.length ?? 105);
     const rx = baseR * (0.55 + progress * 0.62);
     const ry = rx * 0.36;
     const spin = progress * Math.PI * 5;
@@ -62,7 +63,7 @@ export function renderSwordEffect(
   }
 
   if (ef.type === 'sword_lightning_bolt') {
-    const boltLen = Math.max(44, ef.length ?? 60);
+    const boltLen = Math.max(20, ef.length ?? 60);
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
     ctx.scale(ef.direction, 1);
@@ -90,7 +91,8 @@ export function renderSwordEffect(
   if (ef.type === 'sword_combo_slash') {
     const step = ef.comboStep ?? 1;
     const tilt = step === 1 ? -0.38 : step === 2 ? 0.36 : 0;
-    const radius = (step === 3 ? 40 : 32) + progress * 16;
+    const rScale = Math.max(0.35, Math.min(3.5, (ef.radius ?? 64) / 64));
+    const radius = ((step === 3 ? 40 : 32) + progress * 16) * rScale;
     const outerColor =
       step === 3
         ? `rgba(250, 204, 21, ${alpha})`
@@ -104,7 +106,7 @@ export function renderSwordEffect(
     ctx.scale(ef.direction, 1);
     ctx.rotate(tilt);
     ctx.strokeStyle = outerColor;
-    ctx.lineWidth = (step === 3 ? 8 : 6) * (1 - progress * 0.45);
+    ctx.lineWidth = Math.max(2, (step === 3 ? 8 : 6) * (1 - progress * 0.45) * (0.65 + 0.35 * rScale));
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(-4, 0, radius, -1.1, 1.1);
@@ -119,12 +121,13 @@ export function renderSwordEffect(
   }
 
   if (ef.type === 'sword_pillar_shock') {
+    const rScale = Math.max(0.35, Math.min(3.5, (ef.radius ?? 60) / 60));
     ctx.save();
     ctx.translate(Math.round(ef.x), Math.round(ef.y));
-    const rx = 22 + progress * 38;
-    const ry = 8 + progress * 14;
+    const rx = (22 + progress * 38) * rScale;
+    const ry = (8 + progress * 14) * rScale;
     ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.95})`;
-    ctx.lineWidth = 4.5 * (1 - progress * 0.5);
+    ctx.lineWidth = Math.max(1.5, 4.5 * (1 - progress * 0.5) * (0.65 + 0.35 * rScale));
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();

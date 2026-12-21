@@ -1,5 +1,6 @@
 import { getMageEffectDefinitions, type LoadedMageAtlas } from '../player/mage_atlas';
 import type { ActiveEffect } from './combat';
+import { getEffectRadiusScale } from './combat_fx_scaling';
 import {
   buildArcPoints,
   drawGoldSparkArcs,
@@ -16,9 +17,10 @@ function drawImpactStarburst(
   alpha: number,
   flash: number,
   snapStep: number,
-  nodeIdx: number
+  nodeIdx: number,
+  radiusScale: number
 ): void {
-  const glowR = (30 + flash * 16) * (spriteScale / 0.48);
+  const glowR = (30 + flash * 16) * (spriteScale / 0.48) * radiusScale;
   const glow = ctx.createRadialGradient(x, y, 2, x, y, glowR);
   glow.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, alpha * (0.85 + flash * 0.15))})`);
   glow.addColorStop(0.38, `rgba(125, 211, 252, ${alpha * 0.72})`);
@@ -33,7 +35,7 @@ function drawImpactStarburst(
     const fr = frames[(snapStep + nodeIdx) % frames.length];
     const img = mageAtlas.getFrameImage(fr.file);
     if (img) {
-      const cScale = spriteScale * (0.68 + flash * 0.22);
+      const cScale = spriteScale * (0.68 + flash * 0.22) * radiusScale;
       const w = fr.width * cScale;
       const h = fr.height * cScale;
       ctx.save();
@@ -60,6 +62,7 @@ export function renderMageChainLightningEffect(
   const snapStep = Math.floor(ef.age * 24);
   const hopCount = Math.max(1, pts.length - 1);
   const hopInterval = Math.min(0.045, 0.16 / hopCount);
+  const radiusScale = 0.55 + 0.45 * getEffectRadiusScale('mage_lightning_chain', ef.radius, 260);
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -121,7 +124,7 @@ export function renderMageChainLightningEffect(
       seed + 211,
       2
     );
-    drawImpactStarburst(ctx, mageAtlas, b.x, b.y, spriteScale, segAlpha, flash, snapStep, i);
+    drawImpactStarburst(ctx, mageAtlas, b.x, b.y, spriteScale, segAlpha, flash, snapStep, i, radiusScale);
   }
 
   ctx.restore();

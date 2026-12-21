@@ -16,10 +16,13 @@ export {
   isHeroSkillUnlocked,
 } from './skill_unlocks';
 export {
+  INITIAL_TEAM_PASSIVE_RANKS,
   MAX_SKILL_LEVEL,
   SKILL_STAT_STEP_PERCENT,
+  TEAM_PASSIVE_IDS,
   clampSkillLevel,
   getHeroSkillUpgradeCost,
+  getInitialTeamPassiveRank,
   getPersonalPassiveUpgradeCost,
   getSkillLevelMultiplier,
   getTeamPassiveUpgradeCost,

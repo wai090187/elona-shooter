@@ -12,7 +12,7 @@ export interface ArenaFrameInput {
   ctx: CanvasRenderingContext2D;
   width: number;
   height: number;
-  engine: Pick<GameEngineInstance, 'squad' | 'enemies' | 'bosses' | 'combat' | 'stage'>;
+  engine: Pick<GameEngineInstance, 'squad' | 'mercenaries' | 'enemies' | 'bosses' | 'combat' | 'stage'>;
   atlases: ArenaAtlases;
   monkEffects: MonkSupportEffect[];
   positioningSlotId: HeroSlotId | null;

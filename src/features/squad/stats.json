@@ -7,7 +7,7 @@
   "slots": {
     "tower": {
       "label": "Tháp canh",
-      "x": 1068,
+      "x": 964,
       "y": 156,
       "isTower": true,
       "isWall": false,
@@ -127,8 +127,36 @@
     },
     "shield": {
       "label": "Shield",
-      "description": "Thêm Shield = 5% HP đầu mỗi phase",
+      "description": "Tạo Shield tối đa 5% HP/cấp đầu mỗi phase",
       "stepPercent": 5,
+      "baseCostCopper": 10,
+      "costStepCopper": 10
+    },
+    "focus": {
+      "label": "Focus",
+      "description": "Giảm 5% tỷ lệ không kích hoạt skill khi hết cooldown mỗi cấp",
+      "stepPercent": 5,
+      "baseCostCopper": 10,
+      "costStepCopper": 10
+    },
+    "defender": {
+      "label": "Defender",
+      "description": "+3% tỷ lệ Wall không nhận sát thương khi bị đánh mỗi cấp",
+      "stepPercent": 3,
+      "baseCostCopper": 10,
+      "costStepCopper": 10
+    },
+    "threat": {
+      "label": "Threat",
+      "description": "Giảm 5% tốc độ chạy của Quái mỗi cấp",
+      "stepPercent": 5,
+      "baseCostCopper": 10,
+      "costStepCopper": 10
+    },
+    "reflect": {
+      "label": "Reflect Damage",
+      "description": "Phản 1 sát thương lên Quái khi Quái đánh Wall mỗi cấp",
+      "stepDamage": 1,
       "baseCostCopper": 10,
       "costStepCopper": 10
     }

@@ -12,6 +12,10 @@ export function createInitialTeamPassives(): Record<TeamPassiveId, number> {
     rich: 1,
     heal: 1,
     shield: 0,
+    focus: 0,
+    defender: 0,
+    threat: 0,
+    reflect: 0,
   };
 }
 

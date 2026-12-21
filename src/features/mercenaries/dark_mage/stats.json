@@ -1,0 +1,22 @@
+{
+  "kind": "dark_mage",
+  "displayName": "Dark Mage",
+  "role": "ranged",
+  "passiveLabel": "Rải thảm bùn làm chậm 30% quái dưới đất",
+  "hireCostCopper": 150,
+  "dailySalaryCopper": 28,
+  "maxHp": 105,
+  "damage": 12,
+  "damageType": "magic",
+  "attackCooldown": 1.4,
+  "range": 540,
+  "critChancePercent": 8,
+  "critDamagePercent": 150,
+  "dodgeChancePercent": 6,
+  "spriteScale": 0.20,
+  "projectileCount": 1,
+  "pierceCount": 1,
+  "splashRadius": 96,
+  "slowPercent": 30,
+  "slowDuration": 2.5
+}

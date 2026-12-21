@@ -81,8 +81,8 @@ export function spawnHeroProjectile(params: {
       lifetime: stat.lifetime, maxRange: configuredRange > 0 ? configuredRange : 1550, kind: 'beam',
     });
     if (payload.projectileType === 'light_beam') {
-      ctx.pushEffect({ id: ctx.allocId(), type: 'light_rain', x: payload.aimX, y: payload.aimY - 46, direction: payload.direction, age: 0, lifetime: 0.72 });
-      ctx.pushEffect({ id: ctx.allocId(), type: 'light_impact', x: payload.aimX, y: payload.aimY, direction: payload.direction, age: 0, lifetime: 0.85 });
+      ctx.pushEffect({ id: ctx.allocId(), type: 'light_rain', x: payload.aimX, y: payload.aimY - 46, direction: payload.direction, radius: stat.hitRadius, age: 0, lifetime: 0.72 });
+      ctx.pushEffect({ id: ctx.allocId(), type: 'light_impact', x: payload.aimX, y: payload.aimY, direction: payload.direction, radius: stat.hitRadius, age: 0, lifetime: 0.85 });
     }
     return;
   }

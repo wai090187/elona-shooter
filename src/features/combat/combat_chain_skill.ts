@@ -13,7 +13,7 @@ export function resolveChainHit(
 ): void {
   const aliveTargets = ctx.targets.filter((t) => t.alive && !t.stealthed);
   const maxTargets = Math.max(1, payload.chainCount ?? stat.pierce ?? 5);
-  const bounceRange = Math.max(140, stat.hitRadius);
+  const bounceRange = Math.max(40, stat.hitRadius);
   const chainPoints: Array<{ x: number; y: number }> = [{ x: payload.x, y: payload.y }];
 
   if (aliveTargets.length === 0) {
@@ -24,6 +24,7 @@ export function resolveChainHit(
       x: payload.x,
       y: payload.y,
       direction: payload.direction,
+      radius: stat.hitRadius,
       chainPoints,
       age: 0,
       lifetime: stat.lifetime || 0.65,
@@ -85,6 +86,7 @@ export function resolveChainHit(
     x: payload.x,
     y: payload.y,
     direction: payload.direction,
+    radius: stat.hitRadius,
     chainPoints,
     age: 0,
     lifetime: stat.lifetime || 0.65,

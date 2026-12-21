@@ -1,17 +1,20 @@
 import swordmanAnimationsData from './swordman_animations.json';
+import { getEffectiveHeroMaxHp, getEffectiveHeroMeleeRange, getEffectiveHeroMoveSpeed, getEffectiveHeroSkillCooldown } from '../../shared/hero_equipment';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type { AnimationClipMeta, DamageType, HeroClass, HeroSlotId, HeroSummary, PersonalPassiveId, PlayerActionState } from '../../shared/types';
 import { executeSwordmanMeleeHit, flushSwordmanWaveSteps } from './swordman_combat';
+import { getSwordmanTriggerRange, orientSwordmanBeforeStrike, stepSwordmanWindupTracking, SWORDMAN_MAX_ROW_DIFF } from './swordman_tracking';
 import { applyPreviewClipState, createHeroActorState, syncHeroSettingsMaxHp, type HeroActorState } from './shared/hero_actor_state';
 import { clearCooldownMap, isHeroSkillEnabled, resetHeroBase, reviveHeroBase, setHeroFocusedState, setHeroSkillEnabled, stepHeroVerticalPhysics, triggerHeroDeathAction, tryHeroJump, upgradeHeroPersonalPassive, upgradeHeroSkillLevel } from './shared/hero_base_ops';
 import { advanceClipFrames, tickHeroCooldowns } from './shared/hero_clip_stepper';
 import { applyHeroDamage, applyHeroExpGain, stepHeroBuffUpdate } from './shared/hero_lifecycle_ops';
 import { applyHeroFlatHeal, applyHeroFlatShield, applyHeroHealFraction, applyHeroShieldFraction } from './shared/hero_heal_and_shield';
 import { bindStandardHeroEvents } from './shared/hero_event_bindings';
+import { tryAutoSkillWithFallback } from './shared/hero_auto_skill';
 import { buildHeroSnapshot, buildHeroSummary, emitHeroStateChanged } from './shared/hero_state_snapshots';
 import { clampMeleeX, clampMeleeY, findMeleeTargetInReach, stepMeleeLocomotion, type MeleeLocomotionState } from './shared/melee_movement';
-import type { PlayerSnapshot } from './shared/player_snapshot';
+import type { SavedHeroState } from '../../shared/save_types'; import { restoreHeroActorSaveState } from './shared/hero_save_ops'; import type { PlayerSnapshot } from './shared/player_snapshot';
 
 const ATTACK_STATES = new Set<PlayerActionState>(['shoot', 'sword_fire', 'sword_tornado', 'sword_lightning', 'sword_wave', 'sword_pillar']);
 const AUTO_SKILLS: readonly PlayerActionState[] = ['sword_fire', 'sword_tornado', 'sword_lightning', 'sword_wave', 'sword_pillar'];
@@ -43,19 +46,19 @@ export class SwordmanPlayer {
       onMoveAxis: (ax, ay) => { this.moveAxisX = ax; this.moveAxisY = ay; if (ax !== 0 || ay !== 0) this.manualMoveTarget = null; },
       onAim: (x, y) => { this.s.manualAimX = x; this.s.manualAimY = y; this.s.aimX = x; this.s.aimY = y; },
       onJump: () => tryHeroJump(this.s, ATTACK_STATES, runtimeConfig.swordman.jumpVelocity ?? 360, () => this.enterState('jump')),
-      onAction: (action) => this.triggerAction(action), onRevive: () => this.revive(), onToggleAutoFire: (en) => { this.s.autoFire = en; },
+      onAction: (action) => this.triggerAction(action), onRevive: () => this.revive(), onToggleAutoFire: (en) => { this.s.autoFire = en; }, onTeamFocusUpdated: (r) => { this.s.teamFocusRank = r; },
       onToggleNoCooldown: (en) => { this.s.noCooldown = en; if (en && this.s.isFocusedHero) { clearCooldownMap(this.s.cooldowns); this.emitStateChanged(); } },
       onTogglePause: (p) => { this.s.paused = p; if (!p) this.s.lockedFrame = null; },
       onPreviewClip: (clip, fi) => applyPreviewClipState(this.s, clip, fi, (st) => this.getClipMeta(st), (n, f) => this.enterState(n, f), () => this.emitStateChanged()),
       onTargetsUpdated: (t) => { this.s.enemyTargets = t; this.s.activeTargets = [...t, ...this.s.bossTargets]; },
       onBossesUpdated: (t) => { this.s.bossTargets = t; this.s.activeTargets = [...this.s.enemyTargets, ...t]; },
       onKillReward: (score) => this.gainExp(Math.ceil(Math.ceil(score / 10) * this.s.expMultiplier)),
-      onSettingsUpdated: () => { syncHeroSettingsMaxHp(this.s, runtimeConfig.swordman.maxHp, runtimeConfig.swordman.expBase ?? 100); this.emitStateChanged(); },
+      onSettingsUpdated: () => { syncHeroSettingsMaxHp(this.s, getEffectiveHeroMaxHp('swordman'), runtimeConfig.swordman.expBase ?? 100); this.emitStateChanged(); },
     });
   }
 
   dispose(): void { for (const u of this.unsubscribers) u(); this.unsubscribers = []; }
-  getMeleeRange(): number { return Math.max(40, runtimeConfig.swordman.meleeRange ?? 60); }
+  getMeleeRange(): number { return Math.max(30, getEffectiveHeroMeleeRange('swordman')); }
   setFocused(focused: boolean): void { if (!focused) { this.moveAxisX = 0; this.moveAxisY = 0; } setHeroFocusedState(this.s, focused, () => this.emitStateChanged()); }
   setPosition(slotId: HeroSlotId, x: number, y: number): void { const cx = clampMeleeX(x); const cy = clampMeleeY(y); this.slotId = slotId; this.s.slotId = slotId; this.s.spawnX = cx; this.s.groundY = cy; this.s.x = cx; this.manualMoveTarget = null; if (this.s.vy === 0) this.s.y = cy; }
   moveTo(x: number, y: number): void { if (this.s.hp > 0) this.manualMoveTarget = { x: clampMeleeX(x), y: clampMeleeY(y) }; }
@@ -82,17 +85,20 @@ export class SwordmanPlayer {
     stepHeroBuffUpdate(this.bus, this.id, this.s.x, this.s.groundY, dt, this.s, () => this.emitStateChanged());
     if (stepHeroVerticalPhysics(this.s, dt, runtimeConfig.swordman.gravity ?? 1100, () => this.enterState('idle'))) { this.revive(runtimeConfig.progression.heroReviveHpPercent ?? 50); return; }
     if (this.s.hp > 0) {
-      const speed = (runtimeConfig.swordman.moveSpeed ?? 180) * (1 + 0.03 * this.s.personalPassives.speed);
+      const speed = getEffectiveHeroMoveSpeed('swordman') * (1 + 0.03 * this.s.personalPassives.speed);
       const isAttacking = ATTACK_STATES.has(this.s.state);
+      const meleeRange = this.getMeleeRange();
+      const triggerRange = getSwordmanTriggerRange(meleeRange);
       const loco: MeleeLocomotionState = { x: this.s.x, y: this.s.y, groundY: this.s.groundY, vy: this.s.vy, facing: this.s.facing, state: this.s.state, moveAxisX: this.moveAxisX, moveAxisY: this.moveAxisY, manualMoveTarget: this.manualMoveTarget, pursuitTargetId: this.pursuitTargetId };
-      const { isMoving } = stepMeleeLocomotion({ m: loco, dt, speed, meleeRange: this.getMeleeRange(), autoFire: this.s.autoFire, isFocusedHero: this.s.isFocusedHero, isAttacking, activeTargets: this.s.activeTargets });
+      const { isMoving } = stepMeleeLocomotion({ m: loco, dt, speed, meleeRange: triggerRange, autoFire: this.s.autoFire, isFocusedHero: this.s.isFocusedHero, isAttacking, activeTargets: this.s.activeTargets, maxVerticalDiff: SWORDMAN_MAX_ROW_DIFF });
       Object.assign(this.s, { x: loco.x, y: loco.y, groundY: loco.groundY, facing: loco.facing }); this.manualMoveTarget = loco.manualMoveTarget; this.pursuitTargetId = loco.pursuitTargetId;
+      if (isAttacking) stepSwordmanWindupTracking(this.s, this.pursuitTargetId, meleeRange, speed, dt);
       if (!isAttacking && this.s.state !== 'jump' && this.s.state !== 'hurt') { if (isMoving && this.s.state !== 'move') this.enterState('move'); else if (!isMoving && this.s.state === 'move') this.enterState('idle'); }
-      const meleeTarget = findMeleeTargetInReach(this.s.x, this.s.groundY, this.getMeleeRange(), this.s.activeTargets, this.pursuitTargetId);
+      const meleeTarget = findMeleeTargetInReach(this.s.x, this.s.groundY, triggerRange, this.s.activeTargets, this.pursuitTargetId, SWORDMAN_MAX_ROW_DIFF);
       if ((this.s.autoFire || !this.s.isFocusedHero) && meleeTarget && !isAttacking && this.s.state !== 'jump' && this.s.y >= this.s.groundY) {
         this.s.facing = meleeTarget.x <= this.s.x ? -1 : 1;
         const ready = AUTO_SKILLS.filter((sk) => this.isSkillEnabled(sk) && (this.s.cooldowns[sk] ?? 0) <= 0);
-        if (ready.length > 0) this.triggerAction(ready[Math.floor(Math.random() * ready.length)]); else if (this.s.cooldowns.shoot <= 0) this.triggerAction('shoot');
+        tryAutoSkillWithFallback({ s: this.s, readySkills: ready, skillsCfg: runtimeConfig.swordman.skills, canShoot: true, onTriggerSkill: (sk) => this.triggerAction(sk), onTriggerShoot: () => this.triggerAction('shoot') });
       }
     }
     this.advanceAnimation(dt);
@@ -102,7 +108,7 @@ export class SwordmanPlayer {
     const res = applyHeroDamage({ bus: this.bus, heroId: this.id, armorType: runtimeConfig.swordman.armorType, v: this.s, damage, damageType, onDied: () => this.enterState('death', true) });
     if (res.hitFlashTimer) this.s.hitFlashTimer = res.hitFlashTimer;
     this.emitStateChanged();
-    return { mitigatedDamage: res.mitigatedDamage, shieldAbsorbed: res.shieldAbsorbed, hpDamage: res.hpDamage };
+    return { mitigatedDamage: res.mitigatedDamage, shieldAbsorbed: res.shieldAbsorbed, hpDamage: res.hpDamage, dodged: res.dodged };
   }
   private gainExp(amount: number): void { if (applyHeroExpGain({ bus: this.bus, heroId: this.id, x: this.s.x, y: this.s.y, v: this.s, amount, growthPercent: runtimeConfig.swordman.expGrowthPercent ?? 10 })) this.emitStateChanged(); }
   resetProgress(): void { resetHeroBase(this.s, runtimeConfig.swordman.expBase ?? 100, () => this.revive()); }
@@ -117,7 +123,7 @@ export class SwordmanPlayer {
     if (!skillConfig || !this.isSkillEnabled(action)) return;
     const bypassCd = this.s.noCooldown && this.s.isFocusedHero;
     if ((this.s.cooldowns[action] ?? 0) > 0 && !this.s.paused && !bypassCd) return;
-    this.s.cooldowns[action] = bypassCd ? 0 : skillConfig.cooldown / (1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed);
+    this.s.cooldowns[action] = bypassCd ? 0 : getEffectiveHeroSkillCooldown('swordman', action, skillConfig.cooldown) / (1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed);
     this.s.lockedFrame = null; this.enterState(action, true);
   }
 
@@ -129,15 +135,15 @@ export class SwordmanPlayer {
     const step = advanceClipFrames({
       clip, dt, state: this.s.state, frameIndex: this.s.frameIndex, frameTimer: this.s.frameTimer,
       releaseFiredForClip: this.s.state === 'sword_wave' ? true : this.s.releaseFiredForClip, speedMult,
-      onRelease: () => { if (this.s.state !== 'sword_wave') executeSwordmanMeleeHit(this.bus, this.s, this.getMeleeRange()); },
-      onFinishNonLoop: () => this.enterState('idle', true),
+      onRelease: () => { if (this.s.state !== 'sword_wave') { orientSwordmanBeforeStrike(this.s, this.pursuitTargetId, this.getMeleeRange()); executeSwordmanMeleeHit(this.bus, this.s, this.getMeleeRange()); } },
+      onFinishNonLoop: () => { if (this.s.state === 'sword_wave') { this.s.frameIndex = Math.max(0, clip.frames.length - 1); orientSwordmanBeforeStrike(this.s, this.pursuitTargetId, this.getMeleeRange()); this.comboStepFired = flushSwordmanWaveSteps(this.bus, this.s, clip, this.getMeleeRange(), this.comboStepFired); } this.enterState('idle', true); },
     });
     if (!step.finished) {
       this.s.frameIndex = step.frameIndex; this.s.frameTimer = step.frameTimer; this.s.releaseFiredForClip = step.releaseFiredForClip;
-      if (this.s.state === 'sword_wave') this.comboStepFired = flushSwordmanWaveSteps(this.bus, this.s, clip, this.getMeleeRange(), this.comboStepFired);
+      if (this.s.state === 'sword_wave') { orientSwordmanBeforeStrike(this.s, this.pursuitTargetId, this.getMeleeRange()); this.comboStepFired = flushSwordmanWaveSteps(this.bus, this.s, clip, this.getMeleeRange(), this.comboStepFired); }
       if (step.changed) this.emitStateChanged();
     }
   }
-  private getClipMeta(state: PlayerActionState): AnimationClipMeta { return (swordmanAnimationsData.animations as Record<string, AnimationClipMeta>)[state] ?? swordmanAnimationsData.animations.idle; }
-  private emitStateChanged(): void { if (this.s.isFocusedHero) emitHeroStateChanged(this.bus, this.s, this.getClipMeta(this.s.state).frames.length); }
+  restoreSaveState(d: SavedHeroState): void { restoreHeroActorSaveState(this.s, d, (st, f) => this.enterState(st, f), () => this.emitStateChanged()); }
+  private getClipMeta(state: PlayerActionState): AnimationClipMeta { return (swordmanAnimationsData.animations as Record<string, AnimationClipMeta>)[state] ?? swordmanAnimationsData.animations.idle; } private emitStateChanged(): void { if (this.s.isFocusedHero) emitHeroStateChanged(this.bus, this.s, this.getClipMeta(this.s.state).frames.length); }
 }

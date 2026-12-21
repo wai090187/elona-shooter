@@ -39,6 +39,22 @@ export interface HeroSkillConfig {
   audio?: SkillAudioConfig;
 }
 
+export type HeroLevelPassiveKind =
+  | 'crit_chance'
+  | 'attack_range'
+  | 'lifesteal'
+  | 'damage_percent'
+  | 'damage_reduction';
+
+export type HeroPassiveApplyScope = 'normal' | 'all';
+
+export interface HeroLevelPassiveConfig {
+  kind: HeroLevelPassiveKind;
+  perLevel: number;
+  maxLevels: number;
+  applyScope?: HeroPassiveApplyScope;
+}
+
 export interface HeroStatsConfig {
   id: string;
   displayName: string;
@@ -48,8 +64,10 @@ export interface HeroStatsConfig {
   baseDamage: number;
   critChancePercent: number;
   critDamagePercent: number;
+  dodgeChancePercent?: number;
   expBase: number;
   expGrowthPercent: number;
+  dropChancePercent?: number;
   moveSpeed?: number;
   meleeRange?: number;
   jumpVelocity?: number;
@@ -62,6 +80,7 @@ export interface HeroStatsConfig {
   reloadTime?: number;
   usesAmmo?: boolean;
   stationaryPost?: boolean;
+  levelPassive?: HeroLevelPassiveConfig;
   skills: Record<string, HeroSkillConfig>;
 }
 
