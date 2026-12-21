@@ -3,9 +3,8 @@ import type { EventBus } from '../../shared/event_bus';
 import type { MercenaryOffer, MercenaryStateSnapshot } from '../../shared/mercenary_types';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { SavedMercenaryState } from '../../shared/save_types'; import type { DamageType, TargetSnapshot } from '../../shared/types';
-import { clampMercPosition, executeMercAttack, stepMercProjectiles, type MercEffect, type MercProjectile } from './mercenary_combat';
-import { computeMercRebuyCost, grantMercExp } from './mercenary_leveling';
-import { stepMercMudZones, type MercMudZone } from './mercenary_mud_zone';
+import { cheatAddMercenary } from './mercenary_cheats'; import { clampMercPosition, executeMercAttack, stepMercProjectiles, type MercEffect, type MercProjectile } from './mercenary_combat';
+import { computeMercRebuyCost, grantMercExp } from './mercenary_leveling'; import { stepMercMudZones, type MercMudZone } from './mercenary_mud_zone';
 import { createMercUnitFromOffer, processMercenaryNewDay, toHiredMercSnapshot, type MercUnit } from './mercenary_payroll';
 import { exportMercSaveData, restoreMercSaveData } from './mercenary_persistence'; import { rollMercenaryOffer } from './mercenary_shop_generator';
 
@@ -15,7 +14,7 @@ export class MercenaryManager {
   private projectiles: MercProjectile[] = []; private effects: MercEffect[] = []; private mudZones: MercMudZone[] = [];
   private targets: TargetSnapshot[] = []; private bosses: TargetSnapshot[] = [];
   private maxHired = 1; private shopSlotCount = 1; private statBonusPercent = 0; private highestHeroLevel = 1;
-  private rollMinPercent = -50; private rollMaxPercent = 50;
+  private rollMinPercent = -50; private rollMaxPercent = 50; private cheatMaxSlots = false;
   private totalCopper = 0; private lastPaidMap = 1; private shopMap = 0;
   private seq = 1; private paused = false; private unsubs: Array<() => void> = [];
 
@@ -32,6 +31,8 @@ export class MercenaryManager {
       bus.on('level:phase_started', ({ mapNumber, phaseIndex }) => { if (phaseIndex === 1) this.handleNewDay(mapNumber); }),
       bus.on('level:target_defeated', ({ killerId, score }) => this.handleKillExp(killerId, score)),
       bus.on('mercenary:hire', ({ offerId }) => { this.hireFromOffer(offerId); }),
+      bus.on('mercenary:cheat_add', ({ kind }) => { cheatAddMercenary({ bus: this.bus, kind, hired: this.hired, rollMinPercent: this.rollMinPercent, rollMaxPercent: this.rollMaxPercent, highestHeroLevel: this.highestHeroLevel, statBonusPercent: this.statBonusPercent, rng: this.rng, allocId: () => this.seq++ }); this.emitUpdated(); }),
+      bus.on('mercenary:cheat_max_slots', () => { this.cheatMaxSlots = true; this.maxHired = Math.max(this.maxHired, 5); this.shopSlotCount = Math.max(this.shopSlotCount, 5); while (this.offers.length < this.shopSlotCount) this.offers.push(rollMercenaryOffer(`mo_${this.seq++}`, this.rollMinPercent, this.rollMaxPercent, this.rng, undefined, this.highestHeroLevel)); this.emitUpdated(); }),
       bus.on('mercenary:rebuy', ({ mercId }) => { this.rebuyMerc(mercId); }),
       bus.on('mercenary:dismiss', ({ mercId }) => { this.dismiss(mercId); }),
       bus.on('mercenary:set_position', ({ mercId, x, y }) => { this.setMercPosition(mercId, x, y); }),
@@ -40,26 +41,24 @@ export class MercenaryManager {
     );
     this.refreshOffers(0);
   }
-
   dispose(): void { this.unsubs.forEach((u) => u()); this.unsubs = []; }
-  resetAll(): void { this.hired = []; this.projectiles = []; this.effects = []; this.mudZones = []; this.lastPaidMap = 1; this.shopMap = 0; this.refreshOffers(0); }
+  resetAll(): void { this.hired = []; this.projectiles = []; this.effects = []; this.mudZones = []; this.cheatMaxSlots = false; this.lastPaidMap = 1; this.shopMap = 0; this.refreshOffers(0); }
 
   private syncFromCastle(u: Record<string, number>): void {
     const m = runtimeConfig.mercenaries; const cu = runtimeConfig.castle.upgrades;
-    this.maxHired = Math.min(5, Math.max(0, m.baseMaxHired) + (u.merc_max_hired ?? 0) * Math.max(0, Math.round(cu.merc_max_hired.stepValue)));
+    this.maxHired = Math.min(5, Math.max(this.cheatMaxSlots ? 5 : 0, m.baseMaxHired) + (u.merc_max_hired ?? 0) * Math.max(0, Math.round(cu.merc_max_hired.stepValue)));
     this.statBonusPercent = Math.max(0, (u.merc_stats ?? 0) * Math.max(0, cu.merc_stats.stepValue));
-    this.shopSlotCount = Math.max(1, m.baseShopSlots + (u.merc_shop_slots ?? 0) * Math.max(0, Math.round(cu.merc_shop_slots.stepValue)));
+    this.shopSlotCount = Math.max(this.cheatMaxSlots ? 5 : 1, m.baseShopSlots + (u.merc_shop_slots ?? 0) * Math.max(0, Math.round(cu.merc_shop_slots.stepValue)));
     this.rollMaxPercent = Math.round(m.baseRollMaxPercent);
     this.rollMinPercent = Math.min(this.rollMaxPercent, Math.round(m.baseRollMinPercent + (u.merc_min_roll ?? 0) * Math.max(0, cu.merc_min_roll.stepValue)));
-    if (this.shopMap > 0) while (this.offers.length < this.shopSlotCount) this.offers.push(rollMercenaryOffer(`mo_${this.seq++}`, this.rollMinPercent, this.rollMaxPercent, this.rng, undefined, this.highestHeroLevel));
+    if (this.shopMap > 0 || this.cheatMaxSlots) while (this.offers.length < this.shopSlotCount) this.offers.push(rollMercenaryOffer(`mo_${this.seq++}`, this.rollMinPercent, this.rollMaxPercent, this.rng, undefined, this.highestHeroLevel));
     this.applyStatBonus(); this.emitUpdated();
   }
-
   private applyStatBonus(): void {
     const mult = 1 + this.statBonusPercent / 100;
     for (const h of this.hired) {
       const cfg = runtimeConfig.mercenaries.units[h.kind]; const oldMax = h.maxHp;
-      h.maxHp = Math.max(1, Math.round(h.baseMaxHp * mult)); h.damage = Math.max(1, Math.round(h.baseDamage * mult));
+      h.maxHp = Math.max(1, Math.round(h.baseMaxHp * mult)); h.damage = cfg.damage <= 0 ? 0 : Math.max(1, Math.round(h.baseDamage * mult));
       h.range = Math.max(40, Math.round(cfg.range)); h.dailySalaryCopper = Math.max(0, Math.round(cfg.dailySalaryCopper));
       if (h.alive && h.maxHp > oldMax) h.hp += h.maxHp - oldMax;
       h.hp = Math.min(h.maxHp, h.hp);
@@ -142,7 +141,7 @@ export class MercenaryManager {
       }
     }
     if (dirty) this.emitUpdated();
-    this.projectiles = stepMercProjectiles(this.bus, this.projectiles, allTargets, dt, () => this.seq++, (e) => this.effects.push(e));
+    this.projectiles = stepMercProjectiles(this.bus, this.projectiles, allTargets, dt, () => this.seq++, (e) => this.effects.push(e), (z) => this.mudZones.push(z));
     this.mudZones = stepMercMudZones(this.bus, this.mudZones, allTargets, dt);
     for (let i = this.effects.length - 1; i >= 0; i--) if ((this.effects[i].age += dt) >= this.effects[i].lifetime) this.effects.splice(i, 1);
   }

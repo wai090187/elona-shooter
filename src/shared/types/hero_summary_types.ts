@@ -57,4 +57,5 @@ export interface HeroSummary {
   state: PlayerActionState;
   cooldowns: Record<string, number>;
   disabledSkills?: string[];
+  allSkillsUnlocked?: boolean;
 }

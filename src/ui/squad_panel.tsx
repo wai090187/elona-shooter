@@ -1,12 +1,8 @@
 import type { SlotLayoutEntry } from '../features/squad/squad_manager';
 import type { PendingSkillOffer } from '../shared/progression';
-import type {
-  HeroClass,
-  HeroSlotId,
-  HeroSummary,
-  PersonalPassiveId,
-  TeamPassiveId,
-} from '../shared/types';
+import type { HeroClass, HeroSlotId, HeroSummary, PersonalPassiveId, TeamPassiveId } from '../shared/types';
+import { MercCheatBar } from './castle/merc_cheat_bar';
+import type { MercenaryKind } from '../shared/mercenary_types';
 import { SquadPassivesSection } from './squad_passives_section';
 import { SquadSlotCard } from './squad_slot_card';
 import { useSquadCelebrations } from './use_squad_celebrations';
@@ -32,15 +28,14 @@ interface SquadPanelProps {
   onUpgradeTeamPassive: (passiveId: TeamPassiveId) => void;
   onUpgradePersonalPassive: (heroId: string, passiveId: PersonalPassiveId) => void;
   onToggleHeroSkill: (heroId: string, skillKey: string, enabled: boolean) => void;
+  onUnlockHeroSkills?: (heroId?: string) => void;
+  mercCount?: number; mercMaxHired?: number;
+  onCheatAddMerc?: (kind: MercenaryKind) => void; onCheatMaxMercSlots?: () => void;
 }
 
 export function SquadPanel(props: SquadPanelProps) {
   const { heroes, slots, activeHeroId, positioningSlotId } = props;
-  const celebrationsBySlot = useSquadCelebrations(
-    heroes,
-    props.unlockedHeroes,
-    props.onTierUpgradeSound
-  );
+  const celebrationsBySlot = useSquadCelebrations(heroes, props.unlockedHeroes, props.onTierUpgradeSound);
   const activeHero = heroes.find((h) => h.id === activeHeroId) ?? heroes[0] ?? null;
   const backlineSlots = slots.filter((s) => !s.meleeOnly);
   const meleeSlots = slots.filter((s) => s.meleeOnly);
@@ -71,6 +66,7 @@ export function SquadPanel(props: SquadPanelProps) {
         onStartPositioning={props.onStartPositioning}
         onNudgePosition={props.onNudgePosition}
         onToggleHeroSkill={props.onToggleHeroSkill}
+        onUnlockHeroSkills={props.onUnlockHeroSkills}
       />
     );
   };
@@ -86,8 +82,19 @@ export function SquadPanel(props: SquadPanelProps) {
             1 ô Tháp canh · 1 ô Tường thành (Monk) · 4 ô dưới tháp · 2 ô tiền tuyến (Cận chiến) · Đêm đã qua: {props.nightsCleared}
           </p>
         </div>
-        <div className="font-mono text-xs tabular-nums text-slate-300">
-          Tiền tuyến {meleeActiveCount}/2 · Dưới tháp {groundActiveCount}/4 · Tháp {towerSlot?.heroClass ? '1/1' : '0/1'} · Thành {wallSlot?.heroClass ? '1/1' : '0/1'} · EXP x{props.expMultiplier.toFixed(2)} · Coin x{props.coinMultiplier.toFixed(2)}
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-slate-300">
+          <span>
+            Tiền tuyến {meleeActiveCount}/2 · Dưới tháp {groundActiveCount}/4 · Tháp {towerSlot?.heroClass ? '1/1' : '0/1'} · Thành {wallSlot?.heroClass ? '1/1' : '0/1'} · EXP x{props.expMultiplier.toFixed(2)} · Coin x{props.coinMultiplier.toFixed(2)}
+          </span>
+          {props.onUnlockHeroSkills && (
+            <button
+              type="button"
+              onClick={() => props.onUnlockHeroSkills?.()}
+              className="rounded bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-300 ring-1 ring-amber-500/35 hover:bg-amber-500/30 cursor-pointer whitespace-nowrap"
+            >
+              Cheat: Mở Skill All
+            </button>
+          )}
         </div>
       </div>
 
@@ -119,6 +126,18 @@ export function SquadPanel(props: SquadPanelProps) {
         onUpgradeTeamPassive={props.onUpgradeTeamPassive}
         onUpgradePersonalPassive={props.onUpgradePersonalPassive}
       />
+
+      {props.onCheatAddMerc && props.onCheatMaxMercSlots && (
+        <div className="mt-4 border-t border-slate-800/80 pt-3">
+          <MercCheatBar
+            compact
+            hiredCount={props.mercCount ?? 0}
+            maxHired={props.mercMaxHired ?? 1}
+            onCheatAddMerc={props.onCheatAddMerc}
+            onCheatMaxMercSlots={props.onCheatMaxMercSlots}
+          />
+        </div>
+      )}
     </section>
   );
 }

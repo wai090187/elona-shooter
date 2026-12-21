@@ -53,7 +53,9 @@ export function rollMercenaryOffer(
   const leveled = computeMercStatsForLevel(base, level, rng);
 
   const hpRoll = makeMercRoll('maxHp', 'Máu (HP)', leveled.maxHp, minPct, maxPct, rng, { minValue: 1 });
-  const dmgRoll = makeMercRoll('damage', 'Sát thương', leveled.damage, minPct, maxPct, rng, { minValue: 1 });
+  const dmgRoll = leveled.damage <= 0
+    ? makeMercRoll('damage', 'Sát thương', 0, 0, 0, rng, { minValue: 0 })
+    : makeMercRoll('damage', 'Sát thương', leveled.damage, minPct, maxPct, rng, { minValue: 1 });
   const cdRoll = makeMercRoll('attackCooldown', 'Hồi đánh', leveled.attackCooldown, minPct, maxPct, rng, {
     decimals: 2, minValue: 0.15, lowerIsBetter: true, unit: 's',
   });

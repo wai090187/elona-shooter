@@ -47,6 +47,7 @@ export interface PlayerAndInputEvents {
     cooldowns: Record<string, number>;
     disabledSkills?: string[];
     skillLevels?: Record<string, number>;
+    allSkillsUnlocked?: boolean;
   };
   'player:leveled_up': {
     id: string;

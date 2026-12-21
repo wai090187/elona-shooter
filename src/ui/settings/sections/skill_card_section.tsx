@@ -57,7 +57,11 @@ export function SkillCardSection({
         <div className="flex items-center gap-2">
           <span className="font-mono text-[11px] text-emerald-400 tabular-nums">
             {heroKey === 'monk'
-              ? `PWR: ${effectiveDmg}`
+              ? skillKey === 'monk_heal_single'
+                ? `Heal (= Dame): ${effectiveDmg}`
+                : skillKey === 'monk_shield_single'
+                  ? `Shield (= Dame): ${effectiveDmg}`
+                  : `PWR: ${effectiveDmg}`
               : typeof skill.comboHits === 'number' && skill.comboHits > 1
                 ? `DMG: ${effectiveDmg} × ${skill.comboHits} = ${effectiveDmg * skill.comboHits}`
                 : skill.projectileType === 'mage_lightning_strike'

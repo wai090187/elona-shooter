@@ -85,6 +85,7 @@ export interface PlayerUiState {
   cooldowns: Record<string, number>;
   disabledSkills?: string[];
   skillLevels?: Record<string, number>;
+  allSkillsUnlocked?: boolean;
 }
 
 export interface SquadUiState {

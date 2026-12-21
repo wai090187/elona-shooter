@@ -1,9 +1,5 @@
 import type { EventBus } from '../../../shared/event_bus';
-import {
-  MAX_SKILL_LEVEL,
-  createInitialHeroSkillLevels,
-  isHeroSkillUnlocked,
-} from '../../../shared/progression';
+import { MAX_SKILL_LEVEL, createInitialHeroSkillLevels, isHeroSkillUnlocked } from '../../../shared/progression';
 import { runtimeConfig, type HeroSkillConfig } from '../../../shared/runtime_config';
 import type { PersonalPassiveId, PlayerActionState } from '../../../shared/types';
 import type { HeroActorState } from './hero_actor_state';
@@ -17,7 +13,7 @@ export function isHeroSkillEnabled(
   skillsCfg: Record<string, HeroSkillConfig>,
   skillKey: string
 ): boolean {
-  if (!isHeroSkillUnlocked(s.heroClass, skillKey, s.level)) return false;
+  if (!s.allSkillsUnlocked && !isHeroSkillUnlocked(s.heroClass, skillKey, s.level)) return false;
   const cfg = skillsCfg[skillKey];
   if (cfg && cfg.enabled === false) return false;
   return !s.disabledSkills.has(skillKey);
@@ -109,6 +105,7 @@ export function resetHeroBase(
   s.buffs.reset();
   s.personalPassives = { damage: 0, speed: 0, reloading: 0, ammo: 0 };
   s.skillLevels = createInitialHeroSkillLevels(s.heroClass);
+  s.allSkillsUnlocked = false;
   reviveFn();
 }
 

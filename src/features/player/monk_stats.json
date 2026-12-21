@@ -23,16 +23,16 @@
       "hotkey": "1",
       "cooldown": 5,
       "projectileType": "monk_heal_single",
-      "damagePercent": 150,
-      "damage": 30
+      "damagePercent": 100,
+      "damage": 20
     },
     "monk_shield_single": {
       "label": "Buff Shield 1 Hero",
       "hotkey": "2",
       "cooldown": 7,
       "projectileType": "monk_shield_single",
-      "damagePercent": 175,
-      "damage": 35,
+      "damagePercent": 100,
+      "damage": 20,
       "buffDuration": 5
     },
     "monk_buff_damage": {

@@ -85,6 +85,18 @@ export function renderMercProjectilesAndEffects(
       ctx.lineTo(6, 3.5);
       ctx.closePath();
       ctx.fill();
+    } else if (p.kind === 'mud_glob') {
+      ctx.fillStyle = '#5c461f';
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, 11, 8, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#9c863a';
+      ctx.beginPath();
+      ctx.ellipse(p.x - 2, p.y - 2, 6, 4.5, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#735a28';
+      ctx.fillRect(p.x + 9, p.y - 3, 5, 3);
+      ctx.fillRect(p.x + 15, p.y + 1, 3, 3);
     } else {
       const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 13);
       g.addColorStop(0, '#fbcfe8');
@@ -102,7 +114,20 @@ export function renderMercProjectilesAndEffects(
     const t = Math.min(1, e.age / Math.max(0.01, e.lifetime));
     ctx.save();
     ctx.globalAlpha = 1 - t;
-    if (e.kind === 'dark_splash') {
+    if (e.kind === 'mud_splash') {
+      const spread = e.radius * (0.35 + 0.65 * t);
+      ctx.fillStyle = '#6f5927';
+      for (let i = -3; i <= 3; i++) {
+        const dx = i * (spread * 0.28);
+        const dy = -Math.sin(t * Math.PI) * (18 + (3 - Math.abs(i)) * 10);
+        ctx.fillRect(Math.round(e.x + dx - 3), Math.round(e.y + dy - 3), 6, 6);
+      }
+      ctx.strokeStyle = '#9e883c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, spread, spread * 0.3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (e.kind === 'dark_splash') {
       ctx.fillStyle = 'rgba(236, 72, 153, 0.25)';
       ctx.strokeStyle = '#f472b6';
       ctx.lineWidth = 2.5;

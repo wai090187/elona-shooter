@@ -18,6 +18,9 @@ export function SkillCardExtraParams({
 }: SkillCardExtraParamsProps) {
   return (
     <>
+      {typeof skill.maxTargets === 'number' && (
+        <NumberInput label="Số quái tối đa/lần" value={skill.maxTargets} min={1} onChange={(val) => onUpdateSkill(heroKey, skillKey, { maxTargets: Math.max(1, Math.round(val)) })} />
+      )}
       {typeof skill.comboHits === 'number' && (
         <NumberInput label="Số nhát chém" value={skill.comboHits} min={1} onChange={(val) => onUpdateSkill(heroKey, skillKey, { comboHits: Math.max(1, Math.round(val)) })} />
       )}

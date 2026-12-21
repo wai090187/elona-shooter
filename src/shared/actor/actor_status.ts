@@ -88,7 +88,7 @@ export function applyEnemyActorHit(
   clips: Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   damage: number
 ): boolean {
-  if (!actor.alive) return false;
+  if (!actor.alive || damage <= 0) return false;
   actor.stealthed = false;
   actor.stealthTimer = 0;
   actor.hp = Math.max(0, actor.hp - damage);

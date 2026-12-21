@@ -24,8 +24,8 @@ function rollInt(min: number, max: number, rng: () => number): number {
   return lo + Math.floor(rng() * (hi - lo + 1));
 }
 
-function pickDistinctStats(count: number, rng: () => number): MercenaryRollKey[] {
-  const pool = [...STAT_KEYS];
+function pickDistinctStats(count: number, rng: () => number, skipDamage = false): MercenaryRollKey[] {
+  const pool = skipDamage ? STAT_KEYS.filter((k) => k !== 'damage') : [...STAT_KEYS];
   const target = Math.max(1, Math.min(pool.length, Math.round(count)));
   const picked: MercenaryRollKey[] = [];
   while (picked.length < target && pool.length > 0) {
@@ -40,7 +40,7 @@ export function applyMercenaryLevelStep(
   unitCfg: MercenaryBaseStats,
   rng: () => number = Math.random
 ): MercenaryRollKey[] {
-  const keys = pickDistinctStats(unitCfg.levelUpStatCount, rng);
+  const keys = pickDistinctStats(unitCfg.levelUpStatCount, rng, unitCfg.damage <= 0);
   for (const key of keys) {
     const pct = rollInt(unitCfg.levelUpMinPercent, unitCfg.levelUpMaxPercent, rng);
     if (key === 'attackCooldown') {
@@ -116,7 +116,7 @@ export function grantMercExp(
     unit.critDamagePercent = nextBase.critDamagePercent;
     const mult = 1 + statBonusPercent / 100;
     unit.maxHp = Math.max(1, Math.round(unit.baseMaxHp * mult));
-    unit.damage = Math.max(1, Math.round(unit.baseDamage * mult));
+    unit.damage = cfg.damage <= 0 || unit.baseDamage <= 0 ? 0 : Math.max(1, Math.round(unit.baseDamage * mult));
     if (changed.includes('maxHp') && unit.alive) unit.hp += Math.max(0, Math.round((unit.baseMaxHp - oldHp) * mult));
     unit.hp = Math.min(unit.maxHp, unit.hp);
     leveled = true;

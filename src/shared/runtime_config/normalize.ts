@@ -57,6 +57,9 @@ function normalizeHeroesSection(base: RuntimeGameConfig, defaults: RuntimeGameCo
       skill.enabled = skillKey === 'shoot' ? true : skill.enabled !== false;
       skill.damageType = isDamageType(skill.damageType) ? skill.damageType : defSkill?.damageType ?? hero.damageType;
       skill.damage = Math.max(1, Math.round((hero.baseDamage * skill.damagePercent) / 100));
+      if (typeof defSkill?.maxTargets === 'number') {
+        skill.maxTargets = Math.max(1, Math.round(typeof skill.maxTargets === 'number' ? skill.maxTargets : defSkill.maxTargets));
+      }
       skill.audio = normalizeAudioConfig(srcSkillObj?.audio ?? skill.audio);
     }
   }

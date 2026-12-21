@@ -26,6 +26,7 @@ export function restoreHeroActorSaveState(
   s.personalPassives = { ...data.personalPassives };
   s.skillLevels = { ...data.skillLevels };
   s.disabledSkills = new Set(data.disabledSkills);
+  s.allSkillsUnlocked = Boolean(data.allSkillsUnlocked);
   s.buffs.reset();
   clearCooldownMap(s.cooldowns);
   s.lockedFrame = null;

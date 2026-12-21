@@ -99,7 +99,7 @@ export function executePaladinSkillRelease(
     radius: splashRadius,
   });
 
-  const maxTargets = projStat?.pierce ?? 4;
+  const maxTargets = Math.max(1, Math.round(skillConfig.maxTargets ?? projStat?.pierce ?? 4));
   const hitList = ctx.activeTargets
     .filter((t) => {
       if (!t.alive || t.hoverHeight > 42) return false;

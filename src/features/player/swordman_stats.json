@@ -34,7 +34,8 @@
       "projectileType": "sword_slash",
       "damageType": "slash",
       "damagePercent": 100,
-      "damage": 14
+      "damage": 14,
+      "maxTargets": 3
     },
     "sword_fire": {
       "label": "Flame Cleave",

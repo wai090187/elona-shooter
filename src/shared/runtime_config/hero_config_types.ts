@@ -18,6 +18,7 @@ export interface HeroSkillConfig {
   damageType?: DamageType;
   damagePercent: number;
   damage: number;
+  maxTargets?: number;
   comboHits?: number;
   ammoCost?: number;
   pelletCount?: number;

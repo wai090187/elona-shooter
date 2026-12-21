@@ -85,7 +85,7 @@ export function createMercUnitFromOffer(id: string, offer: MercenaryOffer, slotI
     id, kind: offer.kind, name: offer.name, level, exp: 0, expToNextLevel: computeMercExpToNext(level, base),
     slotIndex, x: pos.x, y: pos.y,
     baseMaxHp: offer.maxHp, baseDamage: offer.damage, maxHp, hp: maxHp,
-    damage: Math.max(1, Math.round(offer.damage * mult)), damageType: base.damageType,
+    damage: base.damage <= 0 || offer.damage <= 0 ? 0 : Math.max(1, Math.round(offer.damage * mult)), damageType: base.damageType,
     attackCooldown: offer.attackCooldown, range: base.range,
     critChancePercent: offer.critChancePercent, critDamagePercent: offer.critDamagePercent,
     dodgeChancePercent: base.dodgeChancePercent, dailySalaryCopper: base.dailySalaryCopper,

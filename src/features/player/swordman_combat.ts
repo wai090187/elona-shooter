@@ -75,7 +75,7 @@ export function executeSwordmanMeleeHit(
   const knockbackX = s.state === 'sword_wave' && !isFinalComboHit ? 0 : rawKnockbackX;
   const dotDps = scaleSkillIntStat(skillConfig.dotDps ?? projStat?.dotDps, skillLevel);
   const dotDuration = scaleSkillDurationStat(skillConfig.dotDuration ?? projStat?.dotDuration, skillLevel);
-  const maxTargets = projStat?.pierce ?? 3;
+  const maxTargets = Math.max(1, Math.round(skillConfig.maxTargets ?? projStat?.pierce ?? 3));
   const maxRowDist = isCircularAoe
     ? Math.max(48, Math.round(reachX * 0.85))
     : Math.max(48, Math.round(48 * meleeFactor));

@@ -52,7 +52,7 @@ export function bindDefenseStageEvents(
       );
     }),
     bus.on('combat:projectile_hit', ({ damage, projectileType, x, y, isCrit, isWeakSpot }) => {
-      hooks.spawnDamagePopup(damage, projectileType, x, y, Boolean(isCrit || isWeakSpot));
+      if (damage > 0) hooks.spawnDamagePopup(damage, projectileType, x, y, Boolean(isCrit || isWeakSpot));
     }),
     bus.on('monk:support_cast', ({ skill, targets }) => {
       const color =

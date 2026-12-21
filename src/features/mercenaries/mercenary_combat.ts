@@ -3,7 +3,7 @@ import type { MercenaryKind } from '../../shared/mercenary_types';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { DamageType, TargetSnapshot } from '../../shared/types';
 import levelStats from '../levels/stats.json';
-import { isGroundedTarget, spawnMudZone, type MercMudZone } from './mercenary_mud_zone';
+import { isGroundedTarget, type MercMudZone } from './mercenary_mud_zone';
 import { emitMercHit, stepMercProjectiles } from './mercenary_projectiles';
 export { emitMercHit, stepMercProjectiles };
 export type { MercMudZone } from './mercenary_mud_zone';
@@ -11,11 +11,15 @@ export type { MercMudZone } from './mercenary_mud_zone';
 export interface MercProjectile {
   id: number;
   attackerId: string;
-  kind: 'arrow' | 'dark_fireball';
+  kind: 'arrow' | 'dark_fireball' | 'mud_glob';
   x: number;
   y: number;
   vx: number;
   vy: number;
+  startX?: number;
+  startY?: number;
+  targetX?: number;
+  targetY?: number;
   damage: number;
   damageType: DamageType;
   critChancePercent: number;
@@ -30,7 +34,7 @@ export interface MercProjectile {
 
 export interface MercEffect {
   id: number;
-  kind: 'dark_splash' | 'slash';
+  kind: 'dark_splash' | 'mud_splash' | 'slash';
   x: number;
   y: number;
   radius: number;
@@ -96,27 +100,21 @@ export function executeMercAttack(params: {
       .sort((a, b) => b.x - a.x);
     if (groundedInRange.length === 0) return false;
     const primary = groundedInRange[0];
-    const zone = spawnMudZone(
-      bus,
-      {
-        id: allocId(),
-        attackerId: unit.id,
-        x: primary.x,
-        y: primary.y,
-        radius: base.splashRadius ?? 96,
-        damage: unit.damage,
-        damageType: unit.damageType,
-        critChancePercent: unit.critChancePercent,
-        critDamagePercent: unit.critDamagePercent,
-        slowPercent: base.slowPercent ?? 30,
-        slowDuration: base.slowDuration ?? 2.5,
-        tickTimer: 0.55,
-        age: 0,
-        lifetime: Math.max(2.5, (base.slowDuration ?? 2.5) + 1.5),
-      },
-      targets
-    );
-    pushMudZone?.(zone);
+    const startX = unit.x - 18;
+    const startY = unit.y - 38;
+    const dist = Math.hypot(primary.x - startX, primary.y - startY);
+    const flightTime = Math.max(0.18, Math.min(0.85, dist / 460));
+    pushProjectile({
+      id: allocId(), attackerId: unit.id, kind: 'mud_glob',
+      x: startX, y: startY, startX, startY, targetX: primary.x, targetY: primary.y,
+      vx: (primary.x - startX) / flightTime, vy: (primary.y - startY) / flightTime,
+      damage: 0, damageType: unit.damageType,
+      critChancePercent: 0, critDamagePercent: 100,
+      splashRadius: base.splashRadius ?? 96,
+      slowPercent: base.slowPercent ?? 30, slowDuration: base.slowDuration ?? 2.5,
+      age: 0, lifetime: flightTime, hitRadius: 12,
+    });
+    void pushMudZone;
     return true;
   }
 

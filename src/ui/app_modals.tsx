@@ -114,6 +114,8 @@ export function AppModals({
         onHireMerc={(offerId) => engineRef.current?.bus.emit('mercenary:hire', { offerId })}
         onRebuyMerc={(mercId) => engineRef.current?.bus.emit('mercenary:rebuy', { mercId })}
         onDismissMerc={(mercId) => engineRef.current?.bus.emit('mercenary:dismiss', { mercId })}
+        onCheatAddMerc={(kind) => engineRef.current?.bus.emit('mercenary:cheat_add', { kind })}
+        onCheatMaxMercSlots={() => engineRef.current?.bus.emit('mercenary:cheat_max_slots', {})}
         onContinueNextMap={onCloseCastleAndContinue}
       />
     </>

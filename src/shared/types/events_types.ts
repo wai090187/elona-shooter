@@ -1,5 +1,5 @@
 import type { CastleStateSnapshot, CastleUpgradeId } from '../castle_types';
-import type { MercenaryStateSnapshot } from '../mercenary_types';
+import type { MercenaryKind, MercenaryStateSnapshot } from '../mercenary_types';
 import type { CombatAndEconomyEvents } from './combat_events_types';
 import type {
   BossKind,
@@ -105,6 +105,7 @@ export interface GameEvents extends PlayerAndInputEvents, CombatAndEconomyEvents
   'squad:upgrade_team_passive': { passiveId: TeamPassiveId };
   'squad:upgrade_personal_passive': { heroId: string; passiveId: PersonalPassiveId };
   'squad:toggle_hero_skill': { heroId: string; skillKey: string; enabled: boolean };
+  'squad:unlock_hero_skills': { heroId?: string };
   'squad:buy_level_skill_offer': { offerId: string; optionId: string };
   'squad:dismiss_level_skill_offer': { offerId: string };
   'squad:hero_unlocked': { heroClass: HeroClass; displayName: string; slotId: HeroSlotId; slotLabel: string };
@@ -118,6 +119,8 @@ export interface GameEvents extends PlayerAndInputEvents, CombatAndEconomyEvents
   'castle:continue_next_map': { nextMapNumber: number };
   'mercenary:updated': MercenaryStateSnapshot;
   'mercenary:hire': { offerId: string };
+  'mercenary:cheat_add': { kind: MercenaryKind };
+  'mercenary:cheat_max_slots': Record<string, never>;
   'mercenary:rebuy': { mercId: string };
   'mercenary:dismiss': { mercId: string };
   'mercenary:set_position': { mercId: string; x: number; y: number };

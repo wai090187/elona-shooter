@@ -52,7 +52,7 @@ export function normalizeMercenaryConfig(cfg: MercenaryConfig): void {
     u.hireCostCopper = Math.max(0, Math.round(u.hireCostCopper ?? def.hireCostCopper));
     u.dailySalaryCopper = Math.max(0, Math.round(u.dailySalaryCopper ?? def.dailySalaryCopper));
     u.maxHp = Math.max(1, Math.round(u.maxHp ?? def.maxHp));
-    u.damage = Math.max(1, Math.round(u.damage ?? def.damage));
+    u.damage = Math.max(def.damage === 0 ? 0 : 1, Math.round(u.damage ?? def.damage));
     u.attackCooldown = Math.max(0.15, Math.round((u.attackCooldown ?? def.attackCooldown) * 100) / 100);
     u.range = Math.max(40, Math.round(u.range ?? def.range));
     u.critChancePercent = Math.max(0, Math.min(100, Math.round((u.critChancePercent ?? def.critChancePercent) * 10) / 10));

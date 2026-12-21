@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Castle, Coins, Shield, Sword, Users } from 'lucide-react';
 import type { LoadedMercenaryAtlas } from '../../features/mercenaries/mercenary_atlas';
 import type { CastleStateSnapshot, CastleUpgradeId } from '../../shared/castle_types';
-import type { MercenaryStateSnapshot } from '../../shared/mercenary_types';
+import type { MercenaryKind, MercenaryStateSnapshot } from '../../shared/mercenary_types';
 import { ArmorShopGrid } from './castle_armor_shop';
 import { CastleMercenaryShop } from './castle_mercenary_shop';
 import { CastleUpgradesPanel } from './castle_upgrades_panel';
@@ -27,12 +27,14 @@ interface CastleManagementModalProps {
   onHireMerc: (offerId: string) => void;
   onRebuyMerc: (mercId: string) => void;
   onDismissMerc: (mercId: string) => void;
+  onCheatAddMerc?: (kind: MercenaryKind) => void;
+  onCheatMaxMercSlots?: () => void;
   onContinueNextMap: () => void;
 }
 
 export function CastleManagementModal({
   isOpen, nextMapNumber, completedAllMaps, castleState, mercState, mercenaryAtlas, castleHp, castleMaxHp,
-  totalCopper, onUpgrade, onRepairWall, onBuyWeapon, onBuyArmor, onHireMerc, onRebuyMerc, onDismissMerc, onContinueNextMap,
+  totalCopper, onUpgrade, onRepairWall, onBuyWeapon, onBuyArmor, onHireMerc, onRebuyMerc, onDismissMerc, onCheatAddMerc, onCheatMaxMercSlots, onContinueNextMap,
 }: CastleManagementModalProps) {
   const [tab, setTab] = useState<CastleTab>('upgrades');
   if (!isOpen) return null;
@@ -107,7 +109,7 @@ export function CastleManagementModal({
           {tab === 'upgrades' && <CastleUpgradesPanel castleState={castleState} castleHp={castleHp} castleMaxHp={castleMaxHp} totalCopper={totalCopper} onUpgrade={onUpgrade} onRepairWall={onRepairWall} />}
           {tab === 'weapons' && <WeaponShopGrid offers={castleState.weaponOffers} totalCopper={totalCopper} onBuyWeapon={onBuyWeapon} />}
           {tab === 'armor' && <ArmorShopGrid offers={castleState.armorOffers} totalCopper={totalCopper} onBuyArmor={onBuyArmor} />}
-          {tab === 'mercenaries' && <CastleMercenaryShop mercState={mercState} atlas={mercenaryAtlas} totalCopper={totalCopper} onHire={onHireMerc} onRebuy={onRebuyMerc} onDismiss={onDismissMerc} />}
+          {tab === 'mercenaries' && <CastleMercenaryShop mercState={mercState} atlas={mercenaryAtlas} totalCopper={totalCopper} onHire={onHireMerc} onRebuy={onRebuyMerc} onDismiss={onDismissMerc} onCheatAddMerc={onCheatAddMerc} onCheatMaxMercSlots={onCheatMaxMercSlots} />}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-950/70 px-5 py-3.5">

@@ -3,6 +3,7 @@ import { rollDodge } from '../../shared/dodge';
 import type { EventBus } from '../../shared/event_bus';
 import type { DamageType, TargetSnapshot } from '../../shared/types';
 import type { MercEffect, MercProjectile } from './mercenary_combat';
+import { spawnMudZone, type MercMudZone } from './mercenary_mud_zone';
 
 export function emitMercHit(
   bus: EventBus,
@@ -11,6 +12,14 @@ export function emitMercHit(
   projKind: 'sword_slash' | 'arrow' | 'mage_bolt',
   extra?: { stunDuration?: number; slowPercent?: number; slowDuration?: number }
 ): void {
+  if (unit.damage <= 0) {
+    bus.emit('combat:projectile_hit', {
+      targetId: target.id, attackerId: unit.id, damage: 0, damageType: unit.damageType,
+      damageMultiplier: 0, projectileType: projKind, x: target.x, y: target.y - target.hoverHeight - 24,
+      isCrit: false, isWeakSpot: false, stunDuration: extra?.stunDuration, slowPercent: extra?.slowPercent, slowDuration: extra?.slowDuration,
+    });
+    return;
+  }
   if (rollDodge(target.dodgeChancePercent, unit.damageType)) {
     bus.emit('combat:dodged', { x: target.x, y: target.y - target.hoverHeight - 36, isHero: false, targetId: target.id });
     return;
@@ -32,11 +41,36 @@ export function stepMercProjectiles(
   targets: readonly TargetSnapshot[],
   dt: number,
   allocId: () => number,
-  pushEffect: (e: MercEffect) => void
+  pushEffect: (e: MercEffect) => void,
+  pushMudZone?: (z: MercMudZone) => void
 ): MercProjectile[] {
   const next: MercProjectile[] = [];
   for (const p of projectiles) {
     p.age += dt;
+    if (p.kind === 'mud_glob') {
+      const t = Math.min(1, p.age / Math.max(0.05, p.lifetime));
+      const sx = p.startX ?? p.x;
+      const sy = p.startY ?? p.y;
+      const tx = p.targetX ?? p.x + p.vx * p.lifetime;
+      const ty = p.targetY ?? p.y + p.vy * p.lifetime;
+      p.x = sx + (tx - sx) * t;
+      p.y = sy + (ty - sy) * t - Math.sin(t * Math.PI) * 58;
+      if (t < 1) { next.push(p); continue; }
+      pushEffect({ id: allocId(), kind: 'mud_splash', x: tx, y: ty, radius: Math.max(30, p.splashRadius * 0.45), age: 0, lifetime: 0.36 });
+      const zone = spawnMudZone(
+        bus,
+        {
+          id: allocId(), attackerId: p.attackerId, x: tx, y: ty, radius: p.splashRadius,
+          damage: 0, damageType: p.damageType, critChancePercent: 0, critDamagePercent: 100,
+          slowPercent: p.slowPercent, slowDuration: p.slowDuration, tickTimer: 0.55,
+          age: 0, lifetime: Math.max(2.5, p.slowDuration + 1.5),
+        },
+        targets
+      );
+      pushMudZone?.(zone);
+      continue;
+    }
+
     if (p.age >= p.lifetime) continue;
     p.x += p.vx * dt;
     p.y += p.vy * dt;

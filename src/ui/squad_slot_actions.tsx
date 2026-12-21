@@ -8,6 +8,7 @@ interface SquadSlotActionsProps {
   isFixedPost: boolean;
   onNudgePosition: (slotId: HeroSlotId, dx: number, dy: number) => void;
   onToggleHeroSkill: (heroId: string, skillKey: string, enabled: boolean) => void;
+  onUnlockHeroSkills?: (heroId: string) => void;
 }
 
 export function SquadSlotActions({
@@ -16,7 +17,10 @@ export function SquadSlotActions({
   isFixedPost,
   onNudgePosition,
   onToggleHeroSkill,
+  onUnlockHeroSkills,
 }: SquadSlotActionsProps) {
+  const skillEntries = Object.entries(runtimeConfig[hero.heroClass].skills).filter(([skillKey]) => skillKey !== 'shoot');
+  const hasLocked = !hero.allSkillsUnlocked && skillEntries.some(([skillKey]) => !isHeroSkillUnlocked(hero.heroClass, skillKey, hero.level));
   return (
     <>
       {!isFixedPost && (
@@ -29,12 +33,10 @@ export function SquadSlotActions({
       )}
       <div className="flex flex-wrap items-center gap-1 border-t border-slate-800/70 pt-1.5">
         <span className="text-[10px] text-slate-400">Skill:</span>
-        {Object.entries(runtimeConfig[hero.heroClass].skills)
-          .filter(([skillKey]) => skillKey !== 'shoot')
-          .map(([skillKey, skillCfg]) => {
+        {skillEntries.map(([skillKey, skillCfg]) => {
             const globalOff = skillCfg.enabled === false;
             const unlockLv = getHeroSkillUnlockLevel(hero.heroClass, skillKey);
-            const unlocked = isHeroSkillUnlocked(hero.heroClass, skillKey, hero.level);
+            const unlocked = Boolean(hero.allSkillsUnlocked) || isHeroSkillUnlocked(hero.heroClass, skillKey, hero.level);
             const skillLv = hero.skillLevels?.[skillKey] ?? 1;
             const instanceOff = hero.disabledSkills?.includes(skillKey) ?? false;
             const enabled = unlocked && !globalOff && !instanceOff;
@@ -67,6 +69,16 @@ export function SquadSlotActions({
               </button>
             );
           })}
+        {hasLocked && onUnlockHeroSkills && (
+          <button
+            type="button"
+            title="Cheat: Mở khóa toàn bộ skill cho hero này"
+            onClick={() => onUnlockHeroSkills(hero.id)}
+            className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 hover:bg-amber-500/30 cursor-pointer whitespace-nowrap"
+          >
+            Mở Skill
+          </button>
+        )}
       </div>
     </>
   );

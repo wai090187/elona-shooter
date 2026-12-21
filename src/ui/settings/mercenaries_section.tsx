@@ -42,7 +42,7 @@ export function MercenariesSettingsSection({
                 <NumberInput label="Giá mua (Đ)" value={u.hireCostCopper} min={0} step={10} onChange={(v) => onUpdateUnit(kind, { hireCostCopper: v })} />
                 <NumberInput label="Lương/ngày (Đ)" value={u.dailySalaryCopper} min={0} step={2} onChange={(v) => onUpdateUnit(kind, { dailySalaryCopper: v })} />
                 <NumberInput label="Máu (HP)" value={u.maxHp} min={1} step={10} onChange={(v) => onUpdateUnit(kind, { maxHp: v })} />
-                <NumberInput label="Sát thương" value={u.damage} min={1} step={1} onChange={(v) => onUpdateUnit(kind, { damage: v })} />
+                <NumberInput label="Sát thương" value={u.damage} min={kind === 'dark_mage' ? 0 : 1} step={1} onChange={(v) => onUpdateUnit(kind, { damage: v })} />
                 <NumberInput label="Hồi đánh (s)" value={u.attackCooldown} min={0.15} step={0.05} onChange={(v) => onUpdateUnit(kind, { attackCooldown: v })} />
                 <NumberInput label="Tầm đánh (px)" value={u.range} min={40} step={10} onChange={(v) => onUpdateUnit(kind, { range: v })} />
                 <NumberInput label="Chí mạng (%)" value={u.critChancePercent} min={0} step={1} onChange={(v) => onUpdateUnit(kind, { critChancePercent: v })} />
@@ -62,7 +62,7 @@ export function MercenariesSettingsSection({
                   <NumberInput label="Số mục tiêu xuyên" value={u.pierceCount} min={1} step={1} onChange={(v) => onUpdateUnit(kind, { pierceCount: v })} />
                 )}
                 {u.splashRadius !== undefined && (
-                  <NumberInput label={kind === 'dark_mage' ? 'Bán kính thảm bùn (px)' : 'Bán kính nổ (px)'} value={u.splashRadius} min={16} step={4} onChange={(v) => onUpdateUnit(kind, { splashRadius: v })} />
+                  <NumberInput label={kind === 'dark_mage' ? 'Bán kính vũng bùn (px)' : 'Bán kính nổ (px)'} value={u.splashRadius} min={16} step={4} onChange={(v) => onUpdateUnit(kind, { splashRadius: v })} />
                 )}
                 {u.stunDuration !== undefined && (
                   <NumberInput label="Choáng (s)" value={u.stunDuration} min={0} step={0.1} onChange={(v) => onUpdateUnit(kind, { stunDuration: v })} />

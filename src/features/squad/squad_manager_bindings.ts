@@ -3,6 +3,7 @@ import type { HeroClass, HeroSlotId, PersonalPassiveId, TeamPassiveId } from '..
 import { bindSquadEvents } from './squad_events';
 import { routeEnemyAttack } from './squad_defense_routing';
 import { applyPhaseClearHeal, applyPhaseStartShield, syncHeroExpMultipliers } from './squad_passives';
+import { unlockSquadHeroSkills } from './squad_cheats';
 import type { HeroController } from './squad_slots';
 
 export function attachSquadManagerSubscriptions(params: {
@@ -138,7 +139,10 @@ export function attachSquadManagerSubscriptions(params: {
     bus.on('castle:updated', (snap) => {
       onCastleUpgradesUpdated(snap.wallHpBonusPercent, snap.wallDamageReductionPercent, snap.wallAutoRepairPerPhase);
     }),
-    bus.on('castle:repair_wall', () => onRepairWallRequested())
+    bus.on('castle:repair_wall', () => onRepairWallRequested()),
+    bus.on('squad:unlock_hero_skills', ({ heroId }) => {
+      if (unlockSquadHeroSkills(heroes, heroId)) emitSquadUpdated();
+    })
   );
   return unsubs;
 }

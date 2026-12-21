@@ -78,7 +78,8 @@ export function DefenseArenaSection({
         heroClass={playerUi.heroClass} heroLevel={playerUi.level} activeState={playerUi.state}
         cooldowns={playerUi.cooldowns} ammo={playerUi.ammo} maxAmmo={playerUi.maxAmmo}
         reloadRemaining={playerUi.reloadRemaining} disabledSkills={playerUi.disabledSkills}
-        skillLevels={playerUi.skillLevels} onTriggerAction={onTriggerAction}
+        skillLevels={playerUi.skillLevels} allSkillsUnlocked={playerUi.allSkillsUnlocked}
+        onTriggerAction={onTriggerAction}
       />
     </section>
   );

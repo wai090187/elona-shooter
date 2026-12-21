@@ -34,6 +34,7 @@
       "damageType": "crush",
       "damagePercent": 100,
       "damage": 14,
+      "maxTargets": 4,
       "stunDuration": 0.5
     },
     "pala_earth_wave": {

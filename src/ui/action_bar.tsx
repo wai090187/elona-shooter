@@ -13,6 +13,7 @@ interface ActionBarProps {
   reloadRemaining: number;
   disabledSkills?: readonly string[];
   skillLevels?: Readonly<Record<string, number>>;
+  allSkillsUnlocked?: boolean;
   onTriggerAction: (action: PlayerActionState) => void;
 }
 
@@ -26,6 +27,7 @@ export function ActionBar({
   reloadRemaining,
   disabledSkills,
   skillLevels,
+  allSkillsUnlocked,
   onTriggerAction,
 }: ActionBarProps) {
   const buttons = getHeroActionButtons(heroClass);
@@ -44,7 +46,7 @@ export function ActionBar({
             const isActive = activeState === btn.action;
             const skillCfg = runtimeConfig[heroClass].skills[btn.action];
             const unlockLv = getHeroSkillUnlockLevel(heroClass, btn.action);
-            const isLocked = !isHeroSkillUnlocked(heroClass, btn.action, heroLevel);
+            const isLocked = !allSkillsUnlocked && !isHeroSkillUnlocked(heroClass, btn.action, heroLevel);
             const isSkillDisabled =
               skillCfg?.enabled === false || Boolean(disabledSkills?.includes(btn.action));
             const skillLv = skillLevels?.[btn.action] ?? 1;

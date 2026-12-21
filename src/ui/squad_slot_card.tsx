@@ -21,6 +21,7 @@ interface SquadSlotCardProps {
   onStartPositioning: (slotId: HeroSlotId | null) => void;
   onNudgePosition: (slotId: HeroSlotId, dx: number, dy: number) => void;
   onToggleHeroSkill: (heroId: string, skillKey: string, enabled: boolean) => void;
+  onUnlockHeroSkills?: (heroId?: string) => void;
 }
 
 export function SquadSlotCard({
@@ -37,6 +38,7 @@ export function SquadSlotCard({
   onStartPositioning,
   onNudgePosition,
   onToggleHeroSkill,
+  onUnlockHeroSkills,
 }: SquadSlotCardProps) {
   const isFixedPost = slot.isTower || slot.isWall;
   const celebrationRing = celebration?.kind === 'tier_unlock' ? 'ring-2 ring-amber-400/80' : celebration?.kind === 'level_up' ? 'ring-2 ring-emerald-400/80' : '';
@@ -131,7 +133,7 @@ export function SquadSlotCard({
               </button>
             )}
           </div>
-          <SquadSlotActions hero={hero} slotId={slot.slotId} isFixedPost={isFixedPost} onNudgePosition={onNudgePosition} onToggleHeroSkill={onToggleHeroSkill} />
+          <SquadSlotActions hero={hero} slotId={slot.slotId} isFixedPost={isFixedPost} onNudgePosition={onNudgePosition} onToggleHeroSkill={onToggleHeroSkill} onUnlockHeroSkills={onUnlockHeroSkills} />
         </div>
       ) : (
         <div className="text-[11px] text-slate-500">

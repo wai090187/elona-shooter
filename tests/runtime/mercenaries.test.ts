@@ -7,7 +7,7 @@ import {
   computeMercShopSlotCount,
   computeMercStatBonusPercent,
 } from '../../src/features/castle/castle_upgrades_math';
-import { executeMercAttack, type MercProjectile } from '../../src/features/mercenaries/mercenary_combat';
+import { executeMercAttack, stepMercProjectiles, type MercEffect, type MercProjectile } from '../../src/features/mercenaries/mercenary_combat';
 import { MercenaryManager } from '../../src/features/mercenaries/mercenary_manager';
 import { rollMercenaryOffer } from '../../src/features/mercenaries/mercenary_shop_generator';
 import { routeEnemyAttack } from '../../src/features/squad/squad_defense_routing';
@@ -110,6 +110,7 @@ test('mercenary passives: Lancer pierce 3, Shield stun 0.5s, Archer 3 arrows no 
   assert.ok(projs.every((p) => p.kind === 'arrow'));
 
   const mudZones: import('../../src/features/mercenaries/mercenary_mud_zone').MercMudZone[] = [];
+  const effects: MercEffect[] = [];
   projs.length = 0; hits.length = 0;
   const dodgeTargets = [
     makeEnemy(10, 880, 380, 100),
@@ -118,18 +119,25 @@ test('mercenary passives: Lancer pierce 3, Shield stun 0.5s, Archer 3 arrows no 
   ];
   executeMercAttack({
     bus,
-    unit: { id: 'merc_m', kind: 'dark_mage', x: 960, y: 380, damage: 12, damageType: 'magic', range: 500, critChancePercent: 0, critDamagePercent: 150 },
+    unit: { id: 'merc_m', kind: 'dark_mage', x: 960, y: 380, damage: 0, damageType: 'magic', range: 500, critChancePercent: 0, critDamagePercent: 100 },
     targets: dodgeTargets,
     allocId: () => seq++,
     pushProjectile: (p) => projs.push(p),
-    pushEffect: () => {},
+    pushEffect: (e) => effects.push(e),
     pushMudZone: (z) => mudZones.push(z),
   });
-  assert.equal(projs.length, 0);
+  assert.equal(projs.length, 1);
+  assert.equal(projs[0].kind, 'mud_glob');
+  assert.equal(projs[0].damage, 0);
+  const afterFlight = stepMercProjectiles(bus, projs, dodgeTargets, projs[0].lifetime + 0.05, () => seq++, (e) => effects.push(e), (z) => mudZones.push(z));
+  assert.equal(afterFlight.length, 0);
   assert.equal(mudZones.length, 1);
+  assert.equal(mudZones[0].damage, 0);
+  assert.ok(effects.some((e) => e.kind === 'mud_splash'));
   assert.equal(hits.length, 2);
   assert.equal(hits[0].slowPercent, 30);
   assert.equal(hits[0].damageType, 'magic');
+  assert.equal((hits[0] as { damage?: number }).damage, 0);
 
   // Melee mercenaries must not swing at out-of-range or flying enemies
   hits.length = 0;

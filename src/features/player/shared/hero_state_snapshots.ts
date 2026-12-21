@@ -44,6 +44,7 @@ export interface HeroSnapshotSource {
   skillLevels: Record<string, number>;
   cooldowns: Record<string, number>;
   disabledSkills: ReadonlySet<string>;
+  allSkillsUnlocked?: boolean;
 }
 
 export function buildHeroSummary(src: HeroSnapshotSource, useGroundY = true): HeroSummary {
@@ -59,6 +60,7 @@ export function buildHeroSummary(src: HeroSnapshotSource, useGroundY = true): He
     healBuffPerSec: bf.healBuffPerSec, activeVisualBuff: bf.activeVisualBuff,
     personalPassives: { ...src.personalPassives }, skillLevels: { ...src.skillLevels }, state: src.state,
     cooldowns: { ...src.cooldowns }, disabledSkills: Array.from(src.disabledSkills),
+    allSkillsUnlocked: Boolean(src.allSkillsUnlocked),
   };
 }
 
@@ -108,5 +110,6 @@ export function emitHeroStateChanged(
     cooldowns: { ...src.cooldowns },
     disabledSkills: Array.from(src.disabledSkills),
     skillLevels: { ...src.skillLevels },
+    allSkillsUnlocked: Boolean(src.allSkillsUnlocked),
   });
 }

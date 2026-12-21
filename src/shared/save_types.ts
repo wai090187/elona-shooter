@@ -26,6 +26,7 @@ export interface SavedHeroState {
   personalPassives: Record<PersonalPassiveId, number>;
   skillLevels: Record<string, number>;
   disabledSkills: string[];
+  allSkillsUnlocked?: boolean;
 }
 
 export interface SavedSquadState {

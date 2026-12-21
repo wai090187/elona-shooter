@@ -81,6 +81,7 @@ export function createHeroActorState(opts: {
     cooldowns: opts.cooldowns,
     skillLevels: createInitialHeroSkillLevels(opts.heroClass),
     disabledSkills: new Set<string>(),
+    allSkillsUnlocked: false,
     buffs: new HeroBuffTracker(),
     teamFocusRank: 0,
   };

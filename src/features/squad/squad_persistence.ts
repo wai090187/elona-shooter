@@ -31,6 +31,7 @@ export function exportSquadSaveData(state: {
       level: sum.level, exp: sum.exp, expToNextLevel: sum.expToNextLevel,
       ammo: sum.ammo, maxAmmo: sum.maxAmmo, reviveRemaining: sum.reviveRemaining, reviveTotal: sum.reviveTotal,
       personalPassives: { ...sum.personalPassives }, skillLevels: { ...sum.skillLevels }, disabledSkills: [...(sum.disabledSkills ?? [])],
+      allSkillsUnlocked: Boolean(sum.allSkillsUnlocked),
     });
   }
   return {

@@ -3,7 +3,9 @@ import type { LoadedMercenaryAtlas } from '../../features/mercenaries/mercenary_
 import type { MercenaryStateSnapshot } from '../../shared/mercenary_types';
 import { runtimeConfig } from '../../shared/runtime_config';
 import { CastleMercenaryHiredList } from './castle_mercenary_hired';
+import { MercCheatBar } from './merc_cheat_bar';
 import { StatRollList } from './castle_stat_roll_list';
+import type { MercenaryKind } from '../../shared/mercenary_types';
 
 interface CastleMercenaryShopProps {
   mercState: MercenaryStateSnapshot;
@@ -12,9 +14,11 @@ interface CastleMercenaryShopProps {
   onHire: (offerId: string) => void;
   onRebuy: (mercId: string) => void;
   onDismiss: (mercId: string) => void;
+  onCheatAddMerc?: (kind: MercenaryKind) => void;
+  onCheatMaxMercSlots?: () => void;
 }
 
-export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onRebuy, onDismiss }: CastleMercenaryShopProps) {
+export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onRebuy, onDismiss, onCheatAddMerc, onCheatMaxMercSlots }: CastleMercenaryShopProps) {
   const full = mercState.hired.length >= mercState.maxHired;
 
   return (
@@ -41,6 +45,15 @@ export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onR
           Cấp shop ±{runtimeConfig.mercenaries.shopLevelSpread} so với hero cao nhất · Kéo thả lính để đổi vị trí
         </span>
       </div>
+
+      {onCheatAddMerc && onCheatMaxMercSlots && (
+        <MercCheatBar
+          hiredCount={mercState.hired.length}
+          maxHired={mercState.maxHired}
+          onCheatAddMerc={onCheatAddMerc}
+          onCheatMaxMercSlots={onCheatMaxMercSlots}
+        />
+      )}
 
       <CastleMercenaryHiredList
         hired={mercState.hired}

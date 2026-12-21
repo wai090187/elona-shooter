@@ -107,6 +107,10 @@ export default function App() {
             onUpgradeTeamPassive={(passiveId) => engineRef.current?.bus.emit('squad:upgrade_team_passive', { passiveId })}
             onUpgradePersonalPassive={(heroId, passiveId) => engineRef.current?.bus.emit('squad:upgrade_personal_passive', { heroId, passiveId })}
             onToggleHeroSkill={(heroId, skillKey, enabled) => engineRef.current?.bus.emit('squad:toggle_hero_skill', { heroId, skillKey, enabled })}
+            onUnlockHeroSkills={(heroId) => engineRef.current?.bus.emit('squad:unlock_hero_skills', { heroId })}
+            mercCount={mercState.hired.length} mercMaxHired={mercState.maxHired}
+            onCheatAddMerc={(kind) => engineRef.current?.bus.emit('mercenary:cheat_add', { kind })}
+            onCheatMaxMercSlots={() => engineRef.current?.bus.emit('mercenary:cheat_max_slots', {})}
           />
         </div>
 

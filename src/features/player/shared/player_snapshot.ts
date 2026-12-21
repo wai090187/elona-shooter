@@ -103,6 +103,7 @@ export interface HeroActorState {
   cooldowns: Record<string, number>;
   skillLevels: Record<string, number>;
   disabledSkills: Set<string>;
+  allSkillsUnlocked?: boolean;
   buffs: HeroBuffTracker;
   aimX: number;
   aimY: number;
