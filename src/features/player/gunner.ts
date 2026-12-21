@@ -4,6 +4,7 @@ import { runtimeConfig } from '../../shared/runtime_config';
 import type { EventBus } from '../../shared/event_bus';
 import type { AnimationClipMeta, DamageType, HeroClass, HeroSlotId, HeroSummary, PersonalPassiveId, PlayerActionState, TargetSnapshot } from '../../shared/types';
 import { applyGunnerRecoil, fireGunnerSkillProjectiles, getGunnerEffectiveNormalRange } from './gunner_combat';
+import { stepMageCastPhase } from './mage_combat';
 import { applyPreviewClipState, createHeroActorState, syncHeroSettingsMaxHp, type HeroActorState } from './shared/hero_actor_state';
 import { clearCooldownMap, isHeroSkillEnabled, resetHeroBase, reviveHeroBase, setHeroFocusedState, setHeroSkillEnabled, triggerHeroDeathAction, upgradeHeroPersonalPassive, upgradeHeroSkillLevel } from './shared/hero_base_ops';
 import { advanceClipFrames, selectRangedAutoTarget, tickHeroCooldowns } from './shared/hero_clip_stepper';
@@ -14,28 +15,23 @@ import { tryAutoSkillWithFallback } from './shared/hero_auto_skill';
 import { buildHeroSnapshot, buildHeroSummary, emitHeroStateChanged } from './shared/hero_state_snapshots';
 import type { SavedHeroState } from '../../shared/save_types'; import { restoreHeroActorSaveState } from './shared/hero_save_ops'; import type { PlayerSnapshot } from './shared/player_snapshot';
 
-const ATTACK_STATES = new Set<PlayerActionState>(['shoot', 'gun_pierce_recoil', 'gun_bazooka', 'gun_shotgun', 'gun_flamethrower', 'gun_grenade_trio']);
-const AUTO_SKILLS: readonly PlayerActionState[] = ['gun_pierce_recoil', 'gun_bazooka', 'gun_shotgun', 'gun_flamethrower', 'gun_grenade_trio'];
+const ATTACK_STATES = new Set<PlayerActionState>(['shoot', 'gun_pierce_recoil', 'gun_grenade_trio', 'gun_shotgun', 'gun_flamethrower', 'gun_gravity_cannon']);
+const AUTO_SKILLS: readonly PlayerActionState[] = ['gun_pierce_recoil', 'gun_grenade_trio', 'gun_shotgun', 'gun_flamethrower', 'gun_gravity_cannon'];
 
 export class GunnerPlayer {
-  readonly id: string;
-  readonly heroClass: HeroClass = 'gunner';
-  readonly usesAmmo = true;
-  slotId: HeroSlotId;
-  private readonly bus: EventBus;
-  private readonly stageWidth: number;
-  private readonly s: HeroActorState;
+  readonly id: string; readonly heroClass: HeroClass = 'gunner'; readonly usesAmmo = true; slotId: HeroSlotId;
+  private readonly bus: EventBus; private readonly stageWidth: number; private readonly s: HeroActorState;
   private unsubscribers: Array<() => void> = [];
 
   constructor(bus: EventBus, stageWidth: number, groundY: number, spawnX: number, id = 'main_gunner_1', slotId: HeroSlotId = 'ground_1') {
-    this.id = id; this.slotId = slotId; this.bus = bus;
-    this.stageWidth = stageWidth > 0 ? stageWidth : 1120;
+    this.id = id; this.slotId = slotId; this.bus = bus; this.stageWidth = stageWidth > 0 ? stageWidth : 1120;
     this.s = createHeroActorState({
       id, heroClass: 'gunner', slotId, usesAmmo: true, spawnX, groundY, facing: runtimeConfig.gunner.facing as -1 | 1,
       maxHp: runtimeConfig.gunner.maxHp, expBase: runtimeConfig.gunner.expBase ?? 100, spriteScale: runtimeConfig.gunner.spriteScale,
       ammo: runtimeConfig.gunner.magSize ?? 30, reloadTotal: runtimeConfig.gunner.reloadTime ?? 4,
-      cooldowns: { shoot: 0, gun_pierce_recoil: 0, gun_bazooka: 0, gun_shotgun: 0, gun_flamethrower: 0, gun_grenade_trio: 0 },
+      cooldowns: { shoot: 0, gun_pierce_recoil: 0, gun_grenade_trio: 0, gun_shotgun: 0, gun_flamethrower: 0, gun_gravity_cannon: 0 },
     });
+    this.s.castTotal = 0; this.s.castRemaining = 0;
     this.unsubscribers = bindStandardHeroEvents(bus, {
       heroId: id, getIsFocused: () => this.s.isFocusedHero,
       onAim: (x, y) => { this.s.manualAimX = x; this.s.manualAimY = y; this.s.aimX = x; this.s.aimY = y; },
@@ -95,7 +91,7 @@ export class GunnerPlayer {
       else if (this.s.state === 'idle') this.enterState('reload', true);
     }
     const canAuto = this.s.autoFire || !this.s.isFocusedHero;
-    const isReady = this.s.state === 'idle' || (this.s.state === 'shoot' && this.s.releaseFiredForClip);
+    const isReady = (this.s.castRemaining ?? 0) <= 0 && (this.s.state === 'idle' || (this.s.state === 'shoot' && this.s.releaseFiredForClip));
     if (canAuto && this.s.hp > 0 && this.s.reloadRemaining <= 0 && isReady) {
       const ready = this.s.state === 'idle' && this.selectAutoTarget() !== null ? AUTO_SKILLS.filter((sk) => this.isSkillEnabled(sk) && (this.s.cooldowns[sk] ?? 0) <= 0 && (!(runtimeConfig.gunner.skills[sk]?.ammoCost) || this.s.ammo >= (runtimeConfig.gunner.skills[sk]?.ammoCost ?? 0))) : [];
       tryAutoSkillWithFallback({ s: this.s, readySkills: ready, skillsCfg: runtimeConfig.gunner.skills, canShoot: this.selectAutoTarget(this.getNormalRange()) !== null, onTriggerSkill: (sk) => this.triggerAction(sk, 'auto'), onTriggerShoot: () => this.triggerAction('shoot', 'auto') });
@@ -104,20 +100,21 @@ export class GunnerPlayer {
   }
 
   takeDamage(damage: number, damageType: DamageType = 'slash') {
-    const res = applyHeroDamage({ bus: this.bus, heroId: this.id, armorType: runtimeConfig.gunner.armorType, v: this.s, damage, damageType, onDied: () => this.enterState('death', true) });
+    const res = applyHeroDamage({ bus: this.bus, heroId: this.id, armorType: runtimeConfig.gunner.armorType, v: this.s, damage, damageType, onDied: () => { this.s.castRemaining = 0; this.s.castTotal = 0; this.enterState('death', true); } });
     if (res.hitFlashTimer) this.s.hitFlashTimer = res.hitFlashTimer;
     this.emitStateChanged();
     return { mitigatedDamage: res.mitigatedDamage, shieldAbsorbed: res.shieldAbsorbed, hpDamage: res.hpDamage, dodged: res.dodged };
   }
   private gainExp(amount: number): void { if (applyHeroExpGain({ bus: this.bus, heroId: this.id, x: this.s.x, y: this.s.y, v: this.s, amount, growthPercent: runtimeConfig.gunner.expGrowthPercent ?? 10 })) this.emitStateChanged(); }
   resetProgress(): void { resetHeroBase(this.s, runtimeConfig.gunner.expBase ?? 100, () => this.revive()); }
-  revive(hpPercent = 100): void { this.s.ammo = this.getMaxAmmo(); this.s.reloadRemaining = 0; this.s.recoilOffsetX = 0; reviveHeroBase(this.bus, this.s, hpPercent, () => this.enterState('idle', true), () => this.emitStateChanged()); }
+  revive(hpPercent = 100): void { this.s.castRemaining = 0; this.s.castTotal = 0; this.s.ammo = this.getMaxAmmo(); this.s.reloadRemaining = 0; this.s.recoilOffsetX = 0; reviveHeroBase(this.bus, this.s, hpPercent, () => this.enterState('idle', true), () => this.emitStateChanged()); }
 
   triggerAction(action: PlayerActionState, aimMode: 'manual' | 'auto' = 'manual'): void {
-    if (action === 'death') { triggerHeroDeathAction(this.bus, this.s, () => this.enterState('death', true), () => this.emitStateChanged()); return; }
+    if (action === 'death') { this.s.castRemaining = 0; this.s.castTotal = 0; triggerHeroDeathAction(this.bus, this.s, () => this.enterState('death', true), () => this.emitStateChanged()); return; }
     if (this.s.hp <= 0) return;
+    if ((this.s.castRemaining ?? 0) > 0 && action !== 'hurt' && action !== 'idle') return;
     const skillConfig = runtimeConfig.gunner.skills[action];
-    if (!skillConfig) { if (action === 'hurt' || action === 'reload' || action === 'idle' || action === 'move') this.enterState(action, true); return; }
+    if (!skillConfig) { if (action === 'hurt' || action === 'reload' || action === 'idle' || action === 'move') { this.s.castRemaining = 0; this.s.castTotal = 0; this.enterState(action, true); } return; }
     if (!this.isSkillEnabled(action)) return;
     const bypassCd = this.s.noCooldown && this.s.isFocusedHero;
     if ((this.s.cooldowns[action] ?? 0) > 0 && !this.s.paused && !bypassCd) return;
@@ -127,23 +124,23 @@ export class GunnerPlayer {
       this.s.ammo -= skillConfig.ammoCost;
       if (this.s.ammo <= 0) this.startReload();
     }
+    const castTime = skillConfig.castTime ?? 0;
+    this.s.castTotal = castTime; this.s.castRemaining = castTime;
     this.s.cooldowns[action] = bypassCd ? 0 : getEffectiveHeroSkillCooldown('gunner', action, skillConfig.cooldown) / (1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed);
     this.s.pendingAimMode = aimMode; this.s.lockedFrame = null; this.enterState(action, true);
   }
 
   private startReload(): void { if (this.s.reloadRemaining <= 0) { this.s.reloadTotal = this.getReloadDuration(); this.s.reloadRemaining = this.s.reloadTotal; this.bus.emit('player:reloading', { heroId: this.id, duration: this.s.reloadTotal }); this.emitStateChanged(); } }
   private enterState(next: PlayerActionState, force = false): void { if (!force && this.s.state === next) return; this.s.state = next; this.s.frameIndex = 0; this.s.frameTimer = 0; this.s.releaseFiredForClip = false; this.emitStateChanged(); }
+  private fireCurrentSkill(clip: AnimationClipMeta): void { const cfg = runtimeConfig.gunner.skills[this.s.state]; if (cfg) { applyGunnerRecoil(this.s); fireGunnerSkillProjectiles({ bus: this.bus, s: this.s, action: this.s.state, skillConfig: cfg, clip, normalRange: this.getNormalRange(), selectTarget: (r) => this.selectAutoTarget(r) }); } }
   private advanceAnimation(dt: number): void {
     if (this.s.lockedFrame !== null) return;
-    const clip = this.getClipMeta(this.s.state);
-    const speedMult = ATTACK_STATES.has(this.s.state) ? 1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed : 1;
-    const step = advanceClipFrames({
-      clip, dt, state: this.s.state, frameIndex: this.s.frameIndex, frameTimer: this.s.frameTimer, releaseFiredForClip: this.s.releaseFiredForClip, speedMult,
-      onRelease: (c) => { const cfg = runtimeConfig.gunner.skills[this.s.state]; if (cfg) { applyGunnerRecoil(this.s); fireGunnerSkillProjectiles({ bus: this.bus, s: this.s, action: this.s.state, skillConfig: cfg, clip: c, normalRange: this.getNormalRange(), selectTarget: (r) => this.selectAutoTarget(r) }); } },
-      onFinishNonLoop: () => this.enterState(this.s.reloadRemaining > 0 ? 'reload' : 'idle', true),
-    });
+    const clip = this.getClipMeta(this.s.state); const speedMult = ATTACK_STATES.has(this.s.state) ? 1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed : 1;
+    if (stepMageCastPhase(this.s, clip, dt, 1 / Math.max(1, clip.fps * speedMult), () => this.fireCurrentSkill(clip), () => this.emitStateChanged())) return;
+    const step = advanceClipFrames({ clip, dt, state: this.s.state, frameIndex: this.s.frameIndex, frameTimer: this.s.frameTimer, releaseFiredForClip: this.s.releaseFiredForClip, speedMult, onRelease: (c) => this.fireCurrentSkill(c), onFinishNonLoop: () => this.enterState(this.s.reloadRemaining > 0 ? 'reload' : 'idle', true) });
     if (!step.finished) { this.s.frameIndex = step.frameIndex; this.s.frameTimer = step.frameTimer; this.s.releaseFiredForClip = step.releaseFiredForClip; if (step.changed) this.emitStateChanged(); }
   }
-  restoreSaveState(d: SavedHeroState): void { restoreHeroActorSaveState(this.s, d, (st, f) => this.enterState(st, f), () => this.emitStateChanged()); }
-  private getClipMeta(state: PlayerActionState): AnimationClipMeta { return (gunnerAnimationsData.animations as Record<string, AnimationClipMeta>)[state] ?? gunnerAnimationsData.animations.idle; } private emitStateChanged(): void { if (this.s.isFocusedHero) { this.s.maxAmmo = this.getMaxAmmo(); emitHeroStateChanged(this.bus, this.s, this.getClipMeta(this.s.state).frames.length); } }
+  restoreSaveState(d: SavedHeroState): void { this.s.castRemaining = 0; this.s.castTotal = 0; restoreHeroActorSaveState(this.s, d, (st, f) => this.enterState(st, f), () => this.emitStateChanged()); }
+  private getClipMeta(state: PlayerActionState): AnimationClipMeta { const a = gunnerAnimationsData.animations as Record<string, AnimationClipMeta>; return state === 'gun_gravity_cannon' ? a.gun_bazooka : a[state] ?? a.idle; }
+  private emitStateChanged(): void { if (this.s.isFocusedHero) { this.s.maxAmmo = this.getMaxAmmo(); emitHeroStateChanged(this.bus, this.s, this.getClipMeta(this.s.state).frames.length); } }
 }

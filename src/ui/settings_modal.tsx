@@ -15,6 +15,7 @@ interface SettingsModalProps {
 const TAB_ITEMS: readonly { id: SettingsTab; label: string }[] = [
   { id: 'gameplay', label: 'Gameplay' },
   { id: 'castle', label: 'Castle & Shop' },
+  { id: 'mercenaries', label: 'Lính đánh thuê' },
   { id: 'main', label: 'Main Heroes' },
   { id: 'skills', label: 'Skills & Đạn' },
   { id: 'passives', label: 'Bị động' },

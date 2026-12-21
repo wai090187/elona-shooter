@@ -93,6 +93,7 @@ export type PaladinSynthKind =
 export const SYNTH_SHOT_FREQS: Record<SynthShotKind, [number, number, OscillatorType]> = {
   fire_phoenix: [340, 120, 'sawtooth'],
   mage_bolt: [520, 230, 'triangle'],
+  gravity_cannon: [180, 52, 'sawtooth'],
 };
 
 export interface SkillDefaultAudioSpec {
@@ -109,6 +110,7 @@ export const SKILL_DEFAULT_AUDIO_MAP: Record<ProjectileKind, SkillDefaultAudioSp
   shotgun_pellet: { url: GUNNER_AUDIO_FILES.shotgun, baseVolume: 0.5, debounceMs: 90 },
   flamethrower_flame: { url: GUNNER_AUDIO_FILES.gunFire, baseVolume: 0.55, debounceMs: 200 },
   grenade: { url: GUNNER_AUDIO_FILES.grenadeLauncher, baseVolume: 0.5, debounceMs: 100 },
+  gravity_cannon: { baseVolume: 0.85, debounceMs: 250, isSynthDefault: true },
 
   arrow: { url: ARCHER_AUDIO_FILES.arrowShot, baseVolume: 0.5, debounceMs: 70 },
   ice_pierce: { url: ARCHER_AUDIO_FILES.arrowSkill1, baseVolume: 0.55, debounceMs: 100 },

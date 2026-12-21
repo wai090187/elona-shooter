@@ -64,6 +64,8 @@ export function stepLinearOrFlame(
         detonateArea(ctx, proj, target.x, cap.centerY, 'fire_explosion', 0.65, target.id);
       } else if (proj.type === 'bazooka_rocket') {
         detonateArea(ctx, proj, target.x, cap.centerY, 'bazooka_explosion', 0.75, target.id);
+      } else if (proj.type === 'gravity_cannon') {
+        detonateArea(ctx, proj, target.x, cap.centerY, 'gravity_explosion', 0.85, target.id);
       } else if (proj.type === 'mage_bolt') {
         detonateArea(ctx, proj, target.x, cap.centerY, 'mage_bolt_splash', 0.7, target.id);
       }

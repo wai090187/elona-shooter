@@ -24,6 +24,7 @@ export const PROJECTILE_POPUP_COLORS: Record<ProjectileKind, string> = {
   shotgun_pellet: '#fed7aa',
   flamethrower_flame: '#f97316',
   grenade: '#ef4444',
+  gravity_cannon: '#a855f7',
   sword_slash: '#e2e8f0',
   sword_fire: '#fb923c',
   sword_tornado: '#5eead4',

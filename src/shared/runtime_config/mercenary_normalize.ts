@@ -22,6 +22,7 @@ export function createDefaultMercenaryConfig(): MercenaryConfig {
     baseRollMaxPercent: 50,
     maxRevives: 0,
     reviveSeconds: 6,
+    shopLevelSpread: 3,
     units: {
       militia: militiaMercStats as MercenaryBaseStats,
       lancer: lancerMercStats as MercenaryBaseStats,
@@ -40,6 +41,7 @@ export function normalizeMercenaryConfig(cfg: MercenaryConfig): void {
   cfg.baseRollMaxPercent = Math.max(cfg.baseRollMinPercent, Math.min(200, Math.round(cfg.baseRollMaxPercent ?? 50)));
   cfg.maxRevives = Math.max(0, Math.min(20, Math.round(cfg.maxRevives ?? 0)));
   cfg.reviveSeconds = Math.max(0.5, Math.min(60, Number.isFinite(cfg.reviveSeconds) ? cfg.reviveSeconds : 6));
+  cfg.shopLevelSpread = Math.max(0, Math.min(10, Math.round(cfg.shopLevelSpread ?? 3)));
 
   for (const kind of MERCENARY_ORDER) {
     const u = cfg.units[kind];
@@ -64,5 +66,11 @@ export function normalizeMercenaryConfig(cfg: MercenaryConfig): void {
     if (def.slowPercent !== undefined) u.slowPercent = Math.max(0, Math.min(90, Math.round(u.slowPercent ?? def.slowPercent)));
     if (def.slowDuration !== undefined) u.slowDuration = Math.max(0, Math.round((u.slowDuration ?? def.slowDuration) * 100) / 100);
     if (def.revivesOnNextMap) u.revivesOnNextMap = true;
+    u.expBase = Math.max(10, Math.round(u.expBase ?? def.expBase));
+    u.expGrowthPercent = Math.max(0, Math.min(200, Math.round(u.expGrowthPercent ?? def.expGrowthPercent)));
+    u.levelUpStatCount = Math.max(1, Math.min(5, Math.round(u.levelUpStatCount ?? def.levelUpStatCount)));
+    u.levelUpMinPercent = Math.max(0, Math.min(100, Math.round(u.levelUpMinPercent ?? def.levelUpMinPercent)));
+    u.levelUpMaxPercent = Math.max(u.levelUpMinPercent, Math.min(200, Math.round(u.levelUpMaxPercent ?? def.levelUpMaxPercent)));
+    u.rebuyCostPerLevelPercent = Math.max(0, Math.min(500, Math.round(u.rebuyCostPerLevelPercent ?? def.rebuyCostPerLevelPercent)));
   }
 }

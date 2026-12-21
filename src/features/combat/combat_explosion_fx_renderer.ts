@@ -2,6 +2,7 @@ import { getGunnerProjectileDefinitions, type LoadedGunnerAtlas } from '../playe
 import { getProjectileDefinitions, type LoadedSpriteAtlas } from '../player/sprite_atlas';
 import type { ActiveEffect } from './combat';
 import { clampFxScale, getEffectRadiusScale } from './combat_fx_scaling';
+import { renderGravityExplosionEffect } from './gunner_gravity_fx_renderer';
 
 export function renderExplosionAndRainEffect(
   ctx: CanvasRenderingContext2D,
@@ -30,6 +31,11 @@ export function renderExplosionAndRainEffect(
     ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
+    return true;
+  }
+
+  if (ef.type === 'gravity_explosion') {
+    renderGravityExplosionEffect(ctx, ef, progress, alpha);
     return true;
   }
 

@@ -7,6 +7,7 @@ export interface ActiveEffect {
     | 'fire_explosion'
     | 'bazooka_explosion'
     | 'grenade_explosion'
+    | 'gravity_explosion'
     | 'enemy_bomb_explosion'
     | 'enemy_fireball_impact'
     | 'muzzle_gun_burst'

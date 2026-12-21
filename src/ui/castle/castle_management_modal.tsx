@@ -25,13 +25,14 @@ interface CastleManagementModalProps {
   onBuyWeapon: (offerId: string) => void;
   onBuyArmor: (offerId: string) => void;
   onHireMerc: (offerId: string) => void;
+  onRebuyMerc: (mercId: string) => void;
   onDismissMerc: (mercId: string) => void;
   onContinueNextMap: () => void;
 }
 
 export function CastleManagementModal({
   isOpen, nextMapNumber, completedAllMaps, castleState, mercState, mercenaryAtlas, castleHp, castleMaxHp,
-  totalCopper, onUpgrade, onRepairWall, onBuyWeapon, onBuyArmor, onHireMerc, onDismissMerc, onContinueNextMap,
+  totalCopper, onUpgrade, onRepairWall, onBuyWeapon, onBuyArmor, onHireMerc, onRebuyMerc, onDismissMerc, onContinueNextMap,
 }: CastleManagementModalProps) {
   const [tab, setTab] = useState<CastleTab>('upgrades');
   if (!isOpen) return null;
@@ -106,7 +107,7 @@ export function CastleManagementModal({
           {tab === 'upgrades' && <CastleUpgradesPanel castleState={castleState} castleHp={castleHp} castleMaxHp={castleMaxHp} totalCopper={totalCopper} onUpgrade={onUpgrade} onRepairWall={onRepairWall} />}
           {tab === 'weapons' && <WeaponShopGrid offers={castleState.weaponOffers} totalCopper={totalCopper} onBuyWeapon={onBuyWeapon} />}
           {tab === 'armor' && <ArmorShopGrid offers={castleState.armorOffers} totalCopper={totalCopper} onBuyArmor={onBuyArmor} />}
-          {tab === 'mercenaries' && <CastleMercenaryShop mercState={mercState} atlas={mercenaryAtlas} totalCopper={totalCopper} onHire={onHireMerc} onDismiss={onDismissMerc} />}
+          {tab === 'mercenaries' && <CastleMercenaryShop mercState={mercState} atlas={mercenaryAtlas} totalCopper={totalCopper} onHire={onHireMerc} onRebuy={onRebuyMerc} onDismiss={onDismissMerc} />}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-950/70 px-5 py-3.5">

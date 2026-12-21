@@ -45,14 +45,16 @@
       "damage": 7,
       "ammoCost": 1
     },
-    "gun_bazooka": {
-      "label": "Long Bazooka",
+    "gun_grenade_trio": {
+      "label": "3x Timed Grenades",
       "hotkey": "2",
-      "cooldown": 11,
-      "projectileType": "bazooka_rocket",
+      "cooldown": 30,
+      "projectileType": "grenade",
       "damageType": "crush",
-      "damagePercent": 480,
-      "damage": 19
+      "damagePercent": 600,
+      "damage": 24,
+      "grenadeCount": 3,
+      "fuseSeconds": 1
     },
     "gun_shotgun": {
       "label": "Knockback Shotgun",
@@ -77,16 +79,16 @@
       "dotDps": 8,
       "dotDuration": 3
     },
-    "gun_grenade_trio": {
-      "label": "3x Timed Grenades",
+    "gun_gravity_cannon": {
+      "label": "Pháo Trọng Trường",
       "hotkey": "5",
-      "cooldown": 30,
-      "projectileType": "grenade",
-      "damageType": "crush",
-      "damagePercent": 600,
-      "damage": 24,
-      "grenadeCount": 3,
-      "fuseSeconds": 1
+      "cooldown": 24,
+      "castTime": 2.0,
+      "projectileType": "gravity_cannon",
+      "damageType": "magic",
+      "damagePercent": 1400,
+      "damage": 56,
+      "splashRadius": 150
     }
   }
 }

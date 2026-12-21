@@ -3,9 +3,11 @@ import type { MercenaryAnimState, MercenaryKind, MercenaryOffer, MercenaryStatRo
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { DamageType } from '../../shared/types';
 import { getMercSlotPosition } from './mercenary_combat';
+import { computeMercExpToNext, computeMercRebuyCost } from './mercenary_leveling';
 
 export interface MercUnit {
-  id: string; kind: MercenaryKind; name: string; slotIndex: number; x: number; y: number;
+  id: string; kind: MercenaryKind; name: string; level: number; exp: number; expToNextLevel: number;
+  slotIndex: number; x: number; y: number;
   baseMaxHp: number; baseDamage: number; maxHp: number; hp: number; damage: number; damageType: DamageType;
   attackCooldown: number; range: number; critChancePercent: number; critDamagePercent: number;
   dodgeChancePercent: number; dailySalaryCopper: number; alive: boolean; animState: MercenaryAnimState;
@@ -38,6 +40,7 @@ export function processMercenaryNewDay(params: {
     const kept: MercUnit[] = [];
     let paidTotal = 0;
     for (const h of hired) {
+      if (!h.alive) { kept.push(h); continue; }
       const salary = Math.max(0, runtimeConfig.mercenaries.units[h.kind].dailySalaryCopper);
       h.dailySalaryCopper = salary;
       if (totalCopper >= salary) {
@@ -60,7 +63,9 @@ export function processMercenaryNewDay(params: {
 
 export function toHiredMercSnapshot(h: MercUnit) {
   return {
-    id: h.id, kind: h.kind, name: h.name, slotIndex: h.slotIndex, x: h.x, y: h.y,
+    id: h.id, kind: h.kind, name: h.name, level: h.level, exp: h.exp, expToNextLevel: h.expToNextLevel,
+    rebuyCostCopper: computeMercRebuyCost(h.kind, h.level),
+    slotIndex: h.slotIndex, x: h.x, y: h.y,
     hp: h.hp, maxHp: h.maxHp, damage: h.damage, damageType: h.damageType,
     attackCooldown: h.attackCooldown, range: h.range, critChancePercent: h.critChancePercent,
     critDamagePercent: h.critDamagePercent, dodgeChancePercent: h.dodgeChancePercent,
@@ -75,8 +80,10 @@ export function createMercUnitFromOffer(id: string, offer: MercenaryOffer, slotI
   const pos = getMercSlotPosition(slotIndex);
   const mult = 1 + statBonusPercent / 100;
   const maxHp = Math.max(1, Math.round(offer.maxHp * mult));
+  const level = Math.max(1, Math.round(offer.level ?? 1));
   return {
-    id, kind: offer.kind, name: offer.name, slotIndex, x: pos.x, y: pos.y,
+    id, kind: offer.kind, name: offer.name, level, exp: 0, expToNextLevel: computeMercExpToNext(level, base),
+    slotIndex, x: pos.x, y: pos.y,
     baseMaxHp: offer.maxHp, baseDamage: offer.damage, maxHp, hp: maxHp,
     damage: Math.max(1, Math.round(offer.damage * mult)), damageType: base.damageType,
     attackCooldown: offer.attackCooldown, range: base.range,

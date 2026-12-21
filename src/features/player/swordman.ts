@@ -90,7 +90,7 @@ export class SwordmanPlayer {
       const meleeRange = this.getMeleeRange();
       const triggerRange = getSwordmanTriggerRange(meleeRange);
       const loco: MeleeLocomotionState = { x: this.s.x, y: this.s.y, groundY: this.s.groundY, vy: this.s.vy, facing: this.s.facing, state: this.s.state, moveAxisX: this.moveAxisX, moveAxisY: this.moveAxisY, manualMoveTarget: this.manualMoveTarget, pursuitTargetId: this.pursuitTargetId };
-      const { isMoving } = stepMeleeLocomotion({ m: loco, dt, speed, meleeRange: triggerRange, autoFire: this.s.autoFire, isFocusedHero: this.s.isFocusedHero, isAttacking, activeTargets: this.s.activeTargets, maxVerticalDiff: SWORDMAN_MAX_ROW_DIFF });
+      const { isMoving } = stepMeleeLocomotion({ m: loco, dt, speed, meleeRange: triggerRange, autoFire: this.s.autoFire, isFocusedHero: this.s.isFocusedHero, isAttacking, activeTargets: this.s.activeTargets, maxVerticalDiff: SWORDMAN_MAX_ROW_DIFF, minTargetX: clampMeleeX(0) });
       Object.assign(this.s, { x: loco.x, y: loco.y, groundY: loco.groundY, facing: loco.facing }); this.manualMoveTarget = loco.manualMoveTarget; this.pursuitTargetId = loco.pursuitTargetId;
       if (isAttacking) stepSwordmanWindupTracking(this.s, this.pursuitTargetId, meleeRange, speed, dt);
       if (!isAttacking && this.s.state !== 'jump' && this.s.state !== 'hurt') { if (isMoving && this.s.state !== 'move') this.enterState('move'); else if (!isMoving && this.s.state === 'move') this.enterState('idle'); }

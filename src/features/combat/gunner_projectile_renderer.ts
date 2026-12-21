@@ -1,6 +1,7 @@
 import { getGunnerProjectileDefinitions, type LoadedGunnerAtlas } from '../player/gunner_atlas';
 import type { ActiveProjectile } from './combat';
 import { getProjectileHitScale } from './combat_fx_scaling';
+import { renderGravityCannonProjectile } from './gunner_gravity_fx_renderer';
 import { renderGunnerHeavyProjectile } from './gunner_heavy_fx_renderer';
 
 export function renderGunnerProjectile(
@@ -88,6 +89,11 @@ export function renderGunnerProjectile(
       ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
       ctx.restore();
     }
+    return true;
+  }
+
+  if (proj.type === 'gravity_cannon') {
+    renderGravityCannonProjectile(ctx, proj);
     return true;
   }
 

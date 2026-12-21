@@ -65,8 +65,42 @@ export function renderGunnerPlayer(
   }
   ctx.restore();
 
-  // Reload progress bar above Gunner
-  if (player.reloadRemaining > 0 && player.hp > 0) {
+  // Reload or Gravity Cannon cast progress bar above Gunner
+  if (player.state === 'gun_gravity_cannon' && (player.castTotal ?? 0) > 0 && (player.castRemaining ?? 0) > 0 && player.hp > 0) {
+    const prog = Math.max(0, Math.min(1, 1 - (player.castRemaining ?? 0) / Math.max(0.1, player.castTotal ?? 1)));
+    const mx = player.facing * 42;
+    const my = -31;
+    const r = 8 + prog * 15;
+    ctx.save();
+    ctx.translate(mx, my);
+    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.45);
+    glow.addColorStop(0, '#04010c');
+    glow.addColorStop(0.45, 'rgba(168, 85, 247, 0.92)');
+    glow.addColorStop(0.8, 'rgba(56, 189, 248, 0.5)');
+    glow.addColorStop(1, 'rgba(88, 28, 135, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.rotate(prog * Math.PI * 6);
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.strokeStyle = i % 2 === 0 ? '#e879f9' : '#7dd3fc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(3, 0, r * 0.8, 0.2, Math.PI * 0.95);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#03010a';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.5 + prog * 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.fillRect(-18, -74, 36, 5);
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(-17, -73, 34 * prog, 3);
+  } else if (player.reloadRemaining > 0 && player.hp > 0) {
     const prog = 1 - player.reloadRemaining / Math.max(0.1, player.reloadTotal);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     ctx.fillRect(-18, -74, 36, 5);

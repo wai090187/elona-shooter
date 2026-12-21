@@ -118,6 +118,7 @@ export interface GameEvents extends PlayerAndInputEvents, CombatAndEconomyEvents
   'castle:continue_next_map': { nextMapNumber: number };
   'mercenary:updated': MercenaryStateSnapshot;
   'mercenary:hire': { offerId: string };
+  'mercenary:rebuy': { mercId: string };
   'mercenary:dismiss': { mercId: string };
   'mercenary:set_position': { mercId: string; x: number; y: number };
   'mercenary:notice': { text: string; color: string; x?: number; y?: number };

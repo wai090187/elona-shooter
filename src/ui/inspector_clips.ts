@@ -35,9 +35,9 @@ const CLIP_ORDERS: Record<HeroClass, ClipOption[]> = {
   gunner: [
     { key: 'idle', label: 'Idle' }, { key: 'shoot', label: 'Rapid Burst' }, { key: 'reload', label: 'Reload' },
     { key: 'move', label: 'Move' }, { key: 'hurt', label: 'Hurt' }, { key: 'death', label: 'Death' },
-    { key: 'gun_pierce_recoil', label: 'Recoil Piercer' }, { key: 'gun_bazooka', label: 'Long Bazooka' },
+    { key: 'gun_pierce_recoil', label: 'Recoil Piercer' }, { key: 'gun_grenade_trio', label: '3x Grenades' },
     { key: 'gun_shotgun', label: 'Knockback Shotgun' }, { key: 'gun_flamethrower', label: 'Flamethrower' },
-    { key: 'gun_grenade_trio', label: '3x Grenades' },
+    { key: 'gun_gravity_cannon', label: 'Pháo Trọng Trường' }, { key: 'gun_bazooka', label: 'Long Bazooka' },
   ],
   swordman: [
     { key: 'idle', label: 'Idle' }, { key: 'move', label: 'Run' }, { key: 'jump', label: 'Jump Slash' },

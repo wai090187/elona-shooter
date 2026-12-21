@@ -1,7 +1,8 @@
-import { Coins, ShieldAlert, Trash2, Users } from 'lucide-react';
+import { Coins, ShieldAlert, Users } from 'lucide-react';
 import type { LoadedMercenaryAtlas } from '../../features/mercenaries/mercenary_atlas';
 import type { MercenaryStateSnapshot } from '../../shared/mercenary_types';
 import { runtimeConfig } from '../../shared/runtime_config';
+import { CastleMercenaryHiredList } from './castle_mercenary_hired';
 import { StatRollList } from './castle_stat_roll_list';
 
 interface CastleMercenaryShopProps {
@@ -9,10 +10,11 @@ interface CastleMercenaryShopProps {
   atlas?: LoadedMercenaryAtlas;
   totalCopper: number;
   onHire: (offerId: string) => void;
+  onRebuy: (mercId: string) => void;
   onDismiss: (mercId: string) => void;
 }
 
-export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onDismiss }: CastleMercenaryShopProps) {
+export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onRebuy, onDismiss }: CastleMercenaryShopProps) {
   const full = mercState.hired.length >= mercState.maxHired;
 
   return (
@@ -36,48 +38,17 @@ export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onD
           )}
         </div>
         <span className="text-[11px] text-slate-400">
-          Trừ lương mỗi khi bắt đầu Map mới · Kéo thả lính trên sân để đổi vị trí
+          Cấp shop ±{runtimeConfig.mercenaries.shopLevelSpread} so với hero cao nhất · Kéo thả lính để đổi vị trí
         </span>
       </div>
 
-      {mercState.hired.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-          <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Lính đang phục vụ ({mercState.hired.length})
-          </h4>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {mercState.hired.map((m) => {
-              const portrait = atlas?.getPortraitUrl(m.kind);
-              return (
-                <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-950">
-                      {portrait && <img src={portrait} alt={m.name} className="h-8 w-8 object-contain" />}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-bold text-slate-100">{m.name}</div>
-                      <div className="font-mono text-[10px] tabular-nums text-slate-400">
-                        HP {m.maxHp} · DMG {m.damage} · Tầm {m.range}px · {m.dailySalaryCopper}Đ/ngày
-                      </div>
-                      <div className="text-[10px] text-amber-300/90">
-                        {m.revivesOnNextMap ? 'Hồi sinh khi qua map' : m.revivesLeft > 0 ? `Còn ${m.revivesLeft} hồi sinh` : '1 mạng'}
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onDismiss(m.id)}
-                    title="Cho nghỉ việc"
-                    className="rounded-md bg-slate-800 p-1.5 text-slate-400 transition-colors hover:bg-rose-500/20 hover:text-rose-300 cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <CastleMercenaryHiredList
+        hired={mercState.hired}
+        atlas={atlas}
+        totalCopper={totalCopper}
+        onRebuy={onRebuy}
+        onDismiss={onDismiss}
+      />
 
       {mercState.offers.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
@@ -98,7 +69,12 @@ export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onD
                         {portrait && <img src={portrait} alt={offer.name} className="h-10 w-10 object-contain" />}
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-slate-100">{offer.name}</h4>
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-bold text-slate-100">{offer.name}</h4>
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                            Lv.{offer.level}
+                          </span>
+                        </div>
                         <p className="text-[11px] text-amber-300">{base.passiveLabel}</p>
                         <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-rose-300">
                           <Coins className="h-3 w-3" /> Lương: {offer.dailySalaryCopper}Đ / ngày
@@ -127,8 +103,8 @@ export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onD
                       offer.purchased
                         ? 'bg-emerald-950/60 text-emerald-300 cursor-default'
                         : canBuy
-                        ? 'bg-amber-500 text-slate-950 hover:bg-amber-400 cursor-pointer'
-                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                          ? 'bg-amber-500 text-slate-950 hover:bg-amber-400 cursor-pointer'
+                          : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                     }`}
                   >
                     {offer.purchased ? 'Đã thuê' : full ? 'Đầy slot lính' : `Thuê · ${offer.hireCostCopper}Đ`}

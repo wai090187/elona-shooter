@@ -35,10 +35,10 @@ export function getHeroActionButtons(heroClass: HeroClass): ActionButtonDef[] {
     return [
       ...buildWeaponButtons([
         ['gun_pierce_recoil', skills.gun_pierce_recoil.label, '1'],
-        ['gun_bazooka', skills.gun_bazooka.label, '2'],
+        ['gun_grenade_trio', skills.gun_grenade_trio.label, '2'],
         ['gun_shotgun', skills.gun_shotgun.label, '3'],
         ['gun_flamethrower', skills.gun_flamethrower.label, '4'],
-        ['gun_grenade_trio', skills.gun_grenade_trio.label, '5'],
+        ['gun_gravity_cannon', skills.gun_gravity_cannon.label, '5'],
       ]),
       ...STANCE_NO_JUMP,
     ];

@@ -14,5 +14,11 @@
   "critDamagePercent": 160,
   "dodgeChancePercent": 5,
   "spriteScale": 0.32,
-  "pierceCount": 3
+  "pierceCount": 3,
+  "expBase": 100,
+  "expGrowthPercent": 10,
+  "levelUpStatCount": 3,
+  "levelUpMinPercent": 5,
+  "levelUpMaxPercent": 10,
+  "rebuyCostPerLevelPercent": 25
 }

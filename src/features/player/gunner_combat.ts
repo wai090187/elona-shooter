@@ -30,6 +30,7 @@ export function applyGunnerRecoil(s: HeroActorState): void {
   if (s.state === 'gun_pierce_recoil') s.recoilOffsetX = 16;
   else if (s.state === 'gun_shotgun') s.recoilOffsetX = 11;
   else if (s.state === 'gun_bazooka') s.recoilOffsetX = 13;
+  else if (s.state === 'gun_gravity_cannon') s.recoilOffsetX = 15;
   else if (s.state === 'shoot') s.recoilOffsetX = 3;
 }
 

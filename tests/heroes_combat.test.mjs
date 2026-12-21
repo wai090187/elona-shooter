@@ -56,10 +56,13 @@ function validateHeroStatsAndSkills(
   assert.equal(playerStats.skills.skill_wind_volley.cooldown, 9.0);
   assert.equal(playerStats.skills.skill_light_beam.cooldown, 30.0);
   assert.equal(gunnerStats.skills.gun_pierce_recoil.cooldown, 6.0);
-  assert.equal(gunnerStats.skills.gun_bazooka.cooldown, 11.0);
+  assert.equal(gunnerStats.skills.gun_grenade_trio.hotkey, '2');
+  assert.equal(gunnerStats.skills.gun_grenade_trio.cooldown, 30.0);
   assert.equal(gunnerStats.skills.gun_shotgun.cooldown, 8.4);
   assert.equal(gunnerStats.skills.gun_flamethrower.cooldown, 10.0);
-  assert.equal(gunnerStats.skills.gun_grenade_trio.cooldown, 30.0);
+  assert.equal(gunnerStats.skills.gun_gravity_cannon.hotkey, '5');
+  assert.equal(gunnerStats.skills.gun_gravity_cannon.castTime, 2.0);
+  assert.equal(gunnerStats.skills.gun_gravity_cannon.cooldown, 24.0);
 
   assert.deepEqual(Object.keys(monkStats.skills), ['monk_heal_single', 'monk_shield_single', 'monk_buff_damage', 'monk_heal_all', 'monk_revive']);
   assert.equal(monkStats.skills.monk_shield_single.buffDuration, 5);

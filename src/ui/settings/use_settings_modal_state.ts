@@ -18,7 +18,7 @@ import type { ArmorType, BossKind, DamageType, PersonalPassiveId, RegularEnemyKi
 import { applyHeroFieldDraft, applyProjectileFieldDraft, applySkillFieldDraft, type HeroConfigKey } from './settings_draft_updaters';
 import type { SettingsNotice } from './settings_footer_section';
 
-export type SettingsTab = 'gameplay' | 'castle' | 'main' | 'skills' | 'passives' | 'monsters' | 'boss';
+export type SettingsTab = 'gameplay' | 'castle' | 'mercenaries' | 'main' | 'skills' | 'passives' | 'monsters' | 'boss';
 
 export function useSettingsModalState(isOpen: boolean) {
   const [tab, setTab] = useState<SettingsTab>('gameplay');

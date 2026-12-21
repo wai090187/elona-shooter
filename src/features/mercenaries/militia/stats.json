@@ -15,5 +15,11 @@
   "dodgeChancePercent": 5,
   "spriteScale": 0.30,
   "pierceCount": 1,
-  "revivesOnNextMap": true
+  "revivesOnNextMap": true,
+  "expBase": 100,
+  "expGrowthPercent": 10,
+  "levelUpStatCount": 3,
+  "levelUpMinPercent": 5,
+  "levelUpMaxPercent": 10,
+  "rebuyCostPerLevelPercent": 25
 }

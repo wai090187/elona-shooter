@@ -36,9 +36,10 @@ export function selectMeleePursuitTarget(
   x: number,
   groundY: number,
   activeTargets: readonly TargetSnapshot[],
-  pursuitTargetId: number | null
+  pursuitTargetId: number | null,
+  minTargetX?: number
 ): { target: TargetSnapshot | null; nextPursuitId: number | null } {
-  const ground = activeTargets.filter((t) => t.alive && !t.stealthed && t.hoverHeight <= 42);
+  const ground = activeTargets.filter((t) => t.alive && !t.stealthed && t.hoverHeight <= 42 && (minTargetX === undefined || t.x >= minTargetX));
   if (ground.length === 0) return { target: null, nextPursuitId: null };
   if (pursuitTargetId !== null) {
     const existing = ground.find((t) => t.id === pursuitTargetId);
@@ -72,8 +73,9 @@ export function stepMeleeLocomotion(params: {
   isAttacking: boolean;
   activeTargets: readonly TargetSnapshot[];
   maxVerticalDiff?: number;
+  minTargetX?: number;
 }): { isMoving: boolean } {
-  const { m, dt, speed, meleeRange, autoFire, isFocusedHero, isAttacking, activeTargets, maxVerticalDiff = 22 } = params;
+  const { m, dt, speed, meleeRange, autoFire, isFocusedHero, isAttacking, activeTargets, maxVerticalDiff = 22, minTargetX } = params;
   let isMoving = false;
 
   if (m.moveAxisX !== 0 || m.moveAxisY !== 0) {
@@ -120,7 +122,7 @@ export function stepMeleeLocomotion(params: {
       if (Math.abs(closeEnemy.x - m.x) > 6) m.facing = closeEnemy.x <= m.x ? -1 : 1;
       return { isMoving: false };
     }
-    const { target, nextPursuitId } = selectMeleePursuitTarget(m.x, m.groundY, activeTargets, m.pursuitTargetId);
+    const { target, nextPursuitId } = selectMeleePursuitTarget(m.x, m.groundY, activeTargets, m.pursuitTargetId, minTargetX);
     m.pursuitTargetId = nextPursuitId;
     if (target) {
       const contactOffset = Math.max(22, Math.min(34, target.radius + 10));

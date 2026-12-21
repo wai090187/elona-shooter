@@ -49,10 +49,13 @@ export function renderMercenaries(
       ctx.fillText(`HS ${Math.ceil(m.reviveTimer)}s`, m.x, barY - 3);
     } else if (!m.alive && m.revivesOnNextMap) {
       ctx.fillStyle = '#fde047';
-      ctx.fillText('HS map sau', m.x, barY - 3);
-    } else if (m.alive) {
+      ctx.fillText(`Lv.${m.level} · HS map sau`, m.x, barY - 3);
+    } else if (!m.alive) {
+      ctx.fillStyle = '#fda4af';
+      ctx.fillText(`Lv.${m.level} · Tử trận`, m.x, barY - 3);
+    } else {
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillText(base.displayName.replace('Merc ', ''), m.x, barY - 3);
+      ctx.fillText(`Lv.${m.level} ${base.displayName.replace('Merc ', '')}`, m.x, barY - 3);
     }
     ctx.restore();
   }

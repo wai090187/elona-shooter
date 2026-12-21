@@ -14,10 +14,10 @@ export const archerActions: Record<string, PlayerActionState> = {
 export const gunnerActions: Record<string, PlayerActionState> = {
   KeyJ: 'shoot',
   Digit1: 'gun_pierce_recoil',
-  Digit2: 'gun_bazooka',
+  Digit2: 'gun_grenade_trio',
   Digit3: 'gun_shotgun',
   Digit4: 'gun_flamethrower',
-  Digit5: 'gun_grenade_trio',
+  Digit5: 'gun_gravity_cannon',
   KeyH: 'hurt',
   KeyK: 'death',
 };

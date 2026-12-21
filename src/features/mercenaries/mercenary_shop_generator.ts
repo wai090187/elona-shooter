@@ -1,6 +1,7 @@
 import type { MercenaryKind, MercenaryOffer, MercenaryRollKey, MercenaryStatRoll } from '../../shared/mercenary_types';
 import { runtimeConfig } from '../../shared/runtime_config';
 import { MERCENARY_ORDER } from '../../shared/runtime_config/mercenary_normalize';
+import { computeMercStatsForLevel } from './mercenary_leveling';
 
 function rollInt(min: number, max: number, rng: () => number): number {
   const lo = Math.ceil(Math.min(min, max));
@@ -39,20 +40,27 @@ export function rollMercenaryOffer(
   minPct: number,
   maxPct: number,
   rng: () => number = Math.random,
-  forcedKind?: MercenaryKind
+  forcedKind?: MercenaryKind,
+  highestHeroLevel = 1,
+  forcedLevel?: number
 ): MercenaryOffer {
   const kind = forcedKind ?? MERCENARY_ORDER[Math.floor(rng() * MERCENARY_ORDER.length)];
   const base = runtimeConfig.mercenaries.units[kind];
+  const spread = Math.max(0, Math.round(runtimeConfig.mercenaries.shopLevelSpread ?? 3));
+  const minLv = Math.max(1, Math.round(highestHeroLevel) - spread);
+  const maxLv = Math.max(minLv, Math.round(highestHeroLevel) + spread);
+  const level = forcedLevel !== undefined ? Math.max(1, Math.round(forcedLevel)) : rollInt(minLv, maxLv, rng);
+  const leveled = computeMercStatsForLevel(base, level, rng);
 
-  const hpRoll = makeMercRoll('maxHp', 'Máu (HP)', base.maxHp, minPct, maxPct, rng, { minValue: 1 });
-  const dmgRoll = makeMercRoll('damage', 'Sát thương', base.damage, minPct, maxPct, rng, { minValue: 1 });
-  const cdRoll = makeMercRoll('attackCooldown', 'Hồi đánh', base.attackCooldown, minPct, maxPct, rng, {
+  const hpRoll = makeMercRoll('maxHp', 'Máu (HP)', leveled.maxHp, minPct, maxPct, rng, { minValue: 1 });
+  const dmgRoll = makeMercRoll('damage', 'Sát thương', leveled.damage, minPct, maxPct, rng, { minValue: 1 });
+  const cdRoll = makeMercRoll('attackCooldown', 'Hồi đánh', leveled.attackCooldown, minPct, maxPct, rng, {
     decimals: 2, minValue: 0.15, lowerIsBetter: true, unit: 's',
   });
-  const critRoll = makeMercRoll('critChancePercent', 'Tỷ lệ chí mạng', base.critChancePercent, minPct, maxPct, rng, {
+  const critRoll = makeMercRoll('critChancePercent', 'Tỷ lệ chí mạng', leveled.critChancePercent, minPct, maxPct, rng, {
     decimals: 1, minValue: 0, maxValue: 100, unit: '%',
   });
-  const critDmgRoll = makeMercRoll('critDamagePercent', 'ST chí mạng', base.critDamagePercent, minPct, maxPct, rng, {
+  const critDmgRoll = makeMercRoll('critDamagePercent', 'ST chí mạng', leveled.critDamagePercent, minPct, maxPct, rng, {
     minValue: 100, unit: '%',
   });
 
@@ -60,6 +68,7 @@ export function rollMercenaryOffer(
     id,
     kind,
     name: base.displayName,
+    level,
     hireCostCopper: Math.max(0, Math.round(base.hireCostCopper)),
     dailySalaryCopper: Math.max(0, Math.round(base.dailySalaryCopper)),
     purchased: false,

@@ -64,6 +64,9 @@ export interface SavedMercenaryUnit {
   id: string;
   kind: MercenaryKind;
   name: string;
+  level?: number;
+  exp?: number;
+  expToNextLevel?: number;
   slotIndex: number;
   x: number;
   y: number;

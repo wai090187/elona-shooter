@@ -57,7 +57,7 @@ export function detonateArea(
   proj: ActiveProjectile,
   centerX: number,
   centerY: number,
-  effectType: 'fire_explosion' | 'bazooka_explosion' | 'grenade_explosion' | 'mage_bolt_splash',
+  effectType: 'fire_explosion' | 'bazooka_explosion' | 'grenade_explosion' | 'gravity_explosion' | 'mage_bolt_splash',
   splashMultiplier: number,
   skipTargetId?: number
 ): void {
@@ -69,11 +69,11 @@ export function detonateArea(
     direction: proj.direction,
     radius: proj.splashRadius,
     age: 0,
-    lifetime: effectType === 'mage_bolt_splash' ? 0.34 : 0.58,
+    lifetime: effectType === 'gravity_explosion' ? 1.05 : effectType === 'mage_bolt_splash' ? 0.34 : 0.58,
   });
   if (effectType !== 'mage_bolt_splash') {
     ctx.bus.emit('combat:explosion', {
-      kind: effectType === 'bazooka_explosion' ? 'bazooka' : effectType === 'grenade_explosion' ? 'grenade' : 'fire',
+      kind: effectType === 'bazooka_explosion' || effectType === 'gravity_explosion' ? 'bazooka' : effectType === 'grenade_explosion' ? 'grenade' : 'fire',
       x: centerX,
       y: centerY,
     });

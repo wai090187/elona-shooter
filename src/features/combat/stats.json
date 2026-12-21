@@ -129,6 +129,17 @@
       "maxRange": 1200,
       "kind": "grenade"
     },
+    "gravity_cannon": {
+      "speed": 210,
+      "damage": 56,
+      "damageType": "magic",
+      "pierce": 1,
+      "hitRadius": 30,
+      "splashRadius": 150,
+      "lifetime": 5.5,
+      "maxRange": 1200,
+      "kind": "linear"
+    },
     "sword_slash": {
       "speed": 0,
       "damage": 14,

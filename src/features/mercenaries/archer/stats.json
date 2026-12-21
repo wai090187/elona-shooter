@@ -15,5 +15,11 @@
   "dodgeChancePercent": 8,
   "spriteScale": 0.26,
   "projectileCount": 3,
-  "pierceCount": 1
+  "pierceCount": 1,
+  "expBase": 100,
+  "expGrowthPercent": 10,
+  "levelUpStatCount": 3,
+  "levelUpMinPercent": 5,
+  "levelUpMaxPercent": 10,
+  "rebuyCostPerLevelPercent": 25
 }

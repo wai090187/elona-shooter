@@ -1,29 +1,21 @@
 import { CASTLE_UPGRADE_IDS } from '../../shared/runtime_config/castle_normalize';
 import type { CastleConfig, CastleUpgradeConfig, CastleUpgradeId } from '../../shared/castle_types';
-import type { MercenaryBaseStats, MercenaryConfig, MercenaryKind } from '../../shared/mercenary_types';
 import type { SkillAudioConfig } from '../../shared/runtime_config';
-import { MercenariesSettingsSection } from './mercenaries_section';
 import { VictoryAudioSection } from './sections/victory_audio_section';
 import { NumberInput } from './settings_inputs';
 
 interface CastleTabProps {
   castle: CastleConfig;
-  mercenaries: MercenaryConfig;
   onUpdateCastle: (patch: Partial<CastleConfig>) => void;
   onUpdateUpgrade: (id: CastleUpgradeId, patch: Partial<CastleUpgradeConfig>) => void;
   onUpdateVictoryAudio: (next: SkillAudioConfig) => void;
-  onUpdateMercGlobal: (patch: Partial<MercenaryConfig>) => void;
-  onUpdateMercUnit: (kind: MercenaryKind, patch: Partial<MercenaryBaseStats>) => void;
 }
 
 export function CastleTab({
   castle,
-  mercenaries,
   onUpdateCastle,
   onUpdateUpgrade,
   onUpdateVictoryAudio,
-  onUpdateMercGlobal,
-  onUpdateMercUnit,
 }: CastleTabProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -69,12 +61,6 @@ export function CastleTab({
           <NumberInput label="Áo giảm ST Max (%)" value={castle.armorDrMaxPercent} min={0} step={1} onChange={(v) => onUpdateCastle({ armorDrMaxPercent: v })} />
         </div>
       </div>
-
-      <MercenariesSettingsSection
-        mercenaries={mercenaries}
-        onUpdateGlobal={onUpdateMercGlobal}
-        onUpdateUnit={onUpdateMercUnit}
-      />
     </div>
   );
 }

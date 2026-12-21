@@ -112,6 +112,7 @@ export function AppModals({
         onBuyWeapon={(offerId) => engineRef.current?.bus.emit('castle:buy_weapon', { offerId })}
         onBuyArmor={(offerId) => engineRef.current?.bus.emit('castle:buy_armor', { offerId })}
         onHireMerc={(offerId) => engineRef.current?.bus.emit('mercenary:hire', { offerId })}
+        onRebuyMerc={(mercId) => engineRef.current?.bus.emit('mercenary:rebuy', { mercId })}
         onDismissMerc={(mercId) => engineRef.current?.bus.emit('mercenary:dismiss', { mercId })}
         onContinueNextMap={onCloseCastleAndContinue}
       />

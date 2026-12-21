@@ -34,6 +34,12 @@ export interface MercenaryBaseStats {
   slowPercent?: number;
   slowDuration?: number;
   revivesOnNextMap?: boolean;
+  expBase: number;
+  expGrowthPercent: number;
+  levelUpStatCount: number;
+  levelUpMinPercent: number;
+  levelUpMaxPercent: number;
+  rebuyCostPerLevelPercent: number;
 }
 
 export interface MercenaryConfig {
@@ -43,6 +49,7 @@ export interface MercenaryConfig {
   baseRollMaxPercent: number;
   maxRevives: number;
   reviveSeconds: number;
+  shopLevelSpread: number;
   units: Record<MercenaryKind, MercenaryBaseStats>;
 }
 
@@ -67,6 +74,7 @@ export interface MercenaryOffer {
   id: string;
   kind: MercenaryKind;
   name: string;
+  level: number;
   hireCostCopper: number;
   dailySalaryCopper: number;
   purchased: boolean;
@@ -82,6 +90,10 @@ export interface HiredMercenarySnapshot {
   id: string;
   kind: MercenaryKind;
   name: string;
+  level: number;
+  exp: number;
+  expToNextLevel: number;
+  rebuyCostCopper: number;
   slotIndex: number;
   x: number;
   y: number;
