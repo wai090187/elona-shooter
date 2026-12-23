@@ -1,14 +1,16 @@
+import { GUNNER_AUDIO_FILES } from './audio_assets';
 import {
-  ARCHER_AUDIO_FILES,
-  GUNNER_AUDIO_FILES,
-  MONK_AUDIO_FILES,
-  SWORDMAN_AUDIO_FILES,
-} from './audio_assets';
+  decodeCustomAudioBuffer,
+  playHtmlAudioFallback,
+  preloadDefaultAudioClips,
+} from './audio_clip_loader';
+import { playAudioBufferSegment, startMachineGunBufferNode } from './audio_clip_playback';
 
 export class AudioClipBank {
   private ctx: AudioContext | null = null;
   private bufferCache = new Map<string, AudioBuffer>();
-  private loadingUrls = new Set<string>();
+  private loadingKeys = new Set<string>();
+  private pendingCustomIds = new Set<string>();
   private lastPlayedAt = new Map<string, number>();
   private activeMachineGunSource: AudioBufferSourceNode | null = null;
   private activeMachineGunGain: GainNode | null = null;
@@ -17,9 +19,7 @@ export class AudioClipBank {
 
   setMuted(muted: boolean): void {
     this.muted = muted;
-    if (muted) {
-      this.stopActiveMachineGun();
-    }
+    if (muted) this.stopActiveMachineGun();
   }
 
   isMuted(): boolean {
@@ -34,12 +34,19 @@ export class AudioClipBank {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
-      this.preloadAllClips(this.ctx);
+      preloadDefaultAudioClips(this.ctx, this.bufferCache, this.loadingKeys);
+      if (this.pendingCustomIds.size > 0) this.preloadCustomAudioIds(Array.from(this.pendingCustomIds));
     }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
     return this.ctx;
+  }
+
+  preloadCustomAudioIds(ids: readonly string[]): void {
+    for (const id of ids) {
+      if (!id) continue;
+      this.pendingCustomIds.add(id);
+      if (this.ctx) void decodeCustomAudioBuffer(this.ctx, id, this.bufferCache, this.loadingKeys);
+    }
   }
 
   stopActiveMachineGun(): void {
@@ -58,115 +65,68 @@ export class AudioClipBank {
     }
   }
 
-  playClip(url: string, volume = 0.48, debounceMs = 80): void {
-    if (this.muted || typeof window === 'undefined') return;
+  playClip(url: string, volume = 0.48, debounceMs = 80, trimStartSec?: number, trimEndSec?: number): void {
+    if (this.muted || typeof window === 'undefined' || volume <= 0) return;
     if (!this.canPlayDebounced(url, debounceMs)) return;
-
     const ctx = this.ensureContext();
     const cached = ctx ? this.bufferCache.get(url) : undefined;
     if (ctx && cached) {
-      const source = ctx.createBufferSource();
-      source.buffer = cached;
-      const gain = ctx.createGain();
-      gain.gain.value = volume;
-      source.connect(gain);
-      gain.connect(ctx.destination);
-      source.start(0);
+      playAudioBufferSegment(ctx, cached, volume, trimStartSec, trimEndSec);
       return;
     }
-
-    if (typeof Audio !== 'undefined') {
-      const el = new Audio(url);
-      el.volume = Math.max(0, Math.min(1, volume));
-      void el.play().catch(() => {
-        // Ignore browser autoplay restrictions before first gesture
-      });
-    }
+    playHtmlAudioFallback(url, volume, trimStartSec, trimEndSec);
   }
 
-  playMachineGun(): void {
-    if (this.muted || typeof window === 'undefined') return;
-    if (!this.canPlayDebounced(GUNNER_AUDIO_FILES.machineGun, 600)) return;
+  playCustomClip(customAudioId: string, volume = 0.65, debounceMs = 80, trimStartSec?: number, trimEndSec?: number): void {
+    if (this.muted || typeof window === 'undefined' || volume <= 0) return;
+    const cacheKey = `custom:${customAudioId}`;
+    if (!this.canPlayDebounced(cacheKey, debounceMs)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const cached = this.bufferCache.get(cacheKey);
+    if (cached) {
+      playAudioBufferSegment(ctx, cached, volume, trimStartSec, trimEndSec);
+      return;
+    }
+    void decodeCustomAudioBuffer(ctx, customAudioId, this.bufferCache, this.loadingKeys).then((decoded) => {
+      if (decoded && !this.muted) playAudioBufferSegment(ctx, decoded, volume, trimStartSec, trimEndSec);
+    });
+  }
 
+  playMachineGun(volume = 0.42): void {
+    if (this.muted || typeof window === 'undefined' || volume <= 0) return;
+    if (!this.canPlayDebounced(GUNNER_AUDIO_FILES.machineGun, 600)) return;
     const url = GUNNER_AUDIO_FILES.machineGun;
     const ctx = this.ensureContext();
     const cached = ctx ? this.bufferCache.get(url) : undefined;
     if (ctx && cached) {
-      const now = ctx.currentTime;
-      if (this.activeMachineGunGain && this.activeMachineGunSource) {
-        const prevSource = this.activeMachineGunSource;
-        this.activeMachineGunGain.gain.cancelScheduledValues(now);
-        this.activeMachineGunGain.gain.setTargetAtTime(0, now, 0.015);
-        try {
-          prevSource.stop(now + 0.06);
-        } catch {
-          // Ignore stop errors
-        }
-      }
-      const source = ctx.createBufferSource();
-      source.buffer = cached;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.42, now);
-      source.connect(gain);
-      gain.connect(ctx.destination);
-      source.onended = () => {
-        if (this.activeMachineGunSource === source) {
+      const next = startMachineGunBufferNode(ctx, cached, volume, this.activeMachineGunSource, this.activeMachineGunGain, (src) => {
+        if (this.activeMachineGunSource === src) {
           this.activeMachineGunSource = null;
           this.activeMachineGunGain = null;
         }
-      };
-      this.activeMachineGunSource = source;
-      this.activeMachineGunGain = gain;
-      source.start(now);
+      });
+      this.activeMachineGunSource = next.source;
+      this.activeMachineGunGain = next.gain;
       return;
     }
-
     if (typeof Audio !== 'undefined') {
-      if (this.activeMachineGunEl) {
-        this.activeMachineGunEl.pause();
-      }
+      if (this.activeMachineGunEl) this.activeMachineGunEl.pause();
       const el = new Audio(url);
-      el.volume = 0.42;
+      el.volume = Math.max(0, Math.min(1, volume));
       this.activeMachineGunEl = el;
-      void el.play().catch(() => {
-        // Ignore browser autoplay restrictions before first gesture
-      });
+      void el.play().catch(() => {});
     }
   }
 
   dispose(): void {
     this.stopActiveMachineGun();
     this.bufferCache.clear();
-    this.loadingUrls.clear();
+    this.loadingKeys.clear();
     this.lastPlayedAt.clear();
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;
-    }
-  }
-
-  private preloadAllClips(ctx: AudioContext): void {
-    const urls = [
-      ...Object.values(GUNNER_AUDIO_FILES),
-      ...Object.values(SWORDMAN_AUDIO_FILES),
-      ...Object.values(ARCHER_AUDIO_FILES),
-      ...Object.values(MONK_AUDIO_FILES),
-    ];
-    for (const url of urls) {
-      if (this.bufferCache.has(url) || this.loadingUrls.has(url)) continue;
-      this.loadingUrls.add(url);
-      void fetch(url)
-        .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`))))
-        .then((arr) => ctx.decodeAudioData(arr))
-        .then((decoded) => {
-          this.bufferCache.set(url, decoded);
-        })
-        .catch(() => {
-          // Ignore preload failures; playClip falls back to HTMLAudioElement
-        })
-        .finally(() => {
-          this.loadingUrls.delete(url);
-        });
     }
   }
 

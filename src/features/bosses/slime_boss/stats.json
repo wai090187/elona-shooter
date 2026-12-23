@@ -3,6 +3,7 @@
   "displayName": "Slime Boss",
   "armorType": "medium",
   "damageType": "crush",
+  "dodgeChancePercent": 0,
   "maxHp": 150,
   "speed": 18,
   "damage": 10,

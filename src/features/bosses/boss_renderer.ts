@@ -1,12 +1,11 @@
+import { renderTargetStatusOverlays } from '../../shared/actor/actor_status_renderer';
 import type { BossKind, TargetSnapshot } from '../../shared/types';
 import type { LoadedBossAtlas } from './boss_atlas';
 
 export function renderBossActor(
   ctx: CanvasRenderingContext2D,
   atlas: LoadedBossAtlas,
-  boss: TargetSnapshot,
-  aimX?: number,
-  aimY?: number
+  boss: TargetSnapshot
 ): void {
   if (!boss.alive && !boss.dying) return;
 
@@ -26,7 +25,7 @@ export function renderBossActor(
   ctx.imageSmoothingEnabled = false;
 
   // Heavy boss ground shadow
-  const shadowRadiusX = bossKind === 'slime_boss' ? 42 : 34;
+  const shadowRadiusX = bossKind === 'slime_boss' ? 42 : bossKind === 'king_boss' ? 46 : 34;
   ctx.fillStyle = 'rgba(15, 23, 42, 0.46)';
   ctx.beginPath();
   ctx.ellipse(x, y + 2, shadowRadiusX, 10, 0, 0, Math.PI * 2);
@@ -39,14 +38,18 @@ export function renderBossActor(
   // Boss attack telegraph aura while winding up or striking
   if (boss.alive && boss.animState === 'attack') {
     const pulse = 0.65 + 0.35 * Math.sin(boss.frameIndex * 1.4);
-    const auraRadius = bossKind === 'slime_boss' ? 56 : 48;
+    const auraRadius = bossKind === 'slime_boss' ? 56 : bossKind === 'king_boss' ? 62 : 48;
     const auraColor =
       bossKind === 'slime_boss'
         ? `rgba(249, 115, 22, ${0.38 * pulse})`
+        : bossKind === 'king_boss'
+        ? `rgba(250, 204, 21, ${0.44 * pulse})`
         : `rgba(34, 211, 238, ${0.44 * pulse})`;
     const rimColor =
       bossKind === 'slime_boss'
         ? `rgba(190, 242, 100, ${0.85 * pulse})`
+        : bossKind === 'king_boss'
+        ? `rgba(254, 240, 138, ${0.9 * pulse})`
         : `rgba(186, 230, 253, ${0.9 * pulse})`;
 
     const glow = ctx.createRadialGradient(x, drawY - 26, 4, x, drawY - 26, auraRadius);
@@ -76,34 +79,8 @@ export function renderBossActor(
     ctx.drawImage(img, x - drawW / 2, drawY - drawH + 5, drawW, drawH);
   }
 
-  if (boss.alive && boss.burning) {
-    const t = Date.now() * 0.012;
-    for (let i = 0; i < 4; i++) {
-      const fx = x + (i - 1.5) * 14 + Math.sin(t + i * 1.7) * 4;
-      const fy = drawY - 18 - ((t * 7 + i * 9) % 26);
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(254, 240, 138, 0.88)' : 'rgba(249, 115, 22, 0.85)';
-      ctx.beginPath();
-      ctx.arc(fx, fy, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  if (boss.alive && boss.slowed) {
-    const t = Date.now() * 0.008;
-    ctx.strokeStyle = 'rgba(45, 212, 191, 0.86)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2, shadowRadiusX + 5, 11.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    for (let i = 0; i < 3; i++) {
-      const ang = t + (i * Math.PI * 2) / 3;
-      const sx = x + Math.cos(ang) * (shadowRadiusX * 0.72);
-      const sy = drawY - 18 + Math.sin(ang) * 6;
-      ctx.fillStyle = 'rgba(153, 246, 228, 0.88)';
-      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 3.5, 3.5);
-    }
-  }
+  const headY = meta ? drawY - meta.anchorY * scale - 4 : drawY - drawH - 4;
+  renderTargetStatusOverlays(ctx, boss, { x, y, drawY, drawW, drawH, headY, shadowRadiusX, isBoss: true });
 
   // Boss HP bar
   if (boss.alive) {
@@ -115,7 +92,7 @@ export function renderBossActor(
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     ctx.fillRect(x - barW / 2, barY, barW, barH);
 
-    const fillColor = bossKind === 'slime_boss' ? '#f97316' : '#22d3ee';
+    const fillColor = bossKind === 'slime_boss' ? '#f97316' : bossKind === 'king_boss' ? '#facc15' : '#22d3ee';
     ctx.fillStyle = hpRatio <= 0.35 ? '#ef4444' : fillColor;
     ctx.fillRect(x - barW / 2 + 1, barY + 1, (barW - 2) * hpRatio, barH - 2);
   }

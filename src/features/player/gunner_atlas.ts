@@ -34,7 +34,8 @@ export function createGunnerAtlas(): LoadedGunnerAtlas {
   return {
     urlsByFile,
     imagesByFile,
-    getClip: (clip: string) => animations[clip] ?? animations.idle,
+    getClip: (clip: string) =>
+      clip === 'gun_gravity_cannon' ? animations.gun_bazooka ?? animations.idle : animations[clip] ?? animations.idle,
     getFrameImage: (file: string) => {
       const img = imagesByFile[file];
       if (!img || !img.complete || img.naturalWidth === 0) return null;

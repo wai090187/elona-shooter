@@ -7,15 +7,24 @@
   "baseDamage": 10,
   "critChancePercent": 10,
   "critDamagePercent": 150,
+  "dodgeChancePercent": 0,
   "expBase": 100,
   "expGrowthPercent": 10,
+  "dropChancePercent": 10,
   "moveSpeed": 0,
   "jumpVelocity": 360,
   "gravity": 1100,
   "facing": -1,
   "spriteScale": 0.525,
   "attackCooldown": 0.93,
+  "normalRange": 1150,
   "stationaryPost": true,
+  "levelPassive": {
+    "kind": "crit_chance",
+    "perLevel": 1,
+    "maxLevels": 20,
+    "applyScope": "normal"
+  },
   "skills": {
     "shoot": {
       "label": "Aimed Shot",
@@ -29,7 +38,7 @@
     "skill_ice_pierce": {
       "label": "Frost Lance",
       "hotkey": "1",
-      "cooldown": 7.0,
+      "cooldown": 7,
       "projectileType": "ice_pierce",
       "damageType": "magic",
       "damagePercent": 240,
@@ -38,7 +47,7 @@
     "skill_ice_rain": {
       "label": "Glacial Volley",
       "hotkey": "2",
-      "cooldown": 10.0,
+      "cooldown": 10,
       "projectileType": "ice_rain",
       "damageType": "magic",
       "damagePercent": 300,
@@ -48,7 +57,7 @@
     "skill_fire_phoenix": {
       "label": "Phoenix Arrow",
       "hotkey": "3",
-      "cooldown": 12.0,
+      "cooldown": 12,
       "projectileType": "fire_phoenix",
       "damageType": "magic",
       "damagePercent": 420,
@@ -57,7 +66,7 @@
     "skill_wind_volley": {
       "label": "Gale Tri-Shot",
       "hotkey": "4",
-      "cooldown": 9.0,
+      "cooldown": 9,
       "projectileType": "wind_volley",
       "damageType": "thrust",
       "damagePercent": 280,
@@ -65,12 +74,12 @@
       "pelletCount": 5,
       "spreadRad": 0.34,
       "slowPercent": 30,
-      "slowDuration": 3.0
+      "slowDuration": 3
     },
     "skill_light_beam": {
       "label": "Solar Judgment",
       "hotkey": "5",
-      "cooldown": 30.0,
+      "cooldown": 30,
       "projectileType": "light_beam",
       "damageType": "magic",
       "damagePercent": 600,

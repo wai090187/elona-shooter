@@ -1,0 +1,93 @@
+{
+  "id": "mage_hero",
+  "displayName": "Arcane Mage",
+  "armorType": "light",
+  "damageType": "magic",
+  "maxHp": 95,
+  "baseDamage": 12,
+  "critChancePercent": 8,
+  "critDamagePercent": 150,
+  "dodgeChancePercent": 0,
+  "expBase": 100,
+  "expGrowthPercent": 10,
+  "dropChancePercent": 10,
+  "moveSpeed": 0,
+  "jumpVelocity": 360,
+  "gravity": 1100,
+  "facing": -1,
+  "spriteScale": 0.48,
+  "attackCooldown": 1.05,
+  "normalRange": 1050,
+  "usesAmmo": false,
+  "stationaryPost": true,
+  "levelPassive": {
+    "kind": "damage_percent",
+    "perLevel": 2,
+    "maxLevels": 20,
+    "applyScope": "normal"
+  },
+  "skills": {
+    "shoot": {
+      "label": "Arcane Bolt",
+      "hotkey": "J",
+      "cooldown": 1.05,
+      "projectileType": "mage_bolt",
+      "damageType": "magic",
+      "damagePercent": 100,
+      "damage": 12
+    },
+    "mage_beam": {
+      "label": "Arcane Beam",
+      "hotkey": "1",
+      "cooldown": 7,
+      "projectileType": "mage_beam",
+      "damageType": "magic",
+      "damagePercent": 280,
+      "damage": 34
+    },
+    "mage_lightning_chain": {
+      "label": "Lightning Chain",
+      "hotkey": "2",
+      "cooldown": 9,
+      "castTime": 1,
+      "chainCount": 5,
+      "projectileType": "mage_lightning_chain",
+      "damageType": "magic",
+      "damagePercent": 240,
+      "damage": 29
+    },
+    "mage_frozen": {
+      "label": "Frozen Nova",
+      "hotkey": "3",
+      "cooldown": 12,
+      "castTime": 1.5,
+      "freezeDuration": 2,
+      "projectileType": "mage_frozen",
+      "damageType": "magic",
+      "damagePercent": 220,
+      "damage": 26
+    },
+    "mage_flame": {
+      "label": "Flame Carpet",
+      "hotkey": "4",
+      "cooldown": 11,
+      "castTime": 1,
+      "projectileType": "mage_flame",
+      "damageType": "magic",
+      "damagePercent": 140,
+      "damage": 17,
+      "dotDps": 16,
+      "dotDuration": 4.5
+    },
+    "mage_lightning_strike": {
+      "label": "Lightning Strike",
+      "hotkey": "5",
+      "cooldown": 24,
+      "castTime": 2,
+      "projectileType": "mage_lightning_strike",
+      "damageType": "magic",
+      "damagePercent": 560,
+      "damage": 67
+    }
+  }
+}

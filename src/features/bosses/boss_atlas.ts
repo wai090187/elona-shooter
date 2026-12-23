@@ -1,4 +1,5 @@
 import type { BossKind, EnemyAnimClip, EnemyAnimState, SpriteFrameMeta } from '../../shared/types';
+import kingBossAnimations from './king_boss/animations.json';
 import ghostBladeAnimations from './ghost_blade/animations.json';
 import slimeBossAnimations from './slime_boss/animations.json';
 
@@ -19,6 +20,7 @@ export interface LoadedBossAtlas {
 const ANIMATIONS_BY_BOSS: Record<BossKind, Partial<Record<EnemyAnimState, EnemyAnimClip>>> = {
   slime_boss: slimeBossAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
   ghost_blade: ghostBladeAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
+  king_boss: kingBossAnimations as Partial<Record<EnemyAnimState, EnemyAnimClip>>,
 };
 
 export function createBossAtlas(): LoadedBossAtlas {

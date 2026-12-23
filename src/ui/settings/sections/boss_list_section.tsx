@@ -4,12 +4,17 @@ import {
   DAMAGE_LABELS,
   DAMAGE_TYPES,
 } from '../../../shared/damage_matrix';
-import { BOSS_TIER_ORDER, type RuntimeGameConfig } from '../../../shared/runtime_config';
+import {
+  BOSS_TIER_ORDER,
+  cloneDefaults,
+  type RuntimeGameConfig,
+} from '../../../shared/runtime_config';
 import type { BossKind } from '../../../shared/types';
 import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
 
 const ARMOR_OPTIONS = ARMOR_TYPES.map((value) => ({ value, label: ARMOR_LABELS[value] }));
 const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
+const DEFAULT_BOSSES = cloneDefaults().bosses;
 
 interface BossListSectionProps {
   draft: RuntimeGameConfig;
@@ -31,6 +36,8 @@ export function BossListSection({
     <div className="grid gap-4 md:grid-cols-2">
       {kinds.map((kind) => {
         const boss = draft.bosses[kind];
+        const baseScale = DEFAULT_BOSSES[kind].spriteScale || 1;
+        const sizePercent = Math.round((boss.spriteScale / baseScale) * 100);
         const score = boss.maxHp + boss.damage * 10;
         return (
           <div key={kind} className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
@@ -76,6 +83,13 @@ export function BossListSection({
                 onChange={(val) => onUpdateBoss(kind, { damage: val })}
               />
               <NumberInput
+                label="Tỷ lệ né tránh (%)"
+                value={boss.dodgeChancePercent ?? 0}
+                step={1}
+                min={0}
+                onChange={(val) => onUpdateBoss(kind, { dodgeChancePercent: Math.max(0, Math.min(100, val)) })}
+              />
+              <NumberInput
                 label="Tốc độ di chuyển"
                 value={boss.speed}
                 min={1}
@@ -99,6 +113,17 @@ export function BossListSection({
                 value={boss.hitboxHeight ?? 40}
                 min={8}
                 onChange={(val) => onUpdateBoss(kind, { hitboxHeight: val })}
+              />
+              <NumberInput
+                label="Kích cỡ (%)"
+                value={sizePercent}
+                step={5}
+                min={25}
+                onChange={(val) =>
+                  onUpdateBoss(kind, {
+                    spriteScale: Math.round(baseScale * (Math.max(25, val) / 100) * 10000) / 10000,
+                  })
+                }
               />
             </div>
           </div>

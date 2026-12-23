@@ -1,0 +1,22 @@
+{
+  "id": "bird_big",
+  "displayName": "Giant Owl",
+  "tier": 7,
+  "armorType": "heavy",
+  "damageType": "slash",
+  "dodgeChancePercent": 0,
+  "maxHp": 29,
+  "speed": 50,
+  "damage": 2,
+  "attackInterval": 1.6,
+  "radius": 28,
+  "spriteScale": 0.25,
+  "hoverHeight": 165,
+  "hitboxOffsetY": 16,
+  "hitboxHeight": 28,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 22,
+  "weakSpotOffsetY": 16,
+  "weakSpotRadius": 11,
+  "goldReward": 34
+}

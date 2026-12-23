@@ -1,23 +1,21 @@
-import {
-  syncEnemyActorRuntimeStats,
-  toTargetSnapshot,
-  type EnemyActor,
-} from '../../shared/actor_factory';
-import { computeArmorDamage } from '../../shared/damage_matrix';
+import { syncEnemyActorRuntimeStats, toTargetSnapshot, type EnemyActor } from '../../shared/actor_factory';
 import type { EventBus } from '../../shared/event_bus';
-import type { BossKind, EnemyKind, TargetSnapshot } from '../../shared/types';
+import { runtimeConfig } from '../../shared/runtime_config';
+import { isBossKind, type BossKind, type TargetSnapshot } from '../../shared/types';
 import type { GroundBlocker } from '../squad/squad_manager';
+import { applyHitToBossActor, tickBossActor } from './boss_combat_bridge';
 import { createGhostBlade } from './ghost_blade/ghost_blade';
+import { createKingBoss } from './king_boss/king_boss';
 import { createSlimeBoss } from './slime_boss/slime_boss';
 
-export const BOSS_KINDS: readonly BossKind[] = ['slime_boss', 'ghost_blade'];
+export const BOSS_KINDS: readonly BossKind[] = ['slime_boss', 'ghost_blade', 'king_boss'];
 
-export function isBossKind(kind: EnemyKind): kind is BossKind {
-  return kind === 'slime_boss' || kind === 'ghost_blade';
-}
+export { isBossKind };
 
 export function createBossActor(kind: BossKind, id: number, x: number, y: number): EnemyActor {
-  return kind === 'slime_boss' ? createSlimeBoss(id, x, y) : createGhostBlade(id, x, y);
+  if (kind === 'slime_boss') return createSlimeBoss(id, x, y);
+  if (kind === 'king_boss') return createKingBoss(id, x, y);
+  return createGhostBlade(id, x, y);
 }
 
 export class BossManager {
@@ -26,26 +24,39 @@ export class BossManager {
   private bosses: EnemyActor[] = [];
   private nextBossId = 10000;
   private totalDefeated = 0;
+  private threatRank = 0;
   private paused = false;
   private unsubscribers: Array<() => void> = [];
 
   constructor(bus: EventBus, stopX: number) {
     this.bus = bus;
     this.stopX = stopX;
-
     this.unsubscribers.push(
       this.bus.on('level:spawn_boss', ({ kind, x, y }) => this.spawnBoss(kind, x, y)),
       this.bus.on('level:reset_enemies', () => this.reset()),
-      this.bus.on('combat:projectile_hit', ({ targetId, damage, attackerId, knockbackX, dotDps, dotDuration, slowPercent, slowDuration }) =>
-        this.applyHit(targetId, damage, attackerId, knockbackX, dotDps, dotDuration, slowPercent, slowDuration)
-      ),
+      this.bus.on('squad:updated', ({ teamPassives }) => {
+        this.threatRank = teamPassives.threat ?? 0;
+      }),
+      this.bus.on('combat:projectile_hit', (hit) => {
+        const boss = this.bosses.find((b) => b.id === hit.targetId && b.alive);
+        if (boss && applyHitToBossActor(boss, hit)) this.recordDefeated(boss, hit.attackerId);
+      }),
+      this.bus.on('combat:wall_reflect_hit', ({ targetId, damage }) => {
+        const boss = this.bosses.find((b) => b.id === targetId && b.alive);
+        if (!boss) return;
+        const died = boss.takeHit(damage);
+        this.bus.emit('combat:wall_reflected', {
+          x: boss.x,
+          y: boss.y - boss.hoverHeight - 38,
+          damage,
+        });
+        if (died) this.recordDefeated(boss);
+      }),
       this.bus.on('input:toggle_pause', ({ paused }) => {
         this.paused = paused;
       }),
       this.bus.on('settings:updated', () => {
-        for (const boss of this.bosses) {
-          syncEnemyActorRuntimeStats(boss);
-        }
+        for (const boss of this.bosses) syncEnemyActorRuntimeStats(boss);
         this.emitBosses();
       })
     );
@@ -67,126 +78,42 @@ export class BossManager {
   }
 
   spawnBoss(kind: BossKind, x: number, y: number): void {
-    const id = this.nextBossId++;
-    this.bosses.push(createBossActor(kind, id, x, y));
+    this.bosses.push(createBossActor(kind, this.nextBossId++, x, y));
   }
 
-  private applyHit(
-    targetId: number,
-    damage: number,
-    attackerId?: string,
-    knockbackX?: number,
-    dotDps?: number,
-    dotDuration?: number,
-    slowPercent?: number,
-    slowDuration?: number
-  ): void {
-    const boss = this.bosses.find((b) => b.id === targetId && b.alive);
-    if (!boss) return;
-
-    if (knockbackX && knockbackX > 0) {
-      boss.applyKnockback(Math.round(knockbackX * 0.55));
-    }
-    if (dotDps && dotDuration) {
-      boss.applyBurn(dotDps, dotDuration, attackerId);
-    }
-    if (slowPercent && slowDuration) {
-      boss.applySlow(slowPercent, slowDuration);
-    }
-
-    const died = boss.takeHit(damage);
-    if (died) {
-      this.totalDefeated++;
-      this.bus.emit('level:target_defeated', {
-        id: boss.id,
-        kind: boss.kind,
-        score: boss.score,
-        killerId: attackerId,
-        x: boss.x,
-        y: boss.y,
-        totalDefeated: this.totalDefeated,
-      });
-    }
+  private recordDefeated(actor: EnemyActor, killerId?: string): void {
+    this.totalDefeated++;
+    this.bus.emit('level:target_defeated', {
+      id: actor.id,
+      kind: actor.kind,
+      score: actor.score,
+      killerId,
+      x: actor.x,
+      y: actor.y,
+      totalDefeated: this.totalDefeated,
+    });
   }
 
   update(dt: number, groundBlockers: ReadonlyArray<GroundBlocker> = []): void {
     if (this.paused) return;
-
+    const threatStep = Math.max(0, runtimeConfig.passives.team.threat?.stepPercent ?? 5);
+    const speedMultiplier = Math.max(0.1, 1 - Math.min(90, this.threatRank * threatStep) / 100);
     for (const boss of this.bosses) {
-      let effectiveStopX = this.stopX;
-      let blockedByHeroId: string | undefined;
-      let hitsWall = true;
-
-      if (boss.hoverHeight <= 20) {
-        for (const blocker of groundBlockers) {
-          if (
-            blocker.x < this.stopX + 18 &&
-            Math.abs(blocker.y - boss.y) <= blocker.hitRangeY + 14 &&
-            boss.x <= blocker.x + 62
-          ) {
-            const candidateStopX = Math.max(40, blocker.x - 52);
-            if (candidateStopX < effectiveStopX) {
-              effectiveStopX = candidateStopX;
-              blockedByHeroId = blocker.heroId;
-              hitsWall = false;
-            }
-          }
-        }
-      }
-
-      boss.update(
+      tickBossActor({
+        bus: this.bus,
+        boss,
         dt,
-        effectiveStopX,
-        (damage, actor) => {
-          this.bus.emit('level:target_attacked_player', {
-            damage,
-            damageType: actor.damageType,
-            isFlying: actor.hoverHeight > 20,
-            attackerY: actor.y,
-            attackerX: actor.x,
-            targetHeroId: blockedByHeroId,
-            hitsWall,
-          });
-          this.bus.emit('enemy:boss_attacked', {
-            kind: actor.kind as BossKind,
-            x: actor.x,
-            y: actor.y,
-            damage,
-            damageType: actor.damageType,
-          });
-        },
-        undefined,
-        (actor, tickDamage, killerId) => {
-          const adjustedBurn = computeArmorDamage(tickDamage, 'magic', actor.armorType);
-          const died = actor.takeHit(adjustedBurn);
-          this.bus.emit('combat:dot_tick', {
-            x: actor.x,
-            y: actor.y - actor.hoverHeight - 38,
-            damage: adjustedBurn,
-          });
-          if (died) {
-            this.totalDefeated++;
-            this.bus.emit('level:target_defeated', {
-              id: actor.id,
-              kind: actor.kind,
-              score: actor.score,
-              killerId,
-              x: actor.x,
-              y: actor.y,
-              totalDefeated: this.totalDefeated,
-            });
-          }
-        }
-      );
+        stopX: this.stopX,
+        groundBlockers,
+        speedMultiplier,
+        onDefeated: (actor, killerId) => this.recordDefeated(actor, killerId),
+      });
     }
-
     this.bosses = this.bosses.filter((b) => !b.finished);
     this.emitBosses();
   }
 
   private emitBosses(): void {
-    this.bus.emit('level:bosses_updated', {
-      targets: this.getBosses(),
-    });
+    this.bus.emit('level:bosses_updated', { targets: this.getBosses() });
   }
 }

@@ -1,0 +1,23 @@
+{
+  "id": "mace",
+  "displayName": "Mace",
+  "tier": 11,
+  "armorType": "heavy",
+  "damageType": "crush",
+  "dodgeChancePercent": 0,
+  "maxHp": 60,
+  "speed": 60,
+  "damage": 8,
+  "attackInterval": 1.8,
+  "radius": 21,
+  "spriteScale": 0.15,
+  "hoverHeight": 0,
+  "splashRadius": 72,
+  "stunDuration": 1.0,
+  "skillEveryAttacks": 3,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 14,
+  "weakSpotOffsetY": 24,
+  "weakSpotRadius": 11,
+  "goldReward": 48
+}

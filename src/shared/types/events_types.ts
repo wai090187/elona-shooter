@@ -1,111 +1,25 @@
+import type { CastleStateSnapshot, CastleUpgradeId } from '../castle_types';
+import type { MercenaryKind, MercenaryStateSnapshot } from '../mercenary_types';
+import type { CombatAndEconomyEvents } from './combat_events_types';
 import type {
   BossKind,
   EnemyKind,
+  EnemyProjectileKind,
   RegularEnemyKind,
   TargetSnapshot,
 } from './enemy_types';
+import type { PendingSkillOffer } from '../progression';
 import type {
   DamageType,
-  FacingDirection,
   HeroClass,
   HeroSlotId,
   HeroSummary,
   PersonalPassiveId,
-  PlayerActionState,
-  ProjectileKind,
   TeamPassiveId,
 } from './hero_types';
+import type { PlayerAndInputEvents } from './player_events_types';
 
-export interface GameEvents {
-  'input:move': { axis: -1 | 0 | 1; axisY?: -1 | 0 | 1 };
-  'input:jump': Record<string, never>;
-  'input:aim': { x: number; y: number };
-  'input:action': { action: PlayerActionState; heroId?: string };
-  'input:revive': Record<string, never>;
-  'input:toggle_auto_fire': { enabled: boolean };
-  'input:toggle_no_cooldown': { enabled: boolean };
-  'input:toggle_pause': { paused: boolean };
-  'input:select_preview_clip': { clip: PlayerActionState; frameIndex?: number };
-
-  'player:state_changed': {
-    id: string;
-    heroClass: HeroClass;
-    state: PlayerActionState;
-    frameIndex: number;
-    totalFrames: number;
-    hp: number;
-    maxHp: number;
-    shield: number;
-    maxShield: number;
-    level: number;
-    exp: number;
-    expToNextLevel: number;
-    ammo: number;
-    maxAmmo: number;
-    reloadRemaining: number;
-    damageBuffPercent?: number;
-    damageBuffRemaining?: number;
-    shieldBuffRemaining?: number;
-    healBuffRemaining?: number;
-    healBuffPerSec?: number;
-    cooldowns: Record<string, number>;
-  };
-  'player:leveled_up': {
-    id: string;
-    level: number;
-    exp: number;
-    expToNextLevel: number;
-    x?: number;
-    y?: number;
-  };
-  'player:bow_draw': { action: PlayerActionState };
-  'player:projectile_spawned': {
-    attackerId: string;
-    projectileType: ProjectileKind;
-    x: number;
-    y: number;
-    direction: FacingDirection;
-    angle: number;
-    aimX: number;
-    aimY: number;
-    damage: number;
-    damageType?: DamageType;
-    groundY: number;
-    critChancePercent?: number;
-    critDamagePercent?: number;
-    knockbackX?: number;
-    dotDps?: number;
-    dotDuration?: number;
-    slowPercent?: number;
-    slowDuration?: number;
-    fuseSeconds?: number;
-    useLinearBullet?: boolean;
-  };
-  'player:died': { heroId?: string };
-  'player:revived': { heroId?: string };
-  'player:reloading': { heroId: string; duration: number };
-  'player:melee_attack': {
-    attackerId: string;
-    kind: ProjectileKind;
-    x: number;
-    y: number;
-    direction: FacingDirection;
-    radius: number;
-    comboStep?: 1 | 2 | 3;
-    suppressAudio?: boolean;
-  };
-  'monk:support_cast': {
-    casterId: string;
-    skill: 'monk_heal_single' | 'monk_shield_single' | 'monk_buff_damage' | 'monk_heal_all';
-    targets: Array<{ heroId: string; x: number; y: number; label: string }>;
-  };
-  'monk:heal_tick': {
-    heroId: string;
-    x: number;
-    y: number;
-    amount: number;
-  };
-
+export interface GameEvents extends PlayerAndInputEvents, CombatAndEconomyEvents {
   'level:spawn_enemy': { kind: RegularEnemyKind; x: number; y: number };
   'level:spawn_boss': { kind: BossKind; x: number; y: number };
   'level:reset_enemies': Record<string, never>;
@@ -113,6 +27,7 @@ export interface GameEvents {
   'level:targets_updated': { targets: TargetSnapshot[] };
   'level:bosses_updated': { targets: TargetSnapshot[] };
   'level:target_attacked_player': {
+    attackerId?: number;
     damage: number;
     damageType?: DamageType;
     isFlying?: boolean;
@@ -120,9 +35,17 @@ export interface GameEvents {
     attackerX?: number;
     targetHeroId?: string;
     hitsWall?: boolean;
+    pierceHeroes?: number;
+    splashRadius?: number;
+    ignoresHeavyArmor?: boolean;
+    isReflect?: boolean;
+    stunDuration?: number;
+    dotDps?: number;
+    dotDuration?: number;
   };
   'level:castle_updated': { hp: number; maxHp: number; defeated: boolean };
   'level:castle_damaged': { damage: number; hp: number; maxHp: number; x: number; y: number };
+  'level:castle_blocked': { x: number; y: number };
   'level:castle_defeated': Record<string, never>;
   'level:phase_started': { mapNumber: number; phaseIndex: number };
   'level:phase_cleared': { mapNumber: number; phaseIndex: number };
@@ -151,7 +74,8 @@ export interface GameEvents {
   };
 
   'enemy:projectile_spawned': {
-    kind: 'stone';
+    attackerId?: number;
+    kind: EnemyProjectileKind;
     x: number;
     y: number;
     targetX: number;
@@ -159,9 +83,19 @@ export interface GameEvents {
     laneY?: number;
     targetHeroId?: string;
     hitsWall?: boolean;
+    ignoresHeavyArmor?: boolean;
+    pierceAllHeroesToWall?: boolean;
     damage: number;
     damageType?: DamageType;
     speed: number;
+    splashRadius?: number;
+    dotDps?: number;
+    dotDuration?: number;
+  };
+  'enemy:healed': { targetId: number; x: number; y: number; amount: number };
+  'enemy:piercing_bolt_tick': {
+    attackerId?: number; prevX: number; nextX: number; laneY: number;
+    damage: number; damageType: DamageType; ignoresHeavyArmor?: boolean; hitHeroIds: Set<string>;
   };
   'enemy:boss_attacked': {
     kind: BossKind;
@@ -171,42 +105,6 @@ export interface GameEvents {
     damageType?: DamageType;
   };
 
-  'combat:projectile_hit': {
-    targetId: number;
-    attackerId?: string;
-    damage: number;
-    damageType?: DamageType;
-    damageMultiplier?: number;
-    projectileType: ProjectileKind;
-    x: number;
-    y: number;
-    isCrit?: boolean;
-    isWeakSpot?: boolean;
-    knockbackX?: number;
-    dotDps?: number;
-    dotDuration?: number;
-    slowPercent?: number;
-    slowDuration?: number;
-  };
-  'combat:dot_tick': {
-    x: number;
-    y: number;
-    damage: number;
-  };
-  'combat:explosion': {
-    kind: 'fire' | 'bazooka' | 'grenade';
-    x: number;
-    y: number;
-  };
-  'combat:projectile_fired_count': { totalFired: number };
-  'economy:currency_updated': {
-    totalCopper: number;
-    gold: number;
-    silver: number;
-    copper: number;
-  };
-  'economy:add_copper': { amount: number; reason?: string; x?: number; y?: number };
-
   'squad:updated': {
     heroes: HeroSummary[];
     activeHeroId: string;
@@ -214,6 +112,8 @@ export interface GameEvents {
     nightsCleared: number;
     expMultiplier: number;
     coinMultiplier: number;
+    unlockedHeroes: HeroClass[];
+    pendingSkillOffers: PendingSkillOffer[];
   };
   'squad:select_hero': { heroId: string };
   'squad:set_slot': { slotId: HeroSlotId; heroClass: HeroClass | null };
@@ -221,5 +121,26 @@ export interface GameEvents {
   'squad:swap_slots': { fromSlotId: HeroSlotId; toSlotId: HeroSlotId; x?: number; y?: number };
   'squad:upgrade_team_passive': { passiveId: TeamPassiveId };
   'squad:upgrade_personal_passive': { heroId: string; passiveId: PersonalPassiveId };
+  'squad:toggle_hero_skill': { heroId: string; skillKey: string; enabled: boolean };
+  'squad:unlock_hero_skills': { heroId?: string };
+  'squad:buy_level_skill_offer': { offerId: string; optionId: string };
+  'squad:dismiss_level_skill_offer': { offerId: string };
+  'squad:hero_unlocked': { heroClass: HeroClass; displayName: string; slotId: HeroSlotId; slotLabel: string };
+  'squad:auto_skill_picked': { heroId: string; label: string; nextLevel: number; x: number; y: number };
+  'castle:updated': CastleStateSnapshot;
+  'castle:upgrade': { upgradeId: CastleUpgradeId };
+  'castle:repair_wall': Record<string, never>;
+  'castle:buy_weapon': { offerId: string };
+  'castle:buy_armor': { offerId: string };
+  'castle:repaired': { amount: number; hp: number; maxHp: number; cost: number };
+  'castle:continue_next_map': { nextMapNumber: number };
+  'mercenary:updated': MercenaryStateSnapshot;
+  'mercenary:hire': { offerId: string };
+  'mercenary:cheat_add': { kind: MercenaryKind };
+  'mercenary:cheat_max_slots': Record<string, never>;
+  'mercenary:rebuy': { mercId: string };
+  'mercenary:dismiss': { mercId: string };
+  'mercenary:set_position': { mercId: string; x: number; y: number };
+  'mercenary:notice': { text: string; color: string; x?: number; y?: number };
   'settings:updated': Record<string, never>;
 }

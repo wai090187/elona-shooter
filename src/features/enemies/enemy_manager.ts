@@ -1,238 +1,107 @@
-import {
-  syncEnemyActorRuntimeStats,
-  toTargetSnapshot,
-  type EnemyActor,
-} from '../../shared/actor_factory';
-import { computeArmorDamage } from '../../shared/damage_matrix';
+import { syncEnemyActorRuntimeStats, toTargetSnapshot, type EnemyActor } from '../../shared/actor_factory';
 import type { EventBus } from '../../shared/event_bus';
 import { runtimeConfig } from '../../shared/runtime_config';
-import type { RegularEnemyKind, TargetSnapshot } from '../../shared/types';
-import levelStats from '../levels/stats.json';
+import type { ProjectileKind, RegularEnemyKind, TargetSnapshot } from '../../shared/types';
 import type { GroundBlocker } from '../squad/squad_manager';
-import { createBird } from './bird/bird';
-import { createGoblin } from './goblin/goblin';
-import { createMonkeyThrower } from './monkey_thrower/monkey_thrower';
-import { createMousePike } from './mouse_pike/mouse_pike';
-import { createSlime } from './slime/slime';
-import { createWhiteBear } from './white_bear/white_bear';
+import { applyHitToEnemyActor } from './enemy_combat_bridge';
+import { computeMiniSwordmanReflect, createEnemySpecialState, resetEnemySpecialState, stepEnemyHealer } from './enemy_specials';
+import { getEnemySpeedBuffMult, shouldStrongSpearBlock, stepAssassinClone, stepHorsemanSpeedBuff, tickEnemySpeedBuffs } from './enemy_specials_extra';
+import { createRegularEnemyActor } from './enemy_spawner';
+import { tickEnemyActor } from './enemy_tick_callbacks';
 
 export class EnemyManager {
   private readonly bus: EventBus;
   private readonly stopX: number;
-  private readonly playerTargetX: number;
-  private readonly playerTargetY: number;
   private enemies: EnemyActor[] = [];
   private nextId = 1;
   private totalDefeated = 0;
+  private currentMapNumber = 1;
+  private threatRank = 0;
   private paused = false;
+  private specialState = createEnemySpecialState();
   private unsubscribers: Array<() => void> = [];
 
-  constructor(bus: EventBus, stopX: number, playerTargetX: number, playerTargetY: number) {
+  constructor(bus: EventBus, stopX: number, _playerTargetX: number, _playerTargetY: number) {
     this.bus = bus;
     this.stopX = stopX;
-    this.playerTargetX = playerTargetX;
-    this.playerTargetY = playerTargetY;
-
     this.unsubscribers.push(
       this.bus.on('level:spawn_enemy', ({ kind, x, y }) => this.spawnEnemy(kind, x, y)),
+      this.bus.on('level:set_map', ({ mapNumber }) => { this.currentMapNumber = Math.max(1, Math.round(mapNumber)); }),
+      this.bus.on('level:phase_started', ({ mapNumber }) => { this.currentMapNumber = Math.max(1, Math.round(mapNumber)); }),
       this.bus.on('level:reset_enemies', () => this.reset()),
-      this.bus.on('combat:projectile_hit', ({ targetId, damage, attackerId, knockbackX, dotDps, dotDuration, slowPercent, slowDuration }) =>
-        this.applyHit(targetId, damage, attackerId, knockbackX, dotDps, dotDuration, slowPercent, slowDuration)
-      ),
-      this.bus.on('input:toggle_pause', ({ paused }) => {
-        this.paused = paused;
-      }),
-      this.bus.on('settings:updated', () => {
-        for (const enemy of this.enemies) {
-          syncEnemyActorRuntimeStats(enemy);
-        }
-        this.emitTargets();
-      })
+      this.bus.on('squad:updated', ({ teamPassives }) => { this.threatRank = teamPassives.threat ?? 0; }),
+      this.bus.on('combat:projectile_hit', (hit) => this.handleHit(hit)),
+      this.bus.on('combat:wall_reflect_hit', ({ targetId, damage }) => this.handleReflectHit(targetId, damage)),
+      this.bus.on('input:toggle_pause', ({ paused }) => { this.paused = paused; }),
+      this.bus.on('settings:updated', () => { for (const enemy of this.enemies) syncEnemyActorRuntimeStats(enemy, this.currentMapNumber); this.emitTargets(); })
     );
   }
 
-  dispose(): void {
-    for (const unsub of this.unsubscribers) unsub();
-    this.unsubscribers = [];
-  }
-
-  getEnemies(): TargetSnapshot[] {
-    return this.enemies.map(toTargetSnapshot);
-  }
+  dispose(): void { for (const unsub of this.unsubscribers) unsub(); this.unsubscribers = []; }
+  getEnemies(): TargetSnapshot[] { return this.enemies.map(toTargetSnapshot); }
 
   reset(): void {
     this.enemies = [];
     this.totalDefeated = 0;
+    resetEnemySpecialState(this.specialState);
     this.emitTargets();
   }
 
-  private spawnEnemy(kind: RegularEnemyKind, x: number, y: number): void {
-    const id = this.nextId++;
-    let actor: EnemyActor;
-    if (kind === 'goblin') actor = createGoblin(id, x, y);
-    else if (kind === 'slime') actor = createSlime(id, x, y);
-    else if (kind === 'bird') {
-      actor = createBird(id, x, y);
-      const altOffset = ((id * 23) % 50) - 20;
-      actor.hoverHeight = actor.baseHoverHeight + altOffset;
-    } else if (kind === 'monkey_thrower') actor = createMonkeyThrower(id, x, y);
-    else if (kind === 'white_bear') actor = createWhiteBear(id, x, y);
-    else actor = createMousePike(id, x, y);
-
-    this.enemies.push(actor);
+  private spawnEnemy(kind: RegularEnemyKind, x: number, y: number): EnemyActor {
+    const enemy = createRegularEnemyActor(this.nextId++, kind, x, y);
+    syncEnemyActorRuntimeStats(enemy, this.currentMapNumber);
+    this.enemies.push(enemy);
+    return enemy;
   }
 
-  private applyHit(
-    targetId: number,
-    damage: number,
-    attackerId?: string,
-    knockbackX?: number,
-    dotDps?: number,
-    dotDuration?: number,
-    slowPercent?: number,
-    slowDuration?: number
-  ): void {
+  private recordDefeated(actor: EnemyActor, score: number, killerId?: string): void {
+    this.totalDefeated++;
+    this.bus.emit('level:target_defeated', { id: actor.id, kind: actor.kind, score, killerId, x: actor.x, y: actor.y, totalDefeated: this.totalDefeated });
+  }
+
+  private handleReflectHit(targetId: number, damage: number): void {
     const enemy = this.enemies.find((e) => e.id === targetId && e.alive);
     if (!enemy) return;
-
-    if (knockbackX && knockbackX > 0) {
-      enemy.applyKnockback(knockbackX);
-    }
-    if (dotDps && dotDuration) {
-      enemy.applyBurn(dotDps, dotDuration, attackerId);
-    }
-    if (slowPercent && slowDuration) {
-      enemy.applySlow(slowPercent, slowDuration);
-    }
-
     const died = enemy.takeHit(damage);
-    if (died) {
-      this.totalDefeated++;
-      this.bus.emit('level:target_defeated', {
-        id: enemy.id,
-        kind: enemy.kind,
-        score: enemy.score,
-        killerId: attackerId,
-        x: enemy.x,
-        y: enemy.y,
-        totalDefeated: this.totalDefeated,
-      });
-    }
+    this.bus.emit('combat:wall_reflected', { x: enemy.x, y: enemy.y - enemy.hoverHeight - 28, damage });
+    if (died) this.recordDefeated(enemy, enemy.score);
   }
 
-  update(
-    dt: number,
-    groundBlockers: ReadonlyArray<GroundBlocker> = [],
-    towerBlocker: { heroId: string; x: number; y: number } | null = null
-  ): void {
-    if (this.paused) return;
-
-    for (const enemy of this.enemies) {
-      let effectiveStopX = this.stopX;
-      let blockedByHeroId: string | undefined;
-      let hitsWall = true;
-
-      if (enemy.hoverHeight <= 20 && enemy.kind !== 'bird') {
-        for (const blocker of groundBlockers) {
-          if (
-            blocker.x < this.stopX + 18 &&
-            Math.abs(blocker.y - enemy.y) <= blocker.hitRangeY &&
-            enemy.x <= blocker.x + 56
-          ) {
-            const candidateStopX = Math.max(40, blocker.x - 46);
-            if (candidateStopX < effectiveStopX) {
-              effectiveStopX = candidateStopX;
-              blockedByHeroId = blocker.heroId;
-              hitsWall = false;
-            }
-          }
-        }
-      } else if (towerBlocker) {
-        effectiveStopX = Math.min(this.stopX, towerBlocker.x - 52);
-        blockedByHeroId = towerBlocker.heroId;
-        hitsWall = false;
-      }
-
-      enemy.update(
-        dt,
-        effectiveStopX,
-        (damage, actor) => {
-          this.bus.emit('level:target_attacked_player', {
-            damage,
-            damageType: actor.damageType,
-            isFlying: actor.hoverHeight > 20 || actor.kind === 'bird',
-            attackerY: actor.y,
-            attackerX: actor.x,
-            targetHeroId: blockedByHeroId,
-            hitsWall,
-          });
-        },
-        (actor) => {
-          let stoneTargetX = levelStats.barricadeX - 8;
-          let stoneTargetY = actor.y - 24;
-          let stoneTargetHeroId: string | undefined;
-          let stoneHitsWall = true;
-
-          let bestX = Infinity;
-          for (const blocker of groundBlockers) {
-            if (
-              blocker.x < this.stopX + 18 &&
-              Math.abs(blocker.y - actor.y) <= blocker.hitRangeY &&
-              blocker.x < bestX
-            ) {
-              bestX = blocker.x;
-              stoneTargetX = blocker.x;
-              stoneTargetY = blocker.y - 24;
-              stoneTargetHeroId = blocker.heroId;
-              stoneHitsWall = false;
-            }
-          }
-
-          this.bus.emit('enemy:projectile_spawned', {
-            kind: 'stone',
-            x: actor.x + 20,
-            y: actor.y - 36,
-            targetX: stoneTargetX,
-            targetY: stoneTargetY,
-            laneY: actor.y,
-            targetHeroId: stoneTargetHeroId,
-            hitsWall: stoneHitsWall,
-            damage: actor.damage,
-            damageType: actor.damageType,
-            speed: runtimeConfig.monsters.monkey_thrower.stoneSpeed ?? 430,
-          });
-        },
-        (actor, tickDamage, killerId) => {
-          const adjustedBurn = computeArmorDamage(tickDamage, 'magic', actor.armorType);
-          const died = actor.takeHit(adjustedBurn);
-          this.bus.emit('combat:dot_tick', {
-            x: actor.x,
-            y: actor.y - actor.hoverHeight - 28,
-            damage: adjustedBurn,
-          });
-          if (died) {
-            this.totalDefeated++;
-            this.bus.emit('level:target_defeated', {
-              id: actor.id,
-              kind: actor.kind,
-              score: actor.score,
-              killerId,
-              x: actor.x,
-              y: actor.y,
-              totalDefeated: this.totalDefeated,
-            });
-          }
-        }
-      );
+  private handleHit(hit: {
+    targetId: number; damage: number; attackerId?: string; projectileType?: ProjectileKind; knockbackX?: number;
+    dotDps?: number; dotDuration?: number; slowPercent?: number; slowDuration?: number; freezeDuration?: number; stunDuration?: number;
+  }): void {
+    const enemy = this.enemies.find((e) => e.id === hit.targetId && e.alive);
+    if (!enemy) return;
+    if (shouldStrongSpearBlock(enemy, hit.projectileType)) {
+      this.bus.emit('mercenary:notice', { text: 'BLOCK!', color: '#93c5fd', x: enemy.x, y: enemy.y - 44 });
+      return;
     }
+    const reflectDmg = computeMiniSwordmanReflect(enemy, hit.damage, hit.projectileType);
+    const died = applyHitToEnemyActor(enemy, hit);
+    if (reflectDmg > 0 && hit.attackerId) {
+      this.bus.emit('combat:wall_reflected', { x: enemy.x, y: enemy.y - 36, damage: reflectDmg });
+      this.bus.emit('level:target_attacked_player', { attackerId: enemy.id, damage: reflectDmg, damageType: 'slash', targetHeroId: hit.attackerId, isReflect: true, attackerX: enemy.x, attackerY: enemy.y });
+    }
+    if (died) this.recordDefeated(enemy, enemy.score, hit.attackerId);
+  }
 
+  update(dt: number, groundBlockers: ReadonlyArray<GroundBlocker> = [], towerBlocker: { heroId: string; x: number; y: number } | null = null): void {
+    if (this.paused) return;
+    const threatStep = Math.max(0, runtimeConfig.passives.team.threat?.stepPercent ?? 5);
+    const baseSpeedMult = Math.max(0.1, 1 - Math.min(90, this.threatRank * threatStep) / 100);
+    tickEnemySpeedBuffs(this.specialState.extra, dt);
+    const snapshot = [...this.enemies];
+    for (const enemy of snapshot) {
+      const speedMultiplier = baseSpeedMult * getEnemySpeedBuffMult(enemy.id, this.specialState.extra);
+      tickEnemyActor({ bus: this.bus, enemy, dt, stopX: this.stopX, groundBlockers, towerBlocker, speedMultiplier, specialState: this.specialState, onDefeated: (actor, score, killerId) => this.recordDefeated(actor, score, killerId) });
+      stepEnemyHealer({ bus: this.bus, healer: enemy, enemies: this.enemies, dt, state: this.specialState });
+      stepHorsemanSpeedBuff({ bus: this.bus, enemy, enemies: this.enemies, dt, extra: this.specialState.extra });
+      stepAssassinClone({ bus: this.bus, enemy, dt, extra: this.specialState.extra, spawnClone: (x, y) => this.spawnEnemy('assassin', x, y) });
+    }
     this.enemies = this.enemies.filter((e) => !e.finished);
     this.emitTargets();
   }
 
-  private emitTargets(): void {
-    this.bus.emit('level:targets_updated', {
-      targets: this.getEnemies(),
-    });
-  }
+  private emitTargets(): void { this.bus.emit('level:targets_updated', { targets: this.getEnemies() }); }
 }

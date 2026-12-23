@@ -1,7 +1,7 @@
 import type { HeroStatsConfig } from '../../../shared/runtime_config';
 import { NumberInput } from '../settings_inputs';
 
-type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+type HeroKey = 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage';
 
 interface HeroProgressionSectionProps {
   heroKey: HeroKey;
@@ -19,7 +19,7 @@ export function HeroProgressionSection({
       <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
         Tăng cấp &amp; Hiển thị
       </h4>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <NumberInput
           label="EXP cấp 1"
           value={hero.expBase}
@@ -31,6 +31,13 @@ export function HeroProgressionSection({
           value={hero.expGrowthPercent}
           min={1}
           onChange={(val) => onUpdateHero(heroKey, { expGrowthPercent: val })}
+        />
+        <NumberInput
+          label="Tỷ lệ rớt tiền (%)"
+          value={hero.dropChancePercent ?? 10}
+          min={0}
+          step={1}
+          onChange={(val) => onUpdateHero(heroKey, { dropChancePercent: Math.max(0, Math.min(100, val)) })}
         />
         <NumberInput
           label="Kích thước Sprite"

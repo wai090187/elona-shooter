@@ -1,0 +1,22 @@
+{
+  "id": "monkey_bomb",
+  "displayName": "Bomb Monkey",
+  "tier": 4,
+  "armorType": "light",
+  "damageType": "crush",
+  "dodgeChancePercent": 0,
+  "maxHp": 17,
+  "speed": 148,
+  "damage": 2,
+  "attackInterval": 0.6,
+  "radius": 16,
+  "spriteScale": 0.135,
+  "hoverHeight": 0,
+  "suicideBomb": true,
+  "leapDistance": 95,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 14,
+  "weakSpotOffsetY": 17,
+  "weakSpotRadius": 8,
+  "goldReward": 24
+}

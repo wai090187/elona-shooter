@@ -1,9 +1,11 @@
 {
   "id": "bird",
   "displayName": "Sky Hawk",
+  "tier": 4,
   "armorType": "light",
   "damageType": "slash",
-  "maxHp": 14,
+  "dodgeChancePercent": 0,
+  "maxHp": 17,
   "speed": 108,
   "damage": 1,
   "attackInterval": 1.3,

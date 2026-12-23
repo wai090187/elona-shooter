@@ -1,93 +1,36 @@
+import { getHeroSkillUnlockLevel, isHeroSkillUnlocked } from '../shared/progression';
 import { runtimeConfig } from '../shared/runtime_config';
 import type { HeroClass, PlayerActionState } from '../shared/types';
+import { getHeroActionButtons, getHeroArsenalTitle } from './action_bar_buttons';
 
 interface ActionBarProps {
   heroClass: HeroClass;
+  heroLevel: number;
   activeState: PlayerActionState;
   cooldowns: Record<string, number>;
   ammo: number;
   maxAmmo: number;
   reloadRemaining: number;
+  disabledSkills?: readonly string[];
+  skillLevels?: Readonly<Record<string, number>>;
+  allSkillsUnlocked?: boolean;
   onTriggerAction: (action: PlayerActionState) => void;
-}
-
-interface ActionButtonDef {
-  action: PlayerActionState;
-  label: string;
-  hotkey: string;
-  group: 'stance' | 'weapon';
-}
-
-function getArcherButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.archer.skills;
-  return [
-    { action: 'skill_ice_pierce', label: skills.skill_ice_pierce.label, hotkey: '1', group: 'weapon' },
-    { action: 'skill_ice_rain', label: skills.skill_ice_rain.label, hotkey: '2', group: 'weapon' },
-    { action: 'skill_fire_phoenix', label: skills.skill_fire_phoenix.label, hotkey: '3', group: 'weapon' },
-    { action: 'skill_wind_volley', label: skills.skill_wind_volley.label, hotkey: '4', group: 'weapon' },
-    { action: 'skill_light_beam', label: skills.skill_light_beam.label, hotkey: '5', group: 'weapon' },
-    { action: 'jump', label: 'Jump', hotkey: 'Space', group: 'stance' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
-function getGunnerButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.gunner.skills;
-  return [
-    { action: 'gun_pierce_recoil', label: skills.gun_pierce_recoil.label, hotkey: '1', group: 'weapon' },
-    { action: 'gun_bazooka', label: skills.gun_bazooka.label, hotkey: '2', group: 'weapon' },
-    { action: 'gun_shotgun', label: skills.gun_shotgun.label, hotkey: '3', group: 'weapon' },
-    { action: 'gun_flamethrower', label: skills.gun_flamethrower.label, hotkey: '4', group: 'weapon' },
-    { action: 'gun_grenade_trio', label: skills.gun_grenade_trio.label, hotkey: '5', group: 'weapon' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
-function getSwordmanButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.swordman.skills;
-  return [
-    { action: 'sword_fire', label: skills.sword_fire.label, hotkey: '1', group: 'weapon' },
-    { action: 'sword_tornado', label: skills.sword_tornado.label, hotkey: '2', group: 'weapon' },
-    { action: 'sword_lightning', label: skills.sword_lightning.label, hotkey: '3', group: 'weapon' },
-    { action: 'sword_wave', label: skills.sword_wave.label, hotkey: '4', group: 'weapon' },
-    { action: 'sword_pillar', label: skills.sword_pillar.label, hotkey: '5', group: 'weapon' },
-    { action: 'jump', label: 'Jump', hotkey: 'Space', group: 'stance' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
-}
-
-function getMonkButtons(): ActionButtonDef[] {
-  const skills = runtimeConfig.monk.skills;
-  return [
-    { action: 'monk_heal_single', label: skills.monk_heal_single.label, hotkey: '1', group: 'weapon' },
-    { action: 'monk_shield_single', label: skills.monk_shield_single.label, hotkey: '2', group: 'weapon' },
-    { action: 'monk_buff_damage', label: skills.monk_buff_damage.label, hotkey: '3', group: 'weapon' },
-    { action: 'monk_heal_all', label: skills.monk_heal_all.label, hotkey: '4', group: 'weapon' },
-    { action: 'hurt', label: 'Hurt', hotkey: 'H', group: 'stance' },
-    { action: 'death', label: 'Defeat', hotkey: 'K', group: 'stance' },
-  ];
 }
 
 export function ActionBar({
   heroClass,
+  heroLevel,
   activeState,
   cooldowns,
   ammo,
   maxAmmo,
   reloadRemaining,
+  disabledSkills,
+  skillLevels,
+  allSkillsUnlocked,
   onTriggerAction,
 }: ActionBarProps) {
-  const buttons =
-    heroClass === 'gunner'
-      ? getGunnerButtons()
-      : heroClass === 'swordman'
-      ? getSwordmanButtons()
-      : heroClass === 'monk'
-      ? getMonkButtons()
-      : getArcherButtons();
+  const buttons = getHeroActionButtons(heroClass);
   const weaponButtons = buttons.filter((b) => b.group === 'weapon');
   const stanceButtons = buttons.filter((b) => b.group === 'stance');
 
@@ -96,43 +39,55 @@ export function ActionBar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-medium text-slate-400">
-            {heroClass === 'gunner'
-              ? 'Gunner Arsenal'
-              : heroClass === 'swordman'
-              ? 'Swordman Blade Arts'
-              : heroClass === 'monk'
-              ? 'Monk Wall Support'
-              : 'Archer Bow'}
+            {getHeroArsenalTitle(heroClass)}
           </span>
           {weaponButtons.map((btn) => {
             const cd = cooldowns[btn.action] ?? 0;
             const isActive = activeState === btn.action;
+            const skillCfg = runtimeConfig[heroClass].skills[btn.action];
+            const unlockLv = getHeroSkillUnlockLevel(heroClass, btn.action);
+            const isLocked = !allSkillsUnlocked && !isHeroSkillUnlocked(heroClass, btn.action, heroLevel);
+            const isSkillDisabled =
+              skillCfg?.enabled === false || Boolean(disabledSkills?.includes(btn.action));
+            const skillLv = skillLevels?.[btn.action] ?? 1;
             const isReloadBlocked =
               heroClass === 'gunner' &&
               (btn.action === 'shoot' || btn.action === 'gun_pierce_recoil') &&
               reloadRemaining > 0;
-            const isCooling = cd > 0.05 || isReloadBlocked;
+            const isCooling = cd > 0.05 || isReloadBlocked || isSkillDisabled || isLocked;
             return (
               <button
                 key={btn.action}
                 type="button"
                 onClick={() => onTriggerAction(btn.action)}
                 disabled={isCooling}
+                title={isLocked ? `Mở khóa ở Lv.${unlockLv}` : `${btn.label} (Lv.${skillLv})`}
                 className={`inline-flex min-h-[38px] items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isActive
+                  isLocked
+                    ? 'bg-slate-900/80 text-slate-500 cursor-not-allowed'
+                    : isSkillDisabled
+                    ? 'bg-slate-900/70 text-slate-600 line-through cursor-not-allowed'
+                    : isActive
                     ? 'bg-amber-500 text-slate-950'
                     : isCooling
                     ? 'bg-slate-800/60 text-slate-500 cursor-not-allowed'
                     : 'bg-slate-800 text-slate-100 hover:bg-slate-700'
                 }`}
               >
-                <span>{btn.label}</span>
+                <span>
+                  {btn.label}
+                  {!isLocked && skillLv > 1 ? ` Lv.${skillLv}` : ''}
+                </span>
                 <span
                   className={`font-mono text-[11px] tabular-nums ${
-                    isActive ? 'text-slate-900' : 'text-slate-400'
+                    isActive ? 'text-slate-900' : isLocked ? 'text-amber-400/80' : 'text-slate-400'
                   }`}
                 >
-                  {isReloadBlocked
+                  {isLocked
+                    ? `Lv.${unlockLv}`
+                    : isSkillDisabled
+                    ? 'Tắt'
+                    : isReloadBlocked
                     ? `Reload ${Math.ceil(reloadRemaining)}s`
                     : cd > 0.05
                     ? `${Math.ceil(cd)}s`

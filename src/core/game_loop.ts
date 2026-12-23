@@ -1,3 +1,21 @@
+import type { GameSpeedMultiplier } from '../shared/types';
+
+export type { GameSpeedMultiplier };
+export const GAME_SPEED_OPTIONS: readonly GameSpeedMultiplier[] = [1, 1.5, 2, 3];
+export const MAX_SIM_SUBSTEP_DT = 0.025;
+
+export function computeSubSteppedTicks(
+  dt: number,
+  speedMultiplier: GameSpeedMultiplier,
+  maxStep = MAX_SIM_SUBSTEP_DT
+): { steps: number; stepDt: number; totalDt: number } {
+  const safeDt = Math.max(0, dt);
+  const totalDt = safeDt * speedMultiplier;
+  if (totalDt <= 0) return { steps: 1, stepDt: 0, totalDt: 0 };
+  const steps = Math.max(1, Math.ceil(totalDt / Math.max(0.005, maxStep) - 1e-9));
+  return { steps, stepDt: totalDt / steps, totalDt };
+}
+
 export class GameLoop {
   private rafId: number | null = null;
   private lastTimestamp = 0;

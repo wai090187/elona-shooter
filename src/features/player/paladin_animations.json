@@ -1,0 +1,1030 @@
+{
+  "sourceSheet": "public/assets/aistudio/Paladin_15675c13.png",
+  "sheetWidth": 1752,
+  "sheetHeight": 2336,
+  "defaultFacing": "right",
+  "animations": {
+    "idle": {
+      "fps": 8,
+      "loop": true,
+      "frames": [
+        {
+          "file": "idle_00.png",
+          "width": 114,
+          "height": 131,
+          "anchorX": 48,
+          "anchorY": 129,
+          "sourceBox": {
+            "x": 42,
+            "y": 49,
+            "w": 114,
+            "h": 131
+          }
+        },
+        {
+          "file": "idle_01.png",
+          "width": 113,
+          "height": 132,
+          "anchorX": 46,
+          "anchorY": 130,
+          "sourceBox": {
+            "x": 237,
+            "y": 48,
+            "w": 113,
+            "h": 132
+          }
+        },
+        {
+          "file": "idle_02.png",
+          "width": 113,
+          "height": 132,
+          "anchorX": 46,
+          "anchorY": 130,
+          "sourceBox": {
+            "x": 433,
+            "y": 48,
+            "w": 113,
+            "h": 132
+          }
+        },
+        {
+          "file": "idle_03.png",
+          "width": 113,
+          "height": 131,
+          "anchorX": 48,
+          "anchorY": 129,
+          "sourceBox": {
+            "x": 628,
+            "y": 49,
+            "w": 113,
+            "h": 131
+          }
+        },
+        {
+          "file": "idle_04.png",
+          "width": 114,
+          "height": 132,
+          "anchorX": 47,
+          "anchorY": 129,
+          "sourceBox": {
+            "x": 823,
+            "y": 49,
+            "w": 114,
+            "h": 132
+          }
+        },
+        {
+          "file": "idle_05.png",
+          "width": 113,
+          "height": 132,
+          "anchorX": 47,
+          "anchorY": 129,
+          "sourceBox": {
+            "x": 1018,
+            "y": 49,
+            "w": 113,
+            "h": 132
+          }
+        }
+      ]
+    },
+    "move": {
+      "fps": 12,
+      "loop": true,
+      "frames": [
+        {
+          "file": "move_00.png",
+          "width": 133,
+          "height": 117,
+          "anchorX": 63,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 33,
+            "y": 257,
+            "w": 133,
+            "h": 117
+          }
+        },
+        {
+          "file": "move_01.png",
+          "width": 135,
+          "height": 116,
+          "anchorX": 63,
+          "anchorY": 114,
+          "sourceBox": {
+            "x": 227,
+            "y": 258,
+            "w": 135,
+            "h": 116
+          }
+        },
+        {
+          "file": "move_02.png",
+          "width": 134,
+          "height": 117,
+          "anchorX": 63,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 422,
+            "y": 257,
+            "w": 134,
+            "h": 117
+          }
+        },
+        {
+          "file": "move_03.png",
+          "width": 133,
+          "height": 118,
+          "anchorX": 62,
+          "anchorY": 116,
+          "sourceBox": {
+            "x": 619,
+            "y": 256,
+            "w": 133,
+            "h": 118
+          }
+        },
+        {
+          "file": "move_04.png",
+          "width": 147,
+          "height": 117,
+          "anchorX": 63,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 814,
+            "y": 257,
+            "w": 147,
+            "h": 117
+          }
+        },
+        {
+          "file": "move_05.png",
+          "width": 142,
+          "height": 121,
+          "anchorX": 60,
+          "anchorY": 119,
+          "sourceBox": {
+            "x": 1010,
+            "y": 253,
+            "w": 142,
+            "h": 121
+          }
+        },
+        {
+          "file": "move_06.png",
+          "width": 136,
+          "height": 118,
+          "anchorX": 64,
+          "anchorY": 116,
+          "sourceBox": {
+            "x": 1201,
+            "y": 256,
+            "w": 136,
+            "h": 118
+          }
+        },
+        {
+          "file": "move_07.png",
+          "width": 138,
+          "height": 119,
+          "anchorX": 58,
+          "anchorY": 117,
+          "sourceBox": {
+            "x": 1401,
+            "y": 255,
+            "w": 138,
+            "h": 119
+          }
+        }
+      ]
+    },
+    "jump": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "jump_00.png",
+          "width": 93,
+          "height": 113,
+          "anchorX": 53,
+          "anchorY": 112,
+          "sourceBox": {
+            "x": 45,
+            "y": 453,
+            "w": 93,
+            "h": 113
+          }
+        },
+        {
+          "file": "jump_01.png",
+          "width": 97,
+          "height": 139,
+          "anchorX": 58,
+          "anchorY": 138,
+          "sourceBox": {
+            "x": 233,
+            "y": 427,
+            "w": 97,
+            "h": 139
+          }
+        },
+        {
+          "file": "jump_02.png",
+          "width": 111,
+          "height": 155,
+          "anchorX": 72,
+          "anchorY": 154,
+          "sourceBox": {
+            "x": 414,
+            "y": 411,
+            "w": 111,
+            "h": 155
+          }
+        },
+        {
+          "file": "jump_03.png",
+          "width": 108,
+          "height": 170,
+          "anchorX": 72,
+          "anchorY": 169,
+          "sourceBox": {
+            "x": 611,
+            "y": 396,
+            "w": 108,
+            "h": 170
+          }
+        },
+        {
+          "file": "jump_04.png",
+          "width": 104,
+          "height": 144,
+          "anchorX": 65,
+          "anchorY": 143,
+          "sourceBox": {
+            "x": 810,
+            "y": 422,
+            "w": 104,
+            "h": 144
+          }
+        },
+        {
+          "file": "jump_05.png",
+          "width": 97,
+          "height": 111,
+          "anchorX": 57,
+          "anchorY": 110,
+          "sourceBox": {
+            "x": 1013,
+            "y": 455,
+            "w": 97,
+            "h": 111
+          }
+        }
+      ]
+    },
+    "shoot": {
+      "fps": 13,
+      "loop": false,
+      "frames": [
+        {
+          "file": "shoot_00.png",
+          "width": 145,
+          "height": 127,
+          "anchorX": 85,
+          "anchorY": 118,
+          "sourceBox": {
+            "x": 12,
+            "y": 640,
+            "w": 145,
+            "h": 127
+          }
+        },
+        {
+          "file": "shoot_01.png",
+          "width": 103,
+          "height": 143,
+          "anchorX": 56,
+          "anchorY": 141,
+          "sourceBox": {
+            "x": 236,
+            "y": 617,
+            "w": 103,
+            "h": 143
+          }
+        },
+        {
+          "file": "shoot_02.png",
+          "width": 169,
+          "height": 151,
+          "anchorX": 61,
+          "anchorY": 149,
+          "sourceBox": {
+            "x": 424,
+            "y": 609,
+            "w": 169,
+            "h": 151
+          }
+        },
+        {
+          "file": "shoot_03.png",
+          "width": 151,
+          "height": 114,
+          "anchorX": 68,
+          "anchorY": 111,
+          "sourceBox": {
+            "x": 622,
+            "y": 647,
+            "w": 151,
+            "h": 114
+          }
+        },
+        {
+          "file": "shoot_04.png",
+          "width": 119,
+          "height": 112,
+          "anchorX": 78,
+          "anchorY": 110,
+          "sourceBox": {
+            "x": 798,
+            "y": 648,
+            "w": 119,
+            "h": 112
+          }
+        },
+        {
+          "file": "shoot_05.png",
+          "width": 105,
+          "height": 122,
+          "anchorX": 60,
+          "anchorY": 120,
+          "sourceBox": {
+            "x": 1008,
+            "y": 638,
+            "w": 105,
+            "h": 122
+          }
+        }
+      ],
+      "releaseFrame": 2
+    },
+    "hurt": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "hurt_00.png",
+          "width": 115,
+          "height": 117,
+          "anchorX": 60,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 50,
+            "y": 1025,
+            "w": 115,
+            "h": 117
+          }
+        },
+        {
+          "file": "hurt_01.png",
+          "width": 115,
+          "height": 117,
+          "anchorX": 57,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 245,
+            "y": 1025,
+            "w": 115,
+            "h": 117
+          }
+        },
+        {
+          "file": "hurt_02.png",
+          "width": 123,
+          "height": 120,
+          "anchorX": 57,
+          "anchorY": 118,
+          "sourceBox": {
+            "x": 440,
+            "y": 1022,
+            "w": 123,
+            "h": 120
+          }
+        },
+        {
+          "file": "hurt_03.png",
+          "width": 107,
+          "height": 118,
+          "anchorX": 57,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 634,
+            "y": 1025,
+            "w": 107,
+            "h": 118
+          }
+        }
+      ]
+    },
+    "death": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        {
+          "file": "death_00.png",
+          "width": 138,
+          "height": 118,
+          "anchorX": 81,
+          "anchorY": 127,
+          "sourceBox": {
+            "x": 42,
+            "y": 1187,
+            "w": 138,
+            "h": 118
+          }
+        },
+        {
+          "file": "death_01.png",
+          "width": 147,
+          "height": 85,
+          "anchorX": 87,
+          "anchorY": 95,
+          "sourceBox": {
+            "x": 228,
+            "y": 1219,
+            "w": 147,
+            "h": 85
+          }
+        },
+        {
+          "file": "death_02.png",
+          "width": 150,
+          "height": 78,
+          "anchorX": 77,
+          "anchorY": 72,
+          "sourceBox": {
+            "x": 426,
+            "y": 1242,
+            "w": 150,
+            "h": 78
+          }
+        },
+        {
+          "file": "death_03.png",
+          "width": 133,
+          "height": 64,
+          "anchorX": 48,
+          "anchorY": 62,
+          "sourceBox": {
+            "x": 621,
+            "y": 1252,
+            "w": 133,
+            "h": 64
+          }
+        }
+      ]
+    },
+    "pala_earth_wave": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "pala_earth_wave_00.png",
+          "width": 110,
+          "height": 135,
+          "anchorX": 75,
+          "anchorY": 133,
+          "sourceBox": {
+            "x": 24,
+            "y": 1373,
+            "w": 110,
+            "h": 135
+          }
+        },
+        {
+          "file": "pala_earth_wave_01.png",
+          "width": 165,
+          "height": 131,
+          "anchorX": 65,
+          "anchorY": 120,
+          "sourceBox": {
+            "x": 209,
+            "y": 1386,
+            "w": 165,
+            "h": 131
+          }
+        },
+        {
+          "file": "pala_earth_wave_02.png",
+          "width": 187,
+          "height": 153,
+          "anchorX": 64,
+          "anchorY": 129,
+          "sourceBox": {
+            "x": 392,
+            "y": 1377,
+            "w": 187,
+            "h": 153
+          }
+        }
+      ],
+      "releaseFrame": 2
+    },
+    "pala_shield": {
+      "fps": 11,
+      "loop": false,
+      "frames": [
+        {
+          "file": "pala_shield_00.png",
+          "width": 171,
+          "height": 160,
+          "anchorX": 79,
+          "anchorY": 147,
+          "sourceBox": {
+            "x": 12,
+            "y": 1572,
+            "w": 171,
+            "h": 160
+          }
+        },
+        {
+          "file": "pala_shield_01.png",
+          "width": 149,
+          "height": 155,
+          "anchorX": 79,
+          "anchorY": 152,
+          "sourceBox": {
+            "x": 215,
+            "y": 1567,
+            "w": 149,
+            "h": 155
+          }
+        },
+        {
+          "file": "pala_shield_02.png",
+          "width": 165,
+          "height": 145,
+          "anchorX": 81,
+          "anchorY": 134,
+          "sourceBox": {
+            "x": 404,
+            "y": 1585,
+            "w": 165,
+            "h": 145
+          }
+        },
+        {
+          "file": "pala_shield_03.png",
+          "width": 178,
+          "height": 160,
+          "anchorX": 88,
+          "anchorY": 144,
+          "sourceBox": {
+            "x": 591,
+            "y": 1575,
+            "w": 178,
+            "h": 160
+          }
+        },
+        {
+          "file": "pala_shield_04.png",
+          "width": 185,
+          "height": 172,
+          "anchorX": 77,
+          "anchorY": 153,
+          "sourceBox": {
+            "x": 784,
+            "y": 1566,
+            "w": 185,
+            "h": 172
+          }
+        },
+        {
+          "file": "pala_shield_05.png",
+          "width": 167,
+          "height": 144,
+          "anchorX": 83,
+          "anchorY": 141,
+          "sourceBox": {
+            "x": 988,
+            "y": 1578,
+            "w": 167,
+            "h": 144
+          }
+        },
+        {
+          "file": "pala_shield_06.png",
+          "width": 180,
+          "height": 163,
+          "anchorX": 89,
+          "anchorY": 150,
+          "sourceBox": {
+            "x": 1175,
+            "y": 1569,
+            "w": 180,
+            "h": 163
+          }
+        },
+        {
+          "file": "pala_shield_07.png",
+          "width": 178,
+          "height": 163,
+          "anchorX": 86,
+          "anchorY": 150,
+          "sourceBox": {
+            "x": 1373,
+            "y": 1569,
+            "w": 178,
+            "h": 163
+          }
+        }
+      ],
+      "releaseFrame": 4
+    },
+    "pala_shield_bash": {
+      "fps": 13,
+      "loop": false,
+      "frames": [
+        {
+          "file": "pala_shield_bash_00.png",
+          "width": 143,
+          "height": 117,
+          "anchorX": 73,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 26,
+            "y": 1785,
+            "w": 143,
+            "h": 117
+          }
+        },
+        {
+          "file": "pala_shield_bash_01.png",
+          "width": 149,
+          "height": 120,
+          "anchorX": 55,
+          "anchorY": 118,
+          "sourceBox": {
+            "x": 218,
+            "y": 1782,
+            "w": 149,
+            "h": 120
+          }
+        },
+        {
+          "file": "pala_shield_bash_02.png",
+          "width": 163,
+          "height": 119,
+          "anchorX": 78,
+          "anchorY": 117,
+          "sourceBox": {
+            "x": 398,
+            "y": 1783,
+            "w": 163,
+            "h": 119
+          }
+        },
+        {
+          "file": "pala_shield_bash_03.png",
+          "width": 203,
+          "height": 147,
+          "anchorX": 91,
+          "anchorY": 135,
+          "sourceBox": {
+            "x": 572,
+            "y": 1765,
+            "w": 203,
+            "h": 147
+          }
+        },
+        {
+          "file": "pala_shield_bash_04.png",
+          "width": 354,
+          "height": 123,
+          "anchorX": 60,
+          "anchorY": 121,
+          "sourceBox": {
+            "x": 798,
+            "y": 1779,
+            "w": 354,
+            "h": 123
+          }
+        },
+        {
+          "file": "pala_shield_bash_05.png",
+          "width": 133,
+          "height": 116,
+          "anchorX": 55,
+          "anchorY": 114,
+          "sourceBox": {
+            "x": 1212,
+            "y": 1786,
+            "w": 133,
+            "h": 116
+          }
+        }
+      ],
+      "releaseFrame": 4
+    },
+    "pala_holy_jump": {
+      "fps": 11,
+      "loop": false,
+      "frames": [
+        {
+          "file": "pala_holy_jump_00.png",
+          "width": 140,
+          "height": 133,
+          "anchorX": 80,
+          "anchorY": 131,
+          "sourceBox": {
+            "x": 21,
+            "y": 1971,
+            "w": 140,
+            "h": 133
+          }
+        },
+        {
+          "file": "pala_holy_jump_01.png",
+          "width": 103,
+          "height": 158,
+          "anchorX": 60,
+          "anchorY": 156,
+          "sourceBox": {
+            "x": 229,
+            "y": 1946,
+            "w": 103,
+            "h": 158
+          }
+        },
+        {
+          "file": "pala_holy_jump_02.png",
+          "width": 105,
+          "height": 158,
+          "anchorX": 63,
+          "anchorY": 156,
+          "sourceBox": {
+            "x": 426,
+            "y": 1946,
+            "w": 105,
+            "h": 158
+          }
+        },
+        {
+          "file": "pala_holy_jump_03.png",
+          "width": 175,
+          "height": 175,
+          "anchorX": 66,
+          "anchorY": 157,
+          "sourceBox": {
+            "x": 593,
+            "y": 1945,
+            "w": 175,
+            "h": 175
+          }
+        },
+        {
+          "file": "pala_holy_jump_04.png",
+          "width": 196,
+          "height": 173,
+          "anchorX": 66,
+          "anchorY": 157,
+          "sourceBox": {
+            "x": 779,
+            "y": 1945,
+            "w": 196,
+            "h": 173
+          }
+        },
+        {
+          "file": "pala_holy_jump_05.png",
+          "width": 133,
+          "height": 117,
+          "anchorX": 55,
+          "anchorY": 115,
+          "sourceBox": {
+            "x": 1211,
+            "y": 1987,
+            "w": 133,
+            "h": 117
+          }
+        }
+      ],
+      "releaseFrame": 4
+    },
+    "pala_immortal": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "pala_immortal_00.png",
+          "width": 150,
+          "height": 178,
+          "anchorX": 81,
+          "anchorY": 176,
+          "sourceBox": {
+            "x": 21,
+            "y": 2140,
+            "w": 150,
+            "h": 178
+          }
+        },
+        {
+          "file": "pala_immortal_01.png",
+          "width": 181,
+          "height": 192,
+          "anchorX": 86,
+          "anchorY": 176,
+          "sourceBox": {
+            "x": 201,
+            "y": 2140,
+            "w": 181,
+            "h": 192
+          }
+        },
+        {
+          "file": "pala_immortal_02.png",
+          "width": 168,
+          "height": 158,
+          "anchorX": 83,
+          "anchorY": 156,
+          "sourceBox": {
+            "x": 403,
+            "y": 2160,
+            "w": 168,
+            "h": 158
+          }
+        },
+        {
+          "file": "pala_immortal_03.png",
+          "width": 199,
+          "height": 182,
+          "anchorX": 91,
+          "anchorY": 163,
+          "sourceBox": {
+            "x": 581,
+            "y": 2153,
+            "w": 199,
+            "h": 182
+          }
+        },
+        {
+          "file": "pala_immortal_04.png",
+          "width": 181,
+          "height": 170,
+          "anchorX": 89,
+          "anchorY": 163,
+          "sourceBox": {
+            "x": 784,
+            "y": 2153,
+            "w": 181,
+            "h": 170
+          }
+        },
+        {
+          "file": "pala_immortal_05.png",
+          "width": 190,
+          "height": 172,
+          "anchorX": 92,
+          "anchorY": 163,
+          "sourceBox": {
+            "x": 976,
+            "y": 2153,
+            "w": 190,
+            "h": 172
+          }
+        },
+        {
+          "file": "pala_immortal_06.png",
+          "width": 145,
+          "height": 133,
+          "anchorX": 60,
+          "anchorY": 130,
+          "sourceBox": {
+            "x": 1206,
+            "y": 2186,
+            "w": 145,
+            "h": 133
+          }
+        },
+        {
+          "file": "pala_immortal_07.png",
+          "width": 144,
+          "height": 126,
+          "anchorX": 64,
+          "anchorY": 120,
+          "sourceBox": {
+            "x": 1401,
+            "y": 2196,
+            "w": 144,
+            "h": 126
+          }
+        }
+      ],
+      "releaseFrame": 3
+    }
+  },
+  "effects": {
+    "pala_earth_wave": {
+      "fps": 12,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_pala_earth_wave_00.png",
+          "width": 184,
+          "height": 102,
+          "anchorX": 92,
+          "anchorY": 86,
+          "sourceBox": {
+            "x": 588,
+            "y": 1426,
+            "w": 184,
+            "h": 102
+          }
+        },
+        {
+          "file": "fx_pala_earth_wave_01.png",
+          "width": 192,
+          "height": 120,
+          "anchorX": 96,
+          "anchorY": 101,
+          "sourceBox": {
+            "x": 780,
+            "y": 1404,
+            "w": 192,
+            "h": 120
+          }
+        },
+        {
+          "file": "fx_pala_earth_wave_02.png",
+          "width": 194,
+          "height": 139,
+          "anchorX": 97,
+          "anchorY": 117,
+          "sourceBox": {
+            "x": 975,
+            "y": 1385,
+            "w": 194,
+            "h": 139
+          }
+        },
+        {
+          "file": "fx_pala_earth_wave_03.png",
+          "width": 192,
+          "height": 127,
+          "anchorX": 96,
+          "anchorY": 107,
+          "sourceBox": {
+            "x": 1170,
+            "y": 1397,
+            "w": 192,
+            "h": 127
+          }
+        },
+        {
+          "file": "fx_pala_earth_wave_04.png",
+          "width": 192,
+          "height": 97,
+          "anchorX": 96,
+          "anchorY": 81,
+          "sourceBox": {
+            "x": 1364,
+            "y": 1427,
+            "w": 192,
+            "h": 97
+          }
+        },
+        {
+          "file": "fx_pala_earth_wave_05.png",
+          "width": 192,
+          "height": 65,
+          "anchorX": 96,
+          "anchorY": 55,
+          "sourceBox": {
+            "x": 1559,
+            "y": 1459,
+            "w": 192,
+            "h": 65
+          }
+        }
+      ]
+    },
+    "pala_holy_jump": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_pala_holy_jump_00.png",
+          "width": 194,
+          "height": 173,
+          "anchorX": 97,
+          "anchorY": 147,
+          "sourceBox": {
+            "x": 976,
+            "y": 1945,
+            "w": 194,
+            "h": 173
+          }
+        }
+      ]
+    }
+  }
+}

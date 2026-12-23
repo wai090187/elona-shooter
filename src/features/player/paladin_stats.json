@@ -1,0 +1,96 @@
+{
+  "id": "paladin_hero",
+  "displayName": "Holy Paladin",
+  "armorType": "heavy",
+  "damageType": "crush",
+  "maxHp": 240,
+  "baseDamage": 14,
+  "critChancePercent": 6,
+  "critDamagePercent": 150,
+  "dodgeChancePercent": 0,
+  "expBase": 100,
+  "expGrowthPercent": 10,
+  "dropChancePercent": 10,
+  "moveSpeed": 165,
+  "meleeRange": 62,
+  "moveRangePercent": 75,
+  "jumpVelocity": 350,
+  "gravity": 1100,
+  "facing": -1,
+  "spriteScale": 0.52,
+  "attackCooldown": 0.72,
+  "usesAmmo": false,
+  "stationaryPost": false,
+  "levelPassive": {
+    "kind": "damage_reduction",
+    "perLevel": 1,
+    "maxLevels": 20
+  },
+  "skills": {
+    "shoot": {
+      "label": "Holy Smash",
+      "hotkey": "J",
+      "cooldown": 0.72,
+      "projectileType": "pala_normal",
+      "damageType": "crush",
+      "damagePercent": 100,
+      "damage": 14,
+      "maxTargets": 4,
+      "stunDuration": 0.5
+    },
+    "pala_earth_wave": {
+      "label": "Earth Wave",
+      "hotkey": "1",
+      "cooldown": 7,
+      "projectileType": "pala_earth_wave",
+      "damageType": "crush",
+      "damagePercent": 230,
+      "damage": 32,
+      "knockbackX": 140
+    },
+    "pala_shield": {
+      "label": "Holy Aegis",
+      "hotkey": "2",
+      "cooldown": 10,
+      "projectileType": "pala_shield",
+      "damageType": "magic",
+      "damagePercent": 450,
+      "damage": 63,
+      "buffPercent": 40,
+      "buffDuration": 6
+    },
+    "pala_shield_bash": {
+      "label": "Shield Bash",
+      "hotkey": "3",
+      "cooldown": 9,
+      "projectileType": "pala_shield_bash",
+      "damageType": "crush",
+      "damagePercent": 260,
+      "damage": 36,
+      "dashDistance": 88,
+      "knockbackX": 40,
+      "stunDuration": 2
+    },
+    "pala_holy_jump": {
+      "label": "Holy Jump",
+      "hotkey": "4",
+      "cooldown": 12,
+      "projectileType": "pala_holy_jump",
+      "damageType": "crush",
+      "damagePercent": 360,
+      "damage": 50,
+      "dashDistance": 120,
+      "stunDuration": 1
+    },
+    "pala_immortal": {
+      "label": "Immortal Guardian",
+      "hotkey": "5",
+      "cooldown": 24,
+      "projectileType": "pala_immortal",
+      "damageType": "magic",
+      "damagePercent": 100,
+      "damage": 14,
+      "buffDuration": 4
+    }
+  }
+}

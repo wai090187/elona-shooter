@@ -621,6 +621,52 @@
         }
       ],
       "releaseFrame": 2
+    },
+    "monk_revive": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        {
+          "file": "monk_revive_00.png",
+          "width": 180,
+          "height": 245,
+          "anchorX": 68,
+          "anchorY": 235,
+          "sourceBox": {
+            "x": 11,
+            "y": 0,
+            "w": 53,
+            "h": 72
+          }
+        },
+        {
+          "file": "monk_revive_01.png",
+          "width": 214,
+          "height": 218,
+          "anchorX": 102,
+          "anchorY": 207,
+          "sourceBox": {
+            "x": 64,
+            "y": 5,
+            "w": 63,
+            "h": 64
+          }
+        },
+        {
+          "file": "monk_revive_02.png",
+          "width": 201,
+          "height": 184,
+          "anchorX": 92,
+          "anchorY": 153,
+          "sourceBox": {
+            "x": 131,
+            "y": 20,
+            "w": 59,
+            "h": 54
+          }
+        }
+      ],
+      "releaseFrame": 2
     }
   },
   "effects": {
@@ -904,6 +950,77 @@
             "y": 2139,
             "w": 199,
             "h": 196
+          }
+        }
+      ]
+    },
+    "monk_revive": {
+      "fps": 9,
+      "loop": false,
+      "frames": [
+        {
+          "file": "fx_revive_00.png",
+          "width": 211,
+          "height": 252,
+          "anchorX": 105,
+          "anchorY": 228,
+          "sourceBox": {
+            "x": 192,
+            "y": 0,
+            "w": 62,
+            "h": 74
+          }
+        },
+        {
+          "file": "fx_revive_01.png",
+          "width": 197,
+          "height": 252,
+          "anchorX": 99,
+          "anchorY": 228,
+          "sourceBox": {
+            "x": 257,
+            "y": 0,
+            "w": 58,
+            "h": 74
+          }
+        },
+        {
+          "file": "fx_revive_02.png",
+          "width": 218,
+          "height": 248,
+          "anchorX": 109,
+          "anchorY": 224,
+          "sourceBox": {
+            "x": 317,
+            "y": 1,
+            "w": 64,
+            "h": 73
+          }
+        },
+        {
+          "file": "fx_revive_03.png",
+          "width": 194,
+          "height": 221,
+          "anchorX": 99,
+          "anchorY": 201,
+          "sourceBox": {
+            "x": 383,
+            "y": 9,
+            "w": 57,
+            "h": 65
+          }
+        },
+        {
+          "file": "fx_revive_04.png",
+          "width": 194,
+          "height": 197,
+          "anchorX": 99,
+          "anchorY": 177,
+          "sourceBox": {
+            "x": 446,
+            "y": 16,
+            "w": 57,
+            "h": 58
           }
         }
       ]

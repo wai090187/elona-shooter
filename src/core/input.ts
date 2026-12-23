@@ -1,5 +1,6 @@
 import type { EventBus } from '../shared/event_bus';
 import type { HeroClass, PlayerActionState } from '../shared/types';
+import { HERO_KEY_BINDINGS } from './input_bindings';
 
 export class InputController {
   private readonly bus: EventBus;
@@ -51,52 +52,12 @@ export class InputController {
 
     if (event.repeat) return;
 
-    const archerActions: Record<string, PlayerActionState> = {
-      KeyJ: 'shoot',
-      Digit1: 'skill_ice_pierce',
-      Digit2: 'skill_ice_rain',
-      Digit3: 'skill_fire_phoenix',
-      Digit4: 'skill_wind_volley',
-      Digit5: 'skill_light_beam',
-      KeyH: 'hurt',
-      KeyK: 'death',
-    };
-
-    const gunnerActions: Record<string, PlayerActionState> = {
-      KeyJ: 'shoot',
-      Digit1: 'gun_pierce_recoil',
-      Digit2: 'gun_bazooka',
-      Digit3: 'gun_shotgun',
-      Digit4: 'gun_flamethrower',
-      Digit5: 'gun_grenade_trio',
-      KeyH: 'hurt',
-      KeyK: 'death',
-    };
-
-    const swordmanActions: Record<string, PlayerActionState> = {
-      KeyJ: 'shoot',
-      Digit1: 'sword_fire',
-      Digit2: 'sword_tornado',
-      Digit3: 'sword_lightning',
-      Digit4: 'sword_wave',
-      Digit5: 'sword_pillar',
-      KeyH: 'hurt',
-      KeyK: 'death',
-    };
-
-    const monkActions: Record<string, PlayerActionState> = {
-      KeyJ: 'monk_heal_single',
-      Digit1: 'monk_heal_single',
-      Digit2: 'monk_shield_single',
-      Digit3: 'monk_buff_damage',
-      Digit4: 'monk_heal_all',
-      KeyH: 'hurt',
-      KeyK: 'death',
-    };
+    const isMeleeMovable =
+      this.activeHeroClass === 'swordman' || this.activeHeroClass === 'paladin';
 
     if (
       code === 'Space' ||
-      (this.activeHeroClass !== 'swordman' &&
+      (!isMeleeMovable &&
         this.activeHeroClass !== 'monk' &&
         (code === 'KeyW' || code === 'ArrowUp'))
     ) {
@@ -106,7 +67,7 @@ export class InputController {
     }
 
     if (
-      this.activeHeroClass === 'swordman' &&
+      isMeleeMovable &&
       (code === 'KeyW' || code === 'KeyS' || code === 'ArrowUp' || code === 'ArrowDown')
     ) {
       event.preventDefault();
@@ -118,15 +79,7 @@ export class InputController {
       return;
     }
 
-    const actionMap =
-      this.activeHeroClass === 'gunner'
-        ? gunnerActions
-        : this.activeHeroClass === 'swordman'
-        ? swordmanActions
-        : this.activeHeroClass === 'monk'
-        ? monkActions
-        : archerActions;
-    const mapped = actionMap[code];
+    const mapped = HERO_KEY_BINDINGS[this.activeHeroClass][code];
     if (mapped) {
       event.preventDefault();
       this.bus.emit('input:action', { action: mapped });

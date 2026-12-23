@@ -10,17 +10,19 @@
   "barricadeX": 1036,
   "spawnX": -36,
   "progression": {
-    "totalMaps": 20,
+    "totalMaps": 40,
     "baseMonsterCount": 20,
     "mapGrowthPercent": 20,
     "fixedPhasesPerMap": 3,
     "phaseBreakSeconds": 3,
     "bossEveryMaps": 10,
-    "dropChance": 0.05,
+    "dropChance": 0.1,
     "castleMaxHp": 50,
     "heroReviveSeconds": 10,
     "heroReviveHpPercent": 50,
-    "showUnselectedHeroInfo": true
+    "showUnselectedHeroInfo": true,
+    "autoSkillFailChancePercent": 50,
+    "autoTestRun": false
   },
   "targetDummy": {
     "maxHp": 180,

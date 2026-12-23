@@ -6,7 +6,7 @@ import type {
 import { matchesSearchQuery } from '../settings_filter_bar';
 import { SkillCardSection } from './skill_card_section';
 
-type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+type HeroKey = 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage';
 
 interface HeroSkillsSectionProps {
   heroKey: HeroKey;

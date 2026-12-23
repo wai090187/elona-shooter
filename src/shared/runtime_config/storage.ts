@@ -44,7 +44,7 @@ export function getRuntimeDefaultConfig(): RuntimeGameConfig {
 }
 
 export function getRuntimeUnitStats(kind: EnemyKind): EnemyStats {
-  if (kind === 'slime_boss' || kind === 'ghost_blade') {
+  if (kind === 'slime_boss' || kind === 'ghost_blade' || kind === 'king_boss') {
     return runtimeConfig.bosses[kind];
   }
   return runtimeConfig.monsters[kind];
@@ -56,12 +56,16 @@ export function applyRuntimeConfig(next: RuntimeGameConfig): void {
   runtimeConfig.gunner = fresh.gunner;
   runtimeConfig.swordman = fresh.swordman;
   runtimeConfig.monk = fresh.monk;
+  runtimeConfig.mage = fresh.mage;
+  runtimeConfig.paladin = fresh.paladin;
   runtimeConfig.passives = fresh.passives;
   runtimeConfig.projectiles = fresh.projectiles;
   runtimeConfig.monsters = fresh.monsters;
   runtimeConfig.bosses = fresh.bosses;
   runtimeConfig.progression = fresh.progression;
   runtimeConfig.scaling = fresh.scaling;
+  runtimeConfig.castle = fresh.castle;
+  runtimeConfig.mercenaries = fresh.mercenaries;
   runtimeConfig.armorMatrix = fresh.armorMatrix;
   setActiveArmorMatrix(fresh.armorMatrix);
 
@@ -121,29 +125,4 @@ export function resetRuntimeConfigToFactoryDefaults(): RuntimeGameConfig {
   return getRuntimeConfigSnapshot();
 }
 
-export function parseImportedRuntimeConfig(jsonText: string): RuntimeGameConfig {
-  const parsed: unknown = JSON.parse(jsonText);
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('File JSON không hợp lệ.');
-  }
-  const obj = parsed as Record<string, unknown>;
-  const knownKeys = [
-    'archer',
-    'gunner',
-    'swordman',
-    'monk',
-    'passives',
-    'projectiles',
-    'monsters',
-    'bosses',
-    'progression',
-    'armorMatrix',
-  ];
-  const hasKnownSection = knownKeys.some(
-    (k) => obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k])
-  );
-  if (!hasKnownSection) {
-    throw new Error('File JSON không đúng định dạng cấu hình game.');
-  }
-  return normalizeRuntimeConfig(parsed);
-}
+export { parseImportedRuntimeConfig } from './storage_io';

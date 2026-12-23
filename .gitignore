@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+.claude/.repo_map_dirty
+.claude/.repo_map_lookup_state.json

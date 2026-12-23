@@ -1,36 +1,16 @@
-import { BOSS_TIER_ORDER, MONSTER_TIER_ORDER } from './defaults';
+import { BOSS_TIER_ORDER } from './defaults';
 import type { RuntimeGameConfig } from './types';
 
-export function recalculateMonsterTierHps(
-  config: RuntimeGameConfig,
-  baseHp: number,
-  growthPercent: number
-): RuntimeGameConfig {
-  const safeBase = Math.max(1, Math.round(baseHp));
-  const safeGrowth = Math.max(0, growthPercent);
-  const nextMonsters = { ...config.monsters };
-  let prevHp = safeBase;
-
-  MONSTER_TIER_ORDER.forEach((kind, index) => {
-    const hp =
-      index === 0 ? safeBase : Math.max(1, Math.round(prevHp * (1 + safeGrowth / 100)));
-    prevHp = hp;
-    nextMonsters[kind] = {
-      ...nextMonsters[kind],
-      maxHp: hp,
-    };
-  });
-
-  return {
-    ...config,
-    scaling: {
-      ...config.scaling,
-      monsterBaseHp: safeBase,
-      monsterTierGrowthPercent: safeGrowth,
-    },
-    monsters: nextMonsters,
-  };
-}
+export {
+  clampMaxMonsterTiers,
+  computeMonsterHpForTier,
+  getMonsterTier,
+  getSortedMonsterKindsByTier,
+  recalculateMonsterTierHps,
+  resetMonsterHpToTier,
+  setMaxMonsterTiers,
+  updateMonsterTier,
+} from './monster_tiers';
 
 export function recalculateBossTierHps(
   config: RuntimeGameConfig,
@@ -50,10 +30,7 @@ export function recalculateBossTierHps(
         ? safeBase
         : Math.max(1, Math.round(prevHp * (1 + safeGrowth / 100) + index * safeBonus));
     prevHp = hp;
-    nextBosses[kind] = {
-      ...nextBosses[kind],
-      maxHp: hp,
-    };
+    nextBosses[kind] = { ...nextBosses[kind], maxHp: hp };
   });
 
   return {

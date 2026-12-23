@@ -1,10 +1,12 @@
 export type FacingDirection = -1 | 1;
 
+export type GameSpeedMultiplier = 1 | 1.5 | 2 | 3;
+
 export type ArmorType = 'light' | 'medium' | 'heavy';
 
 export type DamageType = 'slash' | 'thrust' | 'crush' | 'magic';
 
-export type HeroClass = 'archer' | 'gunner' | 'swordman' | 'monk';
+export type HeroClass = 'archer' | 'gunner' | 'swordman' | 'monk' | 'mage' | 'paladin';
 
 export type HeroSlotId =
   | 'tower'
@@ -16,7 +18,16 @@ export type HeroSlotId =
   | 'melee_0'
   | 'melee_1';
 
-export type TeamPassiveId = 'cook' | 'insurance' | 'rich' | 'heal' | 'shield';
+export type TeamPassiveId =
+  | 'cook'
+  | 'insurance'
+  | 'rich'
+  | 'heal'
+  | 'shield'
+  | 'focus'
+  | 'defender'
+  | 'threat'
+  | 'reflect';
 
 export type PersonalPassiveId = 'damage' | 'speed' | 'reloading' | 'ammo';
 
@@ -38,6 +49,7 @@ export type PlayerActionState =
   | 'gun_shotgun'
   | 'gun_flamethrower'
   | 'gun_grenade_trio'
+  | 'gun_gravity_cannon'
   | 'reload'
   | 'sword_fire'
   | 'sword_tornado'
@@ -47,7 +59,18 @@ export type PlayerActionState =
   | 'monk_heal_single'
   | 'monk_shield_single'
   | 'monk_buff_damage'
-  | 'monk_heal_all';
+  | 'monk_heal_all'
+  | 'monk_revive'
+  | 'mage_beam'
+  | 'mage_lightning_chain'
+  | 'mage_frozen'
+  | 'mage_flame'
+  | 'mage_lightning_strike'
+  | 'pala_earth_wave'
+  | 'pala_shield'
+  | 'pala_shield_bash'
+  | 'pala_holy_jump'
+  | 'pala_immortal';
 
 export type ProjectileKind =
   | 'arrow'
@@ -62,6 +85,7 @@ export type ProjectileKind =
   | 'shotgun_pellet'
   | 'flamethrower_flame'
   | 'grenade'
+  | 'gravity_cannon'
   | 'sword_slash'
   | 'sword_fire'
   | 'sword_tornado'
@@ -71,54 +95,21 @@ export type ProjectileKind =
   | 'monk_heal_single'
   | 'monk_shield_single'
   | 'monk_buff_damage'
-  | 'monk_heal_all';
-
-export interface SpriteFrameMeta {
-  file: string;
-  width: number;
-  height: number;
-  anchorX: number;
-  anchorY: number;
-  sourceBox?: { x: number; y: number; w: number; h: number };
-}
-
-export interface AnimationClipMeta {
-  fps: number;
-  loop: boolean;
-  releaseFrame?: number;
-  muzzleOffset?: { x: number; y: number };
-  frames: SpriteFrameMeta[];
-}
+  | 'monk_heal_all'
+  | 'monk_revive'
+  | 'mage_bolt'
+  | 'mage_beam'
+  | 'mage_lightning_chain'
+  | 'mage_frozen'
+  | 'mage_flame'
+  | 'mage_lightning_strike'
+  | 'pala_normal'
+  | 'pala_earth_wave'
+  | 'pala_shield'
+  | 'pala_shield_bash'
+  | 'pala_holy_jump'
+  | 'pala_immortal';
 
 export type MonkBuffKind = 'monk_shield_single' | 'monk_buff_damage' | 'monk_heal_all';
 
-export interface HeroSummary {
-  id: string;
-  heroClass: HeroClass;
-  slotId: HeroSlotId;
-  x: number;
-  y: number;
-  hp: number;
-  maxHp: number;
-  shield: number;
-  maxShield: number;
-  level: number;
-  exp: number;
-  expToNextLevel: number;
-  ammo: number;
-  maxAmmo: number;
-  reloadRemaining: number;
-  reloadTotal: number;
-  usesAmmo: boolean;
-  reviveRemaining: number;
-  reviveTotal: number;
-  damageBuffPercent?: number;
-  damageBuffRemaining?: number;
-  shieldBuffRemaining?: number;
-  healBuffRemaining?: number;
-  healBuffPerSec?: number;
-  activeVisualBuff?: MonkBuffKind | null;
-  personalPassives: Record<PersonalPassiveId, number>;
-  state: PlayerActionState;
-  cooldowns: Record<string, number>;
-}
+export type { AnimationClipMeta, HeroSummary, SpriteFrameMeta } from './hero_summary_types';

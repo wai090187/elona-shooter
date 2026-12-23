@@ -1,0 +1,23 @@
+{
+  "id": "healer",
+  "displayName": "Healer",
+  "tier": 8,
+  "armorType": "light",
+  "damageType": "magic",
+  "dodgeChancePercent": 0,
+  "maxHp": 35,
+  "speed": 62,
+  "damage": 2,
+  "attackInterval": 2.4,
+  "radius": 18,
+  "spriteScale": 0.44,
+  "hoverHeight": 0,
+  "attackRangeX": 520,
+  "healInterval": 3.0,
+  "healAmount": 18,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 12,
+  "weakSpotOffsetY": 22,
+  "weakSpotRadius": 10,
+  "goldReward": 32
+}

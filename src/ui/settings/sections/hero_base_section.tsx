@@ -7,7 +7,7 @@ import {
 import type { HeroStatsConfig } from '../../../shared/runtime_config';
 import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
 
-type HeroKey = 'archer' | 'gunner' | 'swordman' | 'monk';
+type HeroKey = 'archer' | 'gunner' | 'swordman' | 'paladin' | 'monk' | 'mage';
 
 const ARMOR_OPTIONS = ARMOR_TYPES.map((value) => ({ value, label: ARMOR_LABELS[value] }));
 const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
@@ -72,6 +72,15 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
             onUpdateHero(heroKey, { critDamagePercent: Math.max(100, val) })
           }
         />
+        <NumberInput
+          label="Tỷ lệ né tránh (%)"
+          value={hero.dodgeChancePercent ?? 0}
+          step={1}
+          min={0}
+          onChange={(val) =>
+            onUpdateHero(heroKey, { dodgeChancePercent: Math.max(0, Math.min(100, val)) })
+          }
+        />
         {heroKey !== 'monk' && (
           <NumberInput
             label="Cooldown đánh thường (s)"
@@ -79,6 +88,17 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
             step={0.05}
             min={0.05}
             onChange={(val) => onUpdateHero(heroKey, { attackCooldown: val })}
+          />
+        )}
+        {(heroKey === 'archer' || heroKey === 'gunner' || heroKey === 'mage') && (
+          <NumberInput
+            label="Tầm bay xa đạn thường (px)"
+            value={hero.normalRange ?? (heroKey === 'gunner' ? 747 : heroKey === 'mage' ? 1050 : 1150)}
+            step={20}
+            min={80}
+            onChange={(val) =>
+              onUpdateHero(heroKey, { normalRange: Math.max(80, Math.round(val)) })
+            }
           />
         )}
         {heroKey === 'gunner' && (
@@ -98,7 +118,7 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
             />
           </>
         )}
-        {heroKey === 'swordman' && (
+        {(heroKey === 'swordman' || heroKey === 'paladin') && (
           <>
             <NumberInput
               label="Tốc độ di chuyển"
@@ -113,6 +133,13 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
               step={4}
               min={36}
               onChange={(val) => onUpdateHero(heroKey, { meleeRange: val })}
+            />
+            <NumberInput
+              label="Tầm di chuyển (% map)"
+              value={hero.moveRangePercent ?? (heroKey === 'paladin' ? 75 : 67)}
+              step={1}
+              min={20}
+              onChange={(val) => onUpdateHero(heroKey, { moveRangePercent: Math.max(20, Math.min(100, Math.round(val))) })}
             />
           </>
         )}
