@@ -35,6 +35,13 @@ export interface GameEvents extends PlayerAndInputEvents, CombatAndEconomyEvents
     attackerX?: number;
     targetHeroId?: string;
     hitsWall?: boolean;
+    pierceHeroes?: number;
+    splashRadius?: number;
+    ignoresHeavyArmor?: boolean;
+    isReflect?: boolean;
+    stunDuration?: number;
+    dotDps?: number;
+    dotDuration?: number;
   };
   'level:castle_updated': { hp: number; maxHp: number; defeated: boolean };
   'level:castle_damaged': { damage: number; hp: number; maxHp: number; x: number; y: number };
@@ -76,9 +83,19 @@ export interface GameEvents extends PlayerAndInputEvents, CombatAndEconomyEvents
     laneY?: number;
     targetHeroId?: string;
     hitsWall?: boolean;
+    ignoresHeavyArmor?: boolean;
+    pierceAllHeroesToWall?: boolean;
     damage: number;
     damageType?: DamageType;
     speed: number;
+    splashRadius?: number;
+    dotDps?: number;
+    dotDuration?: number;
+  };
+  'enemy:healed': { targetId: number; x: number; y: number; amount: number };
+  'enemy:piercing_bolt_tick': {
+    attackerId?: number; prevX: number; nextX: number; laneY: number;
+    damage: number; damageType: DamageType; ignoresHeavyArmor?: boolean; hitHeroIds: Set<string>;
   };
   'enemy:boss_attacked': {
     kind: BossKind;

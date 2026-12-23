@@ -13,7 +13,7 @@ import { applyHeroFlatHeal, applyHeroFlatShield, applyHeroHealFraction, applyHer
 import { bindStandardHeroEvents } from './shared/hero_event_bindings';
 import { rollAutoSkillMisfire, tryAutoSkillWithFallback } from './shared/hero_auto_skill';
 import { buildHeroSnapshot, buildHeroSummary, emitHeroStateChanged } from './shared/hero_state_snapshots';
-import { clampMeleeX, clampMeleeY, findMeleeTargetInReach, selectMeleePursuitTarget, stepMeleeLocomotion, type MeleeLocomotionState } from './shared/melee_movement';
+import { clampMeleeX, clampMeleeY, findMeleeTargetInReach, getMeleeMinX, selectMeleePursuitTarget, stepMeleeLocomotion, type MeleeLocomotionState } from './shared/melee_movement';
 import type { SavedHeroState } from '../../shared/save_types'; import { restoreHeroActorSaveState } from './shared/hero_save_ops'; import type { PlayerSnapshot } from './shared/player_snapshot';
 
 export class PaladinPlayer {
@@ -29,7 +29,7 @@ export class PaladinPlayer {
 
   constructor(bus: EventBus, _stageWidth: number, groundY: number, spawnX: number, id = 'main_paladin_1', slotId: HeroSlotId = 'ground_0') {
     this.id = id; this.slotId = slotId; this.bus = bus;
-    const cx = clampMeleeX(spawnX); const cy = clampMeleeY(groundY);
+    const cx = clampMeleeX(spawnX, getMeleeMinX('paladin')); const cy = clampMeleeY(groundY);
     this.s = createHeroActorState({
       id, heroClass: 'paladin', slotId, spawnX: cx, groundY: cy, facing: runtimeConfig.paladin.facing as -1 | 1,
       maxHp: runtimeConfig.paladin.maxHp, expBase: runtimeConfig.paladin.expBase ?? 100, spriteScale: runtimeConfig.paladin.spriteScale,
@@ -53,8 +53,8 @@ export class PaladinPlayer {
   dispose(): void { for (const u of this.unsubscribers) u(); this.unsubscribers = []; }
   getMeleeRange(): number { return Math.max(30, getEffectiveHeroMeleeRange('paladin')); }
   setFocused(focused: boolean): void { if (!focused) { this.move.ax = 0; this.move.ay = 0; } setHeroFocusedState(this.s, focused, () => this.emitStateChanged()); }
-  setPosition(slotId: HeroSlotId, x: number, y: number): void { const cx = clampMeleeX(x); const cy = clampMeleeY(y); this.slotId = slotId; this.s.slotId = slotId; this.s.spawnX = cx; this.s.groundY = cy; this.s.x = cx; this.move.target = null; if (this.s.vy === 0) this.s.y = cy; }
-  moveTo(x: number, y: number): void { if (this.s.hp > 0) this.move.target = { x: clampMeleeX(x), y: clampMeleeY(y) }; }
+  setPosition(slotId: HeroSlotId, x: number, y: number): void { const cx = clampMeleeX(x, getMeleeMinX('paladin')); const cy = clampMeleeY(y); this.slotId = slotId; this.s.slotId = slotId; this.s.spawnX = cx; this.s.groundY = cy; this.s.x = cx; this.move.target = null; if (this.s.vy === 0) this.s.y = cy; }
+  moveTo(x: number, y: number): void { if (this.s.hp > 0) this.move.target = { x: clampMeleeX(x, getMeleeMinX('paladin')), y: clampMeleeY(y) }; }
   setExpMultiplier(mult: number): void { this.s.expMultiplier = Math.max(1, mult); }
   upgradePersonalPassive(id: PersonalPassiveId): boolean { return upgradeHeroPersonalPassive(this.s, id, () => this.emitStateChanged()); }
   upgradeSkillLevel(k: string): boolean { return upgradeHeroSkillLevel(this.s, k, () => this.emitStateChanged()); }
@@ -75,13 +75,13 @@ export class PaladinPlayer {
     tickHeroCooldowns(this.s.cooldowns, dt);
     if (this.s.hitFlashTimer > 0) this.s.hitFlashTimer = Math.max(0, this.s.hitFlashTimer - dt);
     stepHeroBuffUpdate(this.bus, this.id, this.s.x, this.s.groundY, dt, this.s, () => this.emitStateChanged());
-    if (this.dash.bashRem > 0 && this.s.state === 'pala_shield_bash') { const sd = Math.min(dt, this.dash.bashRem); this.dash.bashRem = Math.max(0, this.dash.bashRem - sd); this.s.x = clampMeleeX(this.s.x + this.dash.bashVx * sd); }
-    if (this.dash.holyJumpVx !== 0 && (this.s.y < this.s.groundY || this.s.vy < 0)) this.s.x = clampMeleeX(this.s.x + this.dash.holyJumpVx * dt);
+    if (this.dash.bashRem > 0 && this.s.state === 'pala_shield_bash') { const sd = Math.min(dt, this.dash.bashRem); this.dash.bashRem = Math.max(0, this.dash.bashRem - sd); this.s.x = clampMeleeX(this.s.x + this.dash.bashVx * sd, getMeleeMinX('paladin')); }
+    if (this.dash.holyJumpVx !== 0 && (this.s.y < this.s.groundY || this.s.vy < 0)) this.s.x = clampMeleeX(this.s.x + this.dash.holyJumpVx * dt, getMeleeMinX('paladin'));
     if (stepHeroVerticalPhysics(this.s, dt, runtimeConfig.paladin.gravity ?? 1100, () => this.enterState('idle'), () => { this.dash.holyJumpVx = 0; })) { this.revive(runtimeConfig.progression.heroReviveHpPercent ?? 50); return; }
     if (this.s.hp > 0) {
       const isAttacking = PALADIN_ATTACK_STATES.has(this.s.state);
       const loco: MeleeLocomotionState = { x: this.s.x, y: this.s.y, groundY: this.s.groundY, vy: this.s.vy, facing: this.s.facing, state: this.s.state, moveAxisX: this.move.ax, moveAxisY: this.move.ay, manualMoveTarget: this.move.target, pursuitTargetId: this.move.pursuitId };
-      const { isMoving } = stepMeleeLocomotion({ m: loco, dt, speed: getEffectiveHeroMoveSpeed('paladin') * (1 + 0.03 * this.s.personalPassives.speed), meleeRange: this.getMeleeRange(), autoFire: this.s.autoFire, isFocusedHero: this.s.isFocusedHero, isAttacking, activeTargets: this.s.activeTargets });
+      const minX = getMeleeMinX('paladin'); const { isMoving } = stepMeleeLocomotion({ m: loco, dt, speed: getEffectiveHeroMoveSpeed('paladin') * (1 + 0.03 * this.s.personalPassives.speed), meleeRange: this.getMeleeRange(), autoFire: this.s.autoFire, isFocusedHero: this.s.isFocusedHero, isAttacking, activeTargets: this.s.activeTargets, minX, minTargetX: minX });
       Object.assign(this.s, { x: loco.x, y: loco.y, groundY: loco.groundY, facing: loco.facing }); this.move.target = loco.manualMoveTarget; this.move.pursuitId = loco.pursuitTargetId;
       if (!isAttacking && this.s.state !== 'jump' && this.s.state !== 'hurt') { if (isMoving && this.s.state !== 'move') this.enterState('move'); else if (!isMoving && this.s.state === 'move') this.enterState('idle'); }
       const meleeTarget = findMeleeTargetInReach(this.s.x, this.s.groundY, this.getMeleeRange(), this.s.activeTargets, this.move.pursuitId);
@@ -133,7 +133,7 @@ export class PaladinPlayer {
     const speedMult = PALADIN_ATTACK_STATES.has(this.s.state) ? 1 + ((runtimeConfig.passives.personal.speed.stepPercent ?? 5) / 100) * this.s.personalPassives.speed : 1;
     const step = advanceClipFrames({
       clip, dt, state: this.s.state, frameIndex: this.s.frameIndex, frameTimer: this.s.frameTimer, releaseFiredForClip: this.s.releaseFiredForClip, speedMult,
-      onRelease: () => { this.dash.bashRem = 0; executePaladinSkillRelease({ id: this.id, x: this.s.x, groundY: this.s.groundY, facing: this.s.facing, personalDamageRank: this.s.personalPassives.damage, skillLevels: this.s.skillLevels, buffs: this.s.buffs, activeTargets: this.s.activeTargets, bus: this.bus, clampX: clampMeleeX, setX: (v) => { this.s.x = v; }, applySelfShield: (a, d) => { this.applyTimedShield(a, d); } }, this.s.state); },
+      onRelease: () => { this.dash.bashRem = 0; executePaladinSkillRelease({ id: this.id, x: this.s.x, groundY: this.s.groundY, facing: this.s.facing, personalDamageRank: this.s.personalPassives.damage, skillLevels: this.s.skillLevels, buffs: this.s.buffs, activeTargets: this.s.activeTargets, bus: this.bus, clampX: (x) => clampMeleeX(x, getMeleeMinX('paladin')), setX: (v) => { this.s.x = v; }, applySelfShield: (a, d) => { this.applyTimedShield(a, d); } }, this.s.state); },
       onFinishNonLoop: () => this.enterState('idle', true),
     });
     if (!step.finished) {

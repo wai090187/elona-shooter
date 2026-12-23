@@ -105,20 +105,28 @@ export function DamageSummaryModal({
                       <span className="text-xs font-bold text-slate-100">
                         {hero.displayName}<span className="ml-1.5 font-normal text-slate-400">· {hero.slotLabel}</span>
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums text-amber-300">{dealtShare.toFixed(1)}% dame</span>
+                      {hero.heroClass === 'monk' ? (
+                        <span className="font-mono text-[11px] tabular-nums text-emerald-300">Hồi máu / Khiên</span>
+                      ) : (
+                        <span className="font-mono text-[11px] tabular-nums text-amber-300">{dealtShare.toFixed(1)}% dame</span>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-[11px] font-mono tabular-nums">
                       <div>
-                        <div className="text-slate-400">Gây ra</div>
-                        <div className="font-semibold text-amber-300">{formatDamageNum(hero.totalDamageDealt)}</div>
+                        <div className="text-slate-400">{hero.heroClass === 'monk' ? 'Hồi máu (Heal)' : 'Gây ra'}</div>
+                        <div className={`font-semibold ${hero.heroClass === 'monk' ? 'text-emerald-300' : 'text-amber-300'}`}>
+                          {formatDamageNum(hero.heroClass === 'monk' ? hero.totalHealing : hero.totalDamageDealt)}
+                        </div>
                       </div>
                       <div>
-                        <div className="text-slate-400">Nhận vào ({takenShare.toFixed(0)}%)</div>
-                        <div className="font-semibold text-rose-300">{formatDamageNum(hero.totalDamageTaken)}</div>
+                        <div className="text-slate-400">{hero.heroClass === 'monk' ? 'Tạo khiên' : `Nhận vào (${takenShare.toFixed(0)}%)`}</div>
+                        <div className={`font-semibold ${hero.heroClass === 'monk' ? 'text-sky-300' : 'text-rose-300'}`}>
+                          {formatDamageNum(hero.heroClass === 'monk' ? hero.totalShielding : hero.totalDamageTaken)}
+                        </div>
                       </div>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div className="h-full bg-amber-400 transition-all" style={{ width: `${Math.min(100, dealtShare)}%` }} />
+                      <div className={`h-full transition-all ${hero.heroClass === 'monk' ? 'bg-emerald-400' : 'bg-amber-400'}`} style={{ width: `${Math.min(100, hero.heroClass === 'monk' ? (hero.totalHealing + hero.totalShielding > 0 ? 100 : 0) : dealtShare)}%` }} />
                     </div>
                   </button>
                 );

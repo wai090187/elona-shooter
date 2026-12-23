@@ -42,7 +42,7 @@ export function CastleMercenaryShop({ mercState, atlas, totalCopper, onHire, onR
           )}
         </div>
         <span className="text-[11px] text-slate-400">
-          Cấp shop ±{runtimeConfig.mercenaries.shopLevelSpread} so với hero cao nhất · Kéo thả lính để đổi vị trí
+          Cấp shop ±{runtimeConfig.mercenaries.shopLevelSpread} so với hero cao nhất · Kéo thả lính vào 2 hàng cố định (trước hero đánh xa / sát tường)
         </span>
       </div>
 

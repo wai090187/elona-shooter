@@ -27,51 +27,27 @@ export function renderEnemyActor(
   // Ground shadow stays on the enemy's own lane floor (upper ledge for flying birds, corridor for ground units)
   const isAirborne = enemy.hoverHeight > 20;
   const shadowRadiusX =
-    kind === 'white_bear'
-      ? 26
-      : kind === 'bird_big'
-      ? 22
-      : kind === 'slime' || kind === 'dragon_baby'
-      ? 18
-      : kind === 'bird'
-      ? 14
-      : kind === 'monkey_bomb'
-      ? 13
-      : kind === 'mouse_pike'
-      ? 10
-      : kind === 'monkey_thrower' || kind === 'cat_shot'
-      ? 11
-      : 15;
-  ctx.fillStyle = enemy.stealthed
-    ? 'rgba(15, 23, 42, 0.14)'
-    : isAirborne
-    ? 'rgba(15, 23, 42, 0.22)'
-    : 'rgba(15, 23, 42, 0.42)';
+    kind === 'white_bear' ? 26
+      : kind === 'bird_big' || kind === 'horseman' || kind === 'cavalier' ? 22
+      : kind === 'slime' || kind === 'dragon_baby' ? 18
+      : kind === 'bird' ? 14
+      : kind === 'monkey_bomb' ? 13
+      : kind === 'mouse_pike' ? 10
+      : kind === 'monkey_thrower' || kind === 'cat_shot' ? 11 : 15;
+  ctx.fillStyle = enemy.stealthed ? 'rgba(15, 23, 42, 0.14)' : isAirborne ? 'rgba(15, 23, 42, 0.22)' : 'rgba(15, 23, 42, 0.42)';
   ctx.beginPath();
   ctx.ellipse(x, y + 2, shadowRadiusX, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (enemy.dying) {
-    ctx.globalAlpha = 0.85;
-  } else if (enemy.stealthed) {
+  if (enemy.dying) ctx.globalAlpha = 0.85;
+  else if (enemy.stealthed) {
     const fadeByFrame = [0.72, 0.5, 0.34, 0.22];
-    ctx.globalAlpha =
-      enemy.animState === 'stealth'
-        ? fadeByFrame[Math.min(enemy.frameIndex, fadeByFrame.length - 1)]
-        : 0.22;
+    ctx.globalAlpha = enemy.animState === 'stealth' ? fadeByFrame[Math.min(enemy.frameIndex, fadeByFrame.length - 1)] : 0.22;
   }
-
-  if (meta) {
-    ctx.drawImage(
-      img,
-      x - meta.anchorX * scale,
-      drawY - meta.anchorY * scale,
-      drawW,
-      drawH
-    );
-  } else {
-    ctx.drawImage(img, x - drawW / 2, drawY - drawH + 5, drawW, drawH);
-  }
+  if (kind === 'assassin') ctx.filter = 'hue-rotate(155deg) saturate(1.4) brightness(0.78)';
+  if (meta) ctx.drawImage(img, x - meta.anchorX * scale, drawY - meta.anchorY * scale, drawW, drawH);
+  else ctx.drawImage(img, x - drawW / 2, drawY - drawH + 5, drawW, drawH);
+  ctx.filter = 'none';
 
   const headY = meta ? drawY - meta.anchorY * scale - 2 : drawY - drawH - 2;
   renderTargetStatusOverlays(ctx, enemy, { x, y, drawY, drawW, drawH, headY, shadowRadiusX });
@@ -104,6 +80,16 @@ export function renderEnemyActor(
       monkey_bomb: '#f97316',
       dragon_baby: '#ef4444',
       bird_big: '#38bdf8',
+      healer: '#4ade80',
+      spear_light: '#60a5fa',
+      mini_swordman: '#93c5fd',
+      crossbow: '#22d3ee',
+      mace: '#67e8f9',
+      assassin: '#a855f7',
+      mage_enemy: '#3b82f6',
+      strong_spear: '#cbd5e1',
+      horseman: '#eab308',
+      cavalier: '#f43f5e',
     };
     ctx.fillStyle = hpRatio <= 0.35 ? '#ef4444' : colorByKind[kind] ?? '#10b981';
     ctx.fillRect(x - barW / 2 + 1, barY + 1, (barW - 2) * hpRatio, barH - 2);

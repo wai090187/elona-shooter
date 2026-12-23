@@ -10,7 +10,7 @@
   "barricadeX": 1036,
   "spawnX": -36,
   "progression": {
-    "totalMaps": 20,
+    "totalMaps": 40,
     "baseMonsterCount": 20,
     "mapGrowthPercent": 20,
     "fixedPhasesPerMap": 3,

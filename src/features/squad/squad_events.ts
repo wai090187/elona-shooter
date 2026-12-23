@@ -19,7 +19,7 @@ export interface SquadEventBindings {
   buyLevelSkillOffer: (offerId: string, optionId: string) => void;
   dismissLevelSkillOffer: (offerId: string) => void;
   onCurrencyUpdated: (totalCopper: number) => void;
-  onPhaseStarted: (mapNumber: number) => void;
+  onPhaseStarted: (mapNumber: number, phaseIndex: number) => void;
   onPhaseCleared: () => void;
   onMapCleared: (mapNumber: number) => void;
   onHeroLeveledUp: (payload: { id: string; level: number; previousLevel?: number }) => void;
@@ -65,7 +65,7 @@ export function bindSquadEvents(
     bus.on('economy:currency_updated', ({ totalCopper }) =>
       handlers.onCurrencyUpdated(totalCopper)
     ),
-    bus.on('level:phase_started', ({ mapNumber }) => handlers.onPhaseStarted(mapNumber)),
+    bus.on('level:phase_started', ({ mapNumber, phaseIndex }) => handlers.onPhaseStarted(mapNumber, phaseIndex)),
     bus.on('level:phase_cleared', () => handlers.onPhaseCleared()),
     bus.on('level:map_cleared', ({ mapNumber }) => handlers.onMapCleared(mapNumber)),
     bus.on('level:target_defeated', () => handlers.markExpDirty()),

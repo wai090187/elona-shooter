@@ -58,19 +58,19 @@ export function executeMonkSupportSkill(
     buffDuration: number;
     reviveHpPercent?: number;
   }
-): Array<{ heroId: string; x: number; y: number; label: string }> {
+): Array<{ heroId: string; x: number; y: number; label: string; amount?: number }> {
   if (params.skill === 'monk_revive') {
     return executeMonkReviveSkill(heroEntries, params);
   }
 
   const nonMonk = heroEntries.filter((entry) => entry.hero.heroClass !== 'monk' && entry.snap.hp > 0);
   if (nonMonk.length === 0) return [];
-  const targetsOut: Array<{ heroId: string; x: number; y: number; label: string }> = [];
+  const targetsOut: Array<{ heroId: string; x: number; y: number; label: string; amount?: number }> = [];
 
   if (params.skill === 'monk_heal_all') {
     for (const entry of nonMonk) {
       entry.hero.applyHealOverTime(params.power, params.buffDuration);
-      targetsOut.push({ heroId: entry.hero.id, x: entry.snap.x, y: entry.snap.y, label: `+${params.power}/s` });
+      targetsOut.push({ heroId: entry.hero.id, x: entry.snap.x, y: entry.snap.y, label: `+${params.power}/s`, amount: Math.round(params.power * params.buffDuration) });
     }
     return targetsOut;
   }
@@ -85,7 +85,8 @@ export function executeMonkSupportSkill(
     });
     const chosen = sorted[0];
     const healed = chosen.hero.applyFlatHeal(params.power);
-    targetsOut.push({ heroId: chosen.hero.id, x: chosen.snap.x, y: chosen.snap.y, label: `+${healed > 0 ? healed : params.power} HP` });
+    const val = healed > 0 ? healed : params.power;
+    targetsOut.push({ heroId: chosen.hero.id, x: chosen.snap.x, y: chosen.snap.y, label: `+${val} HP`, amount: val });
     return targetsOut;
   }
 
@@ -95,7 +96,8 @@ export function executeMonkSupportSkill(
     const unbuffed = shieldCandidates.filter((entry) => (entry.snap.shieldBuffRemaining ?? 0) <= 0.25);
     const chosen = pickRandomEntry(unbuffed.length > 0 ? unbuffed : shieldCandidates);
     const shielded = chosen.hero.applyTimedShield(params.power, params.buffDuration);
-    targetsOut.push({ heroId: chosen.hero.id, x: chosen.snap.x, y: chosen.snap.y, label: `+${shielded > 0 ? shielded : params.power} Shield` });
+    const val = shielded > 0 ? shielded : params.power;
+    targetsOut.push({ heroId: chosen.hero.id, x: chosen.snap.x, y: chosen.snap.y, label: `+${val} Shield`, amount: val });
     return targetsOut;
   }
 

@@ -1,0 +1,21 @@
+{
+  "id": "king_boss",
+  "displayName": "King Boss",
+  "armorType": "heavy",
+  "damageType": "slash",
+  "dodgeChancePercent": 5,
+  "maxHp": 420,
+  "speed": 22,
+  "damage": 15,
+  "attackInterval": 1.75,
+  "radius": 34,
+  "hitboxOffsetY": 28,
+  "hitboxHeight": 74,
+  "spriteScale": 0.60,
+  "hoverHeight": 0,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 30,
+  "weakSpotOffsetY": 54,
+  "weakSpotRadius": 9,
+  "goldReward": 150
+}

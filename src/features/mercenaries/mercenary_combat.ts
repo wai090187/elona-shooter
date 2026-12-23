@@ -2,10 +2,17 @@ import type { EventBus } from '../../shared/event_bus';
 import type { MercenaryKind } from '../../shared/mercenary_types';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { DamageType, TargetSnapshot } from '../../shared/types';
-import levelStats from '../levels/stats.json';
 import { isGroundedTarget, type MercMudZone } from './mercenary_mud_zone';
 import { emitMercHit, stepMercProjectiles } from './mercenary_projectiles';
 export { emitMercHit, stepMercProjectiles };
+export {
+  MERC_ROW_X,
+  MERC_ROW_YS,
+  clampMercPosition,
+  getMercSlotPosition,
+  snapMercToRowPosition,
+  type MercRow,
+} from './mercenary_rows';
 export type { MercMudZone } from './mercenary_mud_zone';
 
 export interface MercProjectile {
@@ -52,20 +59,6 @@ export interface MercCombatUnit {
   range: number;
   critChancePercent: number;
   critDamagePercent: number;
-}
-
-export function getMercSlotPosition(slotIndex: number): { x: number; y: number } {
-  const ys = [332, 376, 420, 464, 502];
-  const xs = [972, 956, 976, 956, 972];
-  const idx = Math.max(0, Math.min(4, slotIndex));
-  return { x: xs[idx] ?? levelStats.barricadeX - 66, y: ys[idx] ?? levelStats.groundY };
-}
-
-export function clampMercPosition(x: number, y: number): { x: number; y: number } {
-  return {
-    x: Math.max(70, Math.min(levelStats.barricadeX - 36, Math.round(x))),
-    y: Math.max(levelStats.laneTopY + 30, Math.min(levelStats.laneBottomY - 12, Math.round(y))),
-  };
 }
 
 export function executeMercAttack(params: {

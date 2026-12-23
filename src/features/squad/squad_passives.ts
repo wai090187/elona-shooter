@@ -69,3 +69,22 @@ export function applyPhaseClearHeal(
   }
   return true;
 }
+
+export function applyNewMapFullHeal(
+  heroes: ReadonlyMap<HeroSlotId, HeroController>
+): boolean {
+  let healed = false;
+  for (const hero of heroes.values()) {
+    if (!hero.isAlive()) {
+      hero.revive();
+      healed = true;
+    } else {
+      const sum = hero.getSummary();
+      if (sum.hp < sum.maxHp) {
+        hero.applyPhaseHeal(1);
+        healed = true;
+      }
+    }
+  }
+  return healed;
+}

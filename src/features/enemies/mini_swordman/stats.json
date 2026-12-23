@@ -1,0 +1,22 @@
+{
+  "id": "mini_swordman",
+  "displayName": "Mini Swordman",
+  "tier": 10,
+  "manualMaxHp": true,
+  "armorType": "heavy",
+  "damageType": "slash",
+  "dodgeChancePercent": 0,
+  "maxHp": 90,
+  "speed": 64,
+  "damage": 2,
+  "attackInterval": 1.4,
+  "radius": 17,
+  "spriteScale": 0.28,
+  "hoverHeight": 0,
+  "meleeReflectPercent": 30,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 12,
+  "weakSpotOffsetY": 20,
+  "weakSpotRadius": 9,
+  "goldReward": 40
+}

@@ -168,8 +168,11 @@ test('mercenaries keep static idle frame, support repositioning, and live-sync r
   assert.equal(mercs.getSnapshot().hired[0].frameIndex, 0);
 
   bus.emit('mercenary:set_position', { mercId: id, x: 420, y: 400 });
-  assert.equal(mercs.getSnapshot().hired[0].x, 420);
-  assert.equal(mercs.getSnapshot().hired[0].y, 400);
+  assert.equal(mercs.getSnapshot().hired[0].x, 824);
+  assert.equal(mercs.getSnapshot().hired[0].y, 420);
+  bus.emit('mercenary:set_position', { mercId: id, x: 1015, y: 472 });
+  assert.equal(mercs.getSnapshot().hired[0].x, 992);
+  assert.equal(mercs.getSnapshot().hired[0].y, 464);
 
   const cfg = getRuntimeConfigSnapshot();
   cfg.mercenaries.units.militia.range = 140;

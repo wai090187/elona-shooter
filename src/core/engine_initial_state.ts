@@ -26,7 +26,7 @@ export function createInitialSquadUi(): SquadUiState {
 
 export function createInitialStageProgress(): StageProgressUi {
   return {
-    mapNumber: 1, totalMaps: 20, phaseIndex: 1, totalPhases: 3,
+    mapNumber: 1, totalMaps: 40, phaseIndex: 1, totalPhases: 3,
     phaseRemaining: 7, phaseTotal: 7, mapRemaining: 20, mapTotal: 20,
     breakRemaining: 0, hasBossInPhase: false, completedAllMaps: false,
   };

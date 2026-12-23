@@ -1,0 +1,21 @@
+{
+  "id": "spear_light",
+  "displayName": "Spear Light",
+  "tier": 9,
+  "armorType": "medium",
+  "damageType": "thrust",
+  "dodgeChancePercent": 0,
+  "maxHp": 42,
+  "speed": 78,
+  "damage": 9,
+  "attackInterval": 1.6,
+  "radius": 19,
+  "spriteScale": 0.145,
+  "hoverHeight": 0,
+  "pierceHeroes": 2,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 14,
+  "weakSpotOffsetY": 24,
+  "weakSpotRadius": 10,
+  "goldReward": 36
+}

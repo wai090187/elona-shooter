@@ -22,7 +22,7 @@ import { createInitialTeamPassives, getPersonalPassiveUpgradeCost, getTeamExpMul
 import { attachSquadManagerSubscriptions } from './squad_manager_bindings';
 import { enqueueLevelUpSkillOffers, purchaseSkillOfferOption, unlockAndAssignHeroesUpToMap } from './squad_progression_ops';
 import { selectSquadHero, setSquadSlotHero, setSquadSlotPosition, swapSquadSlotHeroes } from './squad_slot_operations';
-import { emitSquadSnapshot, resetSquadHeroesProgress, stepSquadHeroes, upgradeSquadPersonalPassive, upgradeSquadTeamPassive } from './squad_state_ops';
+import { emitSquadSnapshot, resetSquadHeroesProgress, stepSquadHeroes, upgradeSquadPersonalPassive, upgradeSquadTeamPassive } from './squad_state_ops'; import type { HeroBurnDot } from './squad_enemy_effects';
 
 export { ALL_SLOT_IDS, GROUND_SLOT_IDS, LANE_SLOT_IDS, MELEE_SLOT_IDS, getTeamPassiveUpgradeCost, isHeroAllowedInSlot, isMeleeHeroClass, isMeleeOnlySlot, isWallOnlySlot, type GroundBlocker, type HeroController, type SlotLayoutEntry };
 
@@ -42,7 +42,7 @@ export class SquadManager {
     wallDrPercent: 0,
     wallAutoRepairPerPhase: 0,
   };
-  private tickState = { reviveUiThrottle: 0, expUiSyncDirty: false };
+  private tickState = { reviveUiThrottle: 0, expUiSyncDirty: false, stunTimers: new Map<string, number>(), burnDots: new Map<string, HeroBurnDot>() };
   private nightsCleared = 0;
   private totalCopper = squadStats.startingCopper;
   private teamPassives: Record<TeamPassiveId, number> = createInitialTeamPassives();
@@ -58,7 +58,7 @@ export class SquadManager {
     if (firstHero) this.selectHero(firstHero.id);
 
     this.unsubscribers = attachSquadManagerSubscriptions({
-      bus: this.bus, heroes: this.heroes, slotPositions: this.slotPositions, teamPassives: this.teamPassives,
+      bus: this.bus, heroes: this.heroes, slotPositions: this.slotPositions, teamPassives: this.teamPassives, stunTimers: this.tickState.stunTimers, burnDots: this.tickState.burnDots,
       getCastleState: () => ({ hp: this.castle.castleHp, maxHp: this.castle.castleMaxHp }),
       getWallDrPercent: () => this.castle.wallDrPercent,
       getWallAutoRepairPerPhase: () => this.castle.wallAutoRepairPerPhase,
@@ -133,7 +133,7 @@ export class SquadManager {
   getCastleStatus(): { hp: number; maxHp: number } { return { hp: this.castle.castleHp, maxHp: this.castle.castleMaxHp }; }
   resetAll(): void { this.nightsCleared = 0; this.castle.wallHpBonusPercent = 0; this.castle.wallDrPercent = 0; this.castle.wallAutoRepairPerPhase = 0; this.teamPassives = createInitialTeamPassives(); this.unlockedHeroes = new Set(INITIAL_UNLOCKED_HEROES); this.pendingSkillOffers = []; this.resetCastle(); resetSquadHeroesProgress(this.heroes, (s, c, e) => this.setSlot(s, c, e), (id) => this.selectHero(id)); this.emitSquadUpdated(); }
   reviveAll(): void { for (const h of this.heroes.values()) h.revive(); this.emitSquadUpdated(); }
-  update(dt: number): void { if (stepSquadHeroes(this.heroes, dt, this.tickState)) this.emitSquadUpdated(); }
+  update(dt: number): void { if (stepSquadHeroes(this.heroes, dt, this.tickState, this.bus)) this.emitSquadUpdated(); }
   getGroundSnapshots(): PlayerSnapshot[] { return collectSlotSnapshots(this.heroes, LANE_SLOT_IDS); }
   getTowerSnapshot(): PlayerSnapshot | null { return this.heroes.get('tower')?.getSnapshot() ?? null; }
   getWallSnapshot(): PlayerSnapshot | null { return this.heroes.get('wall')?.getSnapshot() ?? null; }

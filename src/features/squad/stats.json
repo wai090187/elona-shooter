@@ -96,6 +96,12 @@
     "minY": 316,
     "maxY": 504
   },
+  "paladinBounds": {
+    "minX": 280,
+    "maxX": 1092,
+    "minY": 316,
+    "maxY": 504
+  },
   "teamPassives": {
     "cook": {
       "label": "Cook",

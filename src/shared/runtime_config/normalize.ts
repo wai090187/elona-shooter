@@ -39,6 +39,9 @@ function normalizeHeroesSection(base: RuntimeGameConfig, defaults: RuntimeGameCo
     if (typeof defHero.normalRange === 'number') {
       hero.normalRange = Math.max(80, Math.round(hero.normalRange ?? defHero.normalRange));
     }
+    if (typeof defHero.moveRangePercent === 'number') {
+      hero.moveRangePercent = Math.max(20, Math.min(100, Math.round(hero.moveRangePercent ?? defHero.moveRangePercent)));
+    }
     if (defHero.levelPassive) {
       const lp = (hero.levelPassive ??= { ...defHero.levelPassive });
       lp.kind = defHero.levelPassive.kind;

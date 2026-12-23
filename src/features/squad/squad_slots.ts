@@ -101,7 +101,9 @@ export function clampSlotCoordinates(
 ): { x: number; y: number } {
   const bounds = isMeleeOnlySlot(slotId)
     ? squadStats.meleeBounds
-    : heroClass && isMeleeHeroClass(heroClass)
+    : heroClass === 'paladin'
+    ? squadStats.paladinBounds
+    : heroClass === 'swordman'
     ? squadStats.swordmanBounds
     : squadStats.groundBounds;
   return {

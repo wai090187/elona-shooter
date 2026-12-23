@@ -10,19 +10,29 @@ export type RegularEnemyKind =
   | 'white_bear'
   | 'monkey_bomb'
   | 'dragon_baby'
-  | 'bird_big';
+  | 'bird_big'
+  | 'healer'
+  | 'spear_light'
+  | 'mini_swordman'
+  | 'crossbow'
+  | 'mace'
+  | 'assassin'
+  | 'mage_enemy'
+  | 'strong_spear'
+  | 'horseman'
+  | 'cavalier';
 
-export type BossKind = 'slime_boss' | 'ghost_blade';
+export type BossKind = 'slime_boss' | 'ghost_blade' | 'king_boss';
 
 export type EnemyKind = RegularEnemyKind | BossKind;
 
 export function isBossKind(kind: EnemyKind): kind is BossKind {
-  return kind === 'slime_boss' || kind === 'ghost_blade';
+  return kind === 'slime_boss' || kind === 'ghost_blade' || kind === 'king_boss';
 }
 
 export type EnemyAnimState = 'move' | 'attack' | 'hurt' | 'death' | 'stealth';
 
-export type EnemyProjectileKind = 'stone' | 'bomb' | 'pellet' | 'fireball';
+export type EnemyProjectileKind = 'stone' | 'bomb' | 'pellet' | 'fireball' | 'bolt' | 'crossbow_skill_bolt' | 'mage_frost_bolt' | 'mage_fireball';
 
 export interface EnemyStats {
   id: EnemyKind;
@@ -54,6 +64,23 @@ export interface EnemyStats {
   leapDistance?: number;
   stealthDuration?: number;
   stealthCooldown?: number;
+  healInterval?: number;
+  healAmount?: number;
+  pierceHeroes?: number;
+  meleeReflectPercent?: number;
+  ignoresHeavyArmor?: boolean;
+  skillEveryAttacks?: number;
+  splashRadius?: number;
+  stunDuration?: number;
+  cloneCount?: number;
+  cloneDelaySeconds?: number;
+  fireDotDps?: number;
+  fireDotDuration?: number;
+  blockChancePercent?: number;
+  speedBuffPercent?: number;
+  speedBuffRadius?: number;
+  speedBuffDuration?: number;
+  speedBuffInterval?: number;
 }
 
 export interface EnemyAnimClip {

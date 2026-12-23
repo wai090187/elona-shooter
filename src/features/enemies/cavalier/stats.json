@@ -1,0 +1,22 @@
+{
+  "id": "cavalier",
+  "displayName": "Cavalier",
+  "tier": 15,
+  "armorType": "heavy",
+  "damageType": "thrust",
+  "dodgeChancePercent": 0,
+  "maxHp": 124,
+  "speed": 108,
+  "damage": 14,
+  "attackInterval": 1.45,
+  "radius": 22,
+  "spriteScale": 0.48,
+  "hoverHeight": 0,
+  "skillEveryAttacks": 3,
+  "stunDuration": 2.0,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 14,
+  "weakSpotOffsetY": 30,
+  "weakSpotRadius": 9,
+  "goldReward": 76
+}

@@ -83,7 +83,12 @@ export interface SpawnEnemyProjectilePayload {
   laneY?: number;
   targetHeroId?: string;
   hitsWall?: boolean;
+  ignoresHeavyArmor?: boolean;
+  pierceAllHeroesToWall?: boolean;
   damage: number;
   damageType?: DamageType;
   speed: number;
+  splashRadius?: number;
+  dotDps?: number;
+  dotDuration?: number;
 }

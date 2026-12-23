@@ -1,6 +1,7 @@
 import type { MercenaryOffer } from '../../shared/mercenary_types';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { SavedMercenaryState, SavedMercenaryUnit } from '../../shared/save_types';
+import { clampMercPosition } from './mercenary_combat';
 import { computeMercExpToNext } from './mercenary_leveling';
 import type { MercUnit } from './mercenary_payroll';
 
@@ -44,7 +45,7 @@ export function restoreMercSaveData(data: SavedMercenaryState): {
     return {
       id: h.id, kind: h.kind, name: h.name, level, exp: Math.max(0, Math.round(h.exp ?? 0)),
       expToNextLevel: Math.max(1, Math.round(h.expToNextLevel ?? computeMercExpToNext(level, unitCfg))),
-      slotIndex: h.slotIndex, x: h.x, y: h.y,
+      slotIndex: h.slotIndex, ...clampMercPosition(h.x, h.y),
       baseMaxHp: h.baseMaxHp, baseDamage: h.baseDamage, maxHp: h.maxHp, hp: h.hp,
       damage: h.damage, damageType: h.damageType, attackCooldown: h.attackCooldown,
       range: h.range, critChancePercent: h.critChancePercent, critDamagePercent: h.critDamagePercent,

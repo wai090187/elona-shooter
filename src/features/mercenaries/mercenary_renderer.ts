@@ -3,11 +3,14 @@ import { runtimeConfig } from '../../shared/runtime_config';
 import type { LoadedMercenaryAtlas } from './mercenary_atlas';
 import type { MercEffect, MercProjectile } from './mercenary_combat';
 export { renderMercMudZones } from './mercenary_mud_zone';
+export { renderMercRowGuides, renderMercenaryHudOverlays } from './mercenary_hud_renderer';
+import { renderMercenaryHudOverlays } from './mercenary_hud_renderer';
 
 export function renderMercenaries(
   ctx: CanvasRenderingContext2D,
   atlas: LoadedMercenaryAtlas,
-  hired: readonly HiredMercenarySnapshot[]
+  hired: readonly HiredMercenarySnapshot[],
+  drawHud = true
 ): void {
   for (const m of hired) {
     const base = runtimeConfig.mercenaries.units[m.kind];
@@ -29,36 +32,8 @@ export function renderMercenaries(
       ctx.drawImage(frame.img, -frame.meta.anchorX * scale, -frame.meta.anchorY * scale, drawW, drawH);
     }
     ctx.restore();
-
-    const barW = 40;
-    const barH = 4;
-    const barX = m.x - barW / 2;
-    const barY = m.y - 68;
-    const pct = m.maxHp > 0 ? Math.max(0, Math.min(1, m.hp / m.maxHp)) : 0;
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
-    ctx.fillStyle = !m.alive ? '#64748b' : pct > 0.45 ? '#fbbf24' : '#f43f5e';
-    ctx.fillRect(barX, barY, barW * pct, barH);
-
-    ctx.font = 'bold 9px monospace';
-    ctx.textAlign = 'center';
-    if (!m.alive && m.revivesLeft > 0) {
-      ctx.fillStyle = '#7dd3fc';
-      ctx.fillText(`HS ${Math.ceil(m.reviveTimer)}s`, m.x, barY - 3);
-    } else if (!m.alive && m.revivesOnNextMap) {
-      ctx.fillStyle = '#fde047';
-      ctx.fillText(`Lv.${m.level} · HS map sau`, m.x, barY - 3);
-    } else if (!m.alive) {
-      ctx.fillStyle = '#fda4af';
-      ctx.fillText(`Lv.${m.level} · Tử trận`, m.x, barY - 3);
-    } else {
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillText(`Lv.${m.level} ${base.displayName.replace('Merc ', '')}`, m.x, barY - 3);
-    }
-    ctx.restore();
   }
+  if (drawHud) renderMercenaryHudOverlays(ctx, hired);
 }
 
 export function renderMercProjectilesAndEffects(

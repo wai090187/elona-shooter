@@ -13,6 +13,7 @@
   "dropChancePercent": 10,
   "moveSpeed": 165,
   "meleeRange": 62,
+  "moveRangePercent": 75,
   "jumpVelocity": 350,
   "gravity": 1100,
   "facing": -1,

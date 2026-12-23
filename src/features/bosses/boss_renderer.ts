@@ -25,7 +25,7 @@ export function renderBossActor(
   ctx.imageSmoothingEnabled = false;
 
   // Heavy boss ground shadow
-  const shadowRadiusX = bossKind === 'slime_boss' ? 42 : 34;
+  const shadowRadiusX = bossKind === 'slime_boss' ? 42 : bossKind === 'king_boss' ? 46 : 34;
   ctx.fillStyle = 'rgba(15, 23, 42, 0.46)';
   ctx.beginPath();
   ctx.ellipse(x, y + 2, shadowRadiusX, 10, 0, 0, Math.PI * 2);
@@ -38,14 +38,18 @@ export function renderBossActor(
   // Boss attack telegraph aura while winding up or striking
   if (boss.alive && boss.animState === 'attack') {
     const pulse = 0.65 + 0.35 * Math.sin(boss.frameIndex * 1.4);
-    const auraRadius = bossKind === 'slime_boss' ? 56 : 48;
+    const auraRadius = bossKind === 'slime_boss' ? 56 : bossKind === 'king_boss' ? 62 : 48;
     const auraColor =
       bossKind === 'slime_boss'
         ? `rgba(249, 115, 22, ${0.38 * pulse})`
+        : bossKind === 'king_boss'
+        ? `rgba(250, 204, 21, ${0.44 * pulse})`
         : `rgba(34, 211, 238, ${0.44 * pulse})`;
     const rimColor =
       bossKind === 'slime_boss'
         ? `rgba(190, 242, 100, ${0.85 * pulse})`
+        : bossKind === 'king_boss'
+        ? `rgba(254, 240, 138, ${0.9 * pulse})`
         : `rgba(186, 230, 253, ${0.9 * pulse})`;
 
     const glow = ctx.createRadialGradient(x, drawY - 26, 4, x, drawY - 26, auraRadius);
@@ -88,7 +92,7 @@ export function renderBossActor(
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     ctx.fillRect(x - barW / 2, barY, barW, barH);
 
-    const fillColor = bossKind === 'slime_boss' ? '#f97316' : '#22d3ee';
+    const fillColor = bossKind === 'slime_boss' ? '#f97316' : bossKind === 'king_boss' ? '#facc15' : '#22d3ee';
     ctx.fillStyle = hpRatio <= 0.35 ? '#ef4444' : fillColor;
     ctx.fillRect(x - barW / 2 + 1, barY + 1, (barW - 2) * hpRatio, barH - 2);
   }

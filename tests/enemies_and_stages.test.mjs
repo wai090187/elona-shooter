@@ -102,7 +102,7 @@ function validateStageAndSquadRules() {
   const stageHeroOverlaysSrc = readSrc('src/features/levels/stage_hero_overlays.ts');
   const stageHudBarsSrc = readSrc('src/features/levels/stage_hud_bars.ts');
 
-  assert.equal(levelStats.progression.totalMaps, 20);
+  assert.equal(levelStats.progression.totalMaps, 40);
   assert.equal(levelStats.progression.fixedPhasesPerMap, 3);
   assert.equal(levelStats.progression.castleMaxHp, 50);
   assert.equal(levelStats.progression.heroReviveSeconds, 10);

@@ -20,6 +20,8 @@ export interface HeroDamageReport {
   slotId: HeroSlotId;
   slotLabel: string;
   totalDamageDealt: number;
+  totalHealing: number;
+  totalShielding: number;
   totalHits: number;
   critHits: number;
   totalDamageTaken: number;
@@ -35,6 +37,8 @@ export interface MutableHeroRecord {
   slotId: HeroSlotId;
   active: boolean;
   totalDamageDealt: number;
+  totalHealing: number;
+  totalShielding: number;
   totalHits: number;
   critHits: number;
   totalDamageTaken: number;
@@ -57,14 +61,14 @@ export function getHeroDisplayName(heroClass: HeroClass): string {
 
 export function buildInitialDamageSources(heroClass: HeroClass): Map<ProjectileKind, HeroDamageSourceBreakdown> {
   const map = new Map<ProjectileKind, HeroDamageSourceBreakdown>();
-  if (heroClass === 'monk') return map;
   const skills = runtimeConfig[heroClass].skills;
   for (const [skillKey, cfg] of Object.entries(skills)) {
     const isNormal = skillKey === 'shoot';
-    map.set(cfg.projectileType, {
+    const key = (heroClass === 'monk' ? skillKey : cfg.projectileType) as ProjectileKind;
+    map.set(key, {
       sourceKey: skillKey,
-      projectileType: cfg.projectileType,
-      label: isNormal ? `Đánh thường (${cfg.label})` : cfg.label,
+      projectileType: key,
+      label: heroClass === 'monk' ? cfg.label : isNormal ? `Đánh thường (${cfg.label})` : cfg.label,
       hotkey: cfg.hotkey,
       isNormalAttack: isNormal,
       damage: 0,
@@ -82,6 +86,8 @@ export function createEmptyHeroDamageRecord(heroId: string, heroClass: HeroClass
     slotId,
     active,
     totalDamageDealt: 0,
+    totalHealing: 0,
+    totalShielding: 0,
     totalHits: 0,
     critHits: 0,
     totalDamageTaken: 0,
@@ -100,6 +106,8 @@ export function formatHeroDamageReport(rec: MutableHeroRecord): HeroDamageReport
     slotId: rec.slotId,
     slotLabel: SLOT_META[rec.slotId]?.label ?? rec.slotId,
     totalDamageDealt: Math.round(rec.totalDamageDealt),
+    totalHealing: Math.round(rec.totalHealing),
+    totalShielding: Math.round(rec.totalShielding),
     totalHits: rec.totalHits,
     critHits: rec.critHits,
     totalDamageTaken: Math.round(rec.totalDamageTaken),

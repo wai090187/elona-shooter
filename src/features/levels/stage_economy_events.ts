@@ -80,6 +80,7 @@ export function bindDefenseStageEvents(
     bus.on('level:castle_blocked', ({ x, y }) => hooks.spawnTextPopup(x, y, 'BLOCK!', '#38bdf8', true, 0.85)),
     bus.on('combat:dodged', ({ x, y, isHero }) => hooks.spawnTextPopup(x, y, 'NÉ!', isHero ? '#38bdf8' : '#cbd5e1', isHero, 0.78)),
     bus.on('combat:wall_reflected', ({ x, y, damage }) => hooks.spawnTextPopup(x, y, `-${damage} Phản`, '#c084fc', false, 0.75)),
+    bus.on('enemy:healed', ({ x, y, amount }) => hooks.spawnTextPopup(x, y, `+${amount} HP`, '#4ade80', false, 0.8)),
     bus.on('squad:auto_skill_picked', ({ x, y, label, nextLevel }) =>
       hooks.spawnTextPopup(x, y - 74, `+${label} Lv.${nextLevel}`, '#34d399', true, 1.35)
     ),

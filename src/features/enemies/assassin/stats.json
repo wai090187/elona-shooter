@@ -1,0 +1,22 @@
+{
+  "id": "assassin",
+  "displayName": "Assassin",
+  "tier": 11,
+  "armorType": "light",
+  "damageType": "slash",
+  "dodgeChancePercent": 15,
+  "maxHp": 60,
+  "speed": 105,
+  "damage": 7,
+  "attackInterval": 1.15,
+  "radius": 16,
+  "spriteScale": 0.21,
+  "hoverHeight": 0,
+  "cloneCount": 2,
+  "cloneDelaySeconds": 1.0,
+  "weakSpotType": "head",
+  "weakSpotOffsetX": 0,
+  "weakSpotOffsetY": 24,
+  "weakSpotRadius": 8,
+  "goldReward": 46
+}

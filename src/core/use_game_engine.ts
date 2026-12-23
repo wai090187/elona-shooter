@@ -75,7 +75,7 @@ export function useGameEngine(
       bus.on('castle:updated', setCastleState),
       bus.on('mercenary:updated', setMercState),
       bus.on('level:map_cleared', ({ mapNumber }) => {
-        const totalMaps = Math.max(1, runtimeConfig.progression.totalMaps ?? 20);
+        const totalMaps = Math.max(1, runtimeConfig.progression.totalMaps ?? 40);
         setMapClearState({
           mapNumber,
           nextMapNumber: Math.min(totalMaps, mapNumber + 1),

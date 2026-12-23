@@ -1,0 +1,21 @@
+{
+  "id": "strong_spear",
+  "displayName": "Strong Spear",
+  "tier": 13,
+  "armorType": "heavy",
+  "damageType": "thrust",
+  "dodgeChancePercent": 0,
+  "maxHp": 86,
+  "speed": 74,
+  "damage": 9,
+  "attackInterval": 1.35,
+  "radius": 18,
+  "spriteScale": 0.42,
+  "hoverHeight": 0,
+  "blockChancePercent": 30,
+  "weakSpotType": "front",
+  "weakSpotOffsetX": 14,
+  "weakSpotOffsetY": 22,
+  "weakSpotRadius": 9,
+  "goldReward": 58
+}

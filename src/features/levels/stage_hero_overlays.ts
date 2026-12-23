@@ -6,18 +6,36 @@ import { renderSlotRingGuides, type SlotGuideEntry } from './stage_slot_ring_ren
 export function renderDefenseSlotGuides(
   ctx: CanvasRenderingContext2D,
   slots: SlotGuideEntry[],
-  activeHeroId: string,
+  _activeHeroId: string,
   snapshots: readonly PlayerSnapshot[],
   positioningSlotId: HeroSlotId | null,
   castleStatus?: { hp: number; maxHp: number },
-  showUnselectedHeroInfo = true
+  _showUnselectedHeroInfo = true
 ): void {
   ctx.save();
   renderSlotRingGuides(ctx, slots, positioningSlotId);
-
   if (castleStatus) drawCastleHpBar(ctx, castleStatus);
-
   for (const snap of snapshots) {
+    if (snap.activeVisualBuff === 'monk_buff_damage' && snap.hp > 0) {
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.78)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(snap.x, snap.y + 3, 24, 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+export function renderHeroHudOverlays(
+  ctx: CanvasRenderingContext2D,
+  activeHeroId: string,
+  snapshots: readonly PlayerSnapshot[],
+  showUnselectedHeroInfo = true
+): void {
+  ctx.save();
+  const ordered = [...snapshots].sort((a, b) => a.y - b.y);
+  for (const snap of ordered) {
     const isFocused = snap.id === activeHeroId;
     const barW = 38;
     const bx = Math.round(snap.x - barW / 2);
@@ -31,14 +49,6 @@ export function renderDefenseSlotGuides(
           ? 68
           : 64)
     );
-
-    if (snap.activeVisualBuff === 'monk_buff_damage' && snap.hp > 0) {
-      ctx.strokeStyle = 'rgba(249, 115, 22, 0.78)';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.ellipse(snap.x, snap.y + 3, 24, 8, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
     ctx.fillRect(bx, by, barW, 5);
@@ -83,9 +93,12 @@ export function renderDefenseSlotGuides(
       ctx.textAlign = 'center';
       ctx.fillText(`Hồi sinh ${snap.reviveRemaining.toFixed(1)}s`, Math.round(snap.x), by - 5);
     } else if (isFocused) {
-      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.lineWidth = 2.5;
       ctx.font = '700 9px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
+      ctx.strokeText(`Lv.${snap.level}`, Math.round(snap.x), by - 3);
+      ctx.fillStyle = '#fde047';
       ctx.fillText(`Lv.${snap.level}`, Math.round(snap.x), by - 3);
     } else if (showUnselectedHeroInfo) {
       const topBaseY = by - 3;

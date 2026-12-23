@@ -25,58 +25,58 @@ export function DamageSummaryDetail({ selected }: DamageSummaryDetailProps) {
             <h3 className="text-sm font-bold text-slate-100">
               {selected.displayName} — {selected.slotLabel}
             </h3>
-            <p className="text-[11px] text-slate-400">Chi tiết Đánh thường &amp; từng Skill</p>
+            <p className="text-[11px] text-slate-400">
+              {selected.heroClass === 'monk' ? 'Chi tiết Hồi máu, Khiên & Hỗ trợ' : 'Chi tiết Đánh thường & từng Skill'}
+            </p>
           </div>
-          <div className="font-mono text-xs tabular-nums text-amber-300">
-            Tổng: {formatDamageNum(selected.totalDamageDealt)} dame · {selected.totalHits} hit ·{' '}
-            {selected.critHits} chí mạng
-          </div>
+          {selected.heroClass === 'monk' ? (
+            <div className="font-mono text-xs tabular-nums text-emerald-300">
+              Hồi máu: {formatDamageNum(selected.totalHealing)} · Khiên: {formatDamageNum(selected.totalShielding)} · {selected.totalHits} lần cast
+            </div>
+          ) : (
+            <div className="font-mono text-xs tabular-nums text-amber-300">
+              Tổng: {formatDamageNum(selected.totalDamageDealt)} dame · {selected.totalHits} hit ·{' '}
+              {selected.critHits} chí mạng
+            </div>
+          )}
         </div>
 
-        {selected.sources.length === 0 ? (
-          <p className="mt-3 text-xs text-slate-400">
-            Monk là tướng hỗ trợ trên tường thành (Hồi máu, Khiên, Buff Dame, Hồi sinh), không gây sát thương trực tiếp.
-          </p>
-        ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 text-[11px] text-slate-400">
-                  <th className="py-1.5 pr-2 font-medium">Phím</th>
-                  <th className="py-1.5 pr-2 font-medium">Nguồn sát thương</th>
-                  <th className="py-1.5 px-2 text-right font-medium">Sát thương</th>
-                  <th className="py-1.5 px-2 text-right font-medium">Tỉ lệ</th>
-                  <th className="py-1.5 px-2 text-right font-medium">Hit</th>
-                  <th className="py-1.5 pl-2 text-right font-medium">Crit</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono tabular-nums">
-                {selected.sources.map((src) => {
-                  const pct =
-                    selected.totalDamageDealt > 0
-                      ? (src.damage / selected.totalDamageDealt) * 100
-                      : 0;
-                  return (
-                    <tr key={src.sourceKey}>
-                      <td className="py-2 pr-2 text-slate-400">{src.hotkey}</td>
-                      <td className="py-2 pr-2 font-sans">
-                        <span className={src.isNormalAttack ? 'font-semibold text-sky-300' : 'font-medium text-slate-200'}>
-                          {src.label}
-                        </span>
-                      </td>
-                      <td className="py-2 px-2 text-right font-semibold text-amber-300">
-                        {formatDamageNum(src.damage)}
-                      </td>
-                      <td className="py-2 px-2 text-right text-slate-300">{pct.toFixed(1)}%</td>
-                      <td className="py-2 px-2 text-right text-slate-300">{src.hits}</td>
-                      <td className="py-2 pl-2 text-right text-emerald-300">{src.crits}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-800 text-[11px] text-slate-400">
+                <th className="py-1.5 pr-2 font-medium">Phím</th>
+                <th className="py-1.5 pr-2 font-medium">{selected.heroClass === 'monk' ? 'Kỹ năng hỗ trợ' : 'Nguồn sát thương'}</th>
+                <th className="py-1.5 px-2 text-right font-medium">{selected.heroClass === 'monk' ? 'Tổng hồi / khiên' : 'Sát thương'}</th>
+                <th className="py-1.5 px-2 text-right font-medium">Tỉ lệ</th>
+                <th className="py-1.5 px-2 text-right font-medium">{selected.heroClass === 'monk' ? 'Lần cast' : 'Hit'}</th>
+                <th className="py-1.5 pl-2 text-right font-medium">Crit</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60 font-mono tabular-nums">
+              {selected.sources.map((src) => {
+                const denom = selected.heroClass === 'monk' ? selected.totalHealing + selected.totalShielding : selected.totalDamageDealt;
+                const pct = denom > 0 ? (src.damage / denom) * 100 : 0;
+                return (
+                  <tr key={src.sourceKey}>
+                    <td className="py-2 pr-2 text-slate-400">{src.hotkey}</td>
+                    <td className="py-2 pr-2 font-sans">
+                      <span className={src.isNormalAttack ? 'font-semibold text-sky-300' : 'font-medium text-slate-200'}>
+                        {src.label}
+                      </span>
+                    </td>
+                    <td className={`py-2 px-2 text-right font-semibold ${selected.heroClass === 'monk' ? 'text-emerald-300' : 'text-amber-300'}`}>
+                      {formatDamageNum(src.damage)}
+                    </td>
+                    <td className="py-2 px-2 text-right text-slate-300">{pct.toFixed(1)}%</td>
+                    <td className="py-2 px-2 text-right text-slate-300">{src.hits}</td>
+                    <td className="py-2 pl-2 text-right text-emerald-300">{src.crits}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">

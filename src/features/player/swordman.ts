@@ -13,7 +13,7 @@ import { applyHeroFlatHeal, applyHeroFlatShield, applyHeroHealFraction, applyHer
 import { bindStandardHeroEvents } from './shared/hero_event_bindings';
 import { tryAutoSkillWithFallback } from './shared/hero_auto_skill';
 import { buildHeroSnapshot, buildHeroSummary, emitHeroStateChanged } from './shared/hero_state_snapshots';
-import { clampMeleeX, clampMeleeY, findMeleeTargetInReach, stepMeleeLocomotion, type MeleeLocomotionState } from './shared/melee_movement';
+import { clampMeleeX, clampMeleeY, findMeleeTargetInReach, getMeleeMinX, stepMeleeLocomotion, type MeleeLocomotionState } from './shared/melee_movement';
 import type { SavedHeroState } from '../../shared/save_types'; import { restoreHeroActorSaveState } from './shared/hero_save_ops'; import type { PlayerSnapshot } from './shared/player_snapshot';
 
 const ATTACK_STATES = new Set<PlayerActionState>(['shoot', 'sword_fire', 'sword_tornado', 'sword_lightning', 'sword_wave', 'sword_pillar']);
@@ -35,7 +35,7 @@ export class SwordmanPlayer {
 
   constructor(bus: EventBus, _stageWidth: number, groundY: number, spawnX: number, id = 'main_swordman_1', slotId: HeroSlotId = 'ground_0') {
     this.id = id; this.slotId = slotId; this.bus = bus;
-    const cx = clampMeleeX(spawnX); const cy = clampMeleeY(groundY);
+    const cx = clampMeleeX(spawnX, getMeleeMinX('swordman')); const cy = clampMeleeY(groundY);
     this.s = createHeroActorState({
       id, heroClass: 'swordman', slotId, spawnX: cx, groundY: cy, facing: runtimeConfig.swordman.facing as -1 | 1,
       maxHp: runtimeConfig.swordman.maxHp, expBase: runtimeConfig.swordman.expBase ?? 100, spriteScale: runtimeConfig.swordman.spriteScale,
@@ -60,8 +60,8 @@ export class SwordmanPlayer {
   dispose(): void { for (const u of this.unsubscribers) u(); this.unsubscribers = []; }
   getMeleeRange(): number { return Math.max(30, getEffectiveHeroMeleeRange('swordman')); }
   setFocused(focused: boolean): void { if (!focused) { this.moveAxisX = 0; this.moveAxisY = 0; } setHeroFocusedState(this.s, focused, () => this.emitStateChanged()); }
-  setPosition(slotId: HeroSlotId, x: number, y: number): void { const cx = clampMeleeX(x); const cy = clampMeleeY(y); this.slotId = slotId; this.s.slotId = slotId; this.s.spawnX = cx; this.s.groundY = cy; this.s.x = cx; this.manualMoveTarget = null; if (this.s.vy === 0) this.s.y = cy; }
-  moveTo(x: number, y: number): void { if (this.s.hp > 0) this.manualMoveTarget = { x: clampMeleeX(x), y: clampMeleeY(y) }; }
+  setPosition(slotId: HeroSlotId, x: number, y: number): void { const cx = clampMeleeX(x, getMeleeMinX('swordman')); const cy = clampMeleeY(y); this.slotId = slotId; this.s.slotId = slotId; this.s.spawnX = cx; this.s.groundY = cy; this.s.x = cx; this.manualMoveTarget = null; if (this.s.vy === 0) this.s.y = cy; }
+  moveTo(x: number, y: number): void { if (this.s.hp > 0) this.manualMoveTarget = { x: clampMeleeX(x, getMeleeMinX('swordman')), y: clampMeleeY(y) }; }
   setExpMultiplier(mult: number): void { this.s.expMultiplier = Math.max(1, mult); }
   upgradePersonalPassive(id: PersonalPassiveId): boolean { return upgradeHeroPersonalPassive(this.s, id, () => this.emitStateChanged()); }
   upgradeSkillLevel(k: string): boolean { return upgradeHeroSkillLevel(this.s, k, () => this.emitStateChanged()); }
@@ -90,7 +90,7 @@ export class SwordmanPlayer {
       const meleeRange = this.getMeleeRange();
       const triggerRange = getSwordmanTriggerRange(meleeRange);
       const loco: MeleeLocomotionState = { x: this.s.x, y: this.s.y, groundY: this.s.groundY, vy: this.s.vy, facing: this.s.facing, state: this.s.state, moveAxisX: this.moveAxisX, moveAxisY: this.moveAxisY, manualMoveTarget: this.manualMoveTarget, pursuitTargetId: this.pursuitTargetId };
-      const { isMoving } = stepMeleeLocomotion({ m: loco, dt, speed, meleeRange: triggerRange, autoFire: this.s.autoFire, isFocusedHero: this.s.isFocusedHero, isAttacking, activeTargets: this.s.activeTargets, maxVerticalDiff: SWORDMAN_MAX_ROW_DIFF, minTargetX: clampMeleeX(0) });
+      const minX = getMeleeMinX('swordman'); const { isMoving } = stepMeleeLocomotion({ m: loco, dt, speed, meleeRange: triggerRange, autoFire: this.s.autoFire, isFocusedHero: this.s.isFocusedHero, isAttacking, activeTargets: this.s.activeTargets, maxVerticalDiff: SWORDMAN_MAX_ROW_DIFF, minX, minTargetX: minX });
       Object.assign(this.s, { x: loco.x, y: loco.y, groundY: loco.groundY, facing: loco.facing }); this.manualMoveTarget = loco.manualMoveTarget; this.pursuitTargetId = loco.pursuitTargetId;
       if (isAttacking) stepSwordmanWindupTracking(this.s, this.pursuitTargetId, meleeRange, speed, dt);
       if (!isAttacking && this.s.state !== 'jump' && this.s.state !== 'hurt') { if (isMoving && this.s.state !== 'move') this.enterState('move'); else if (!isMoving && this.s.state === 'move') this.enterState('idle'); }

@@ -17,7 +17,7 @@ import type { SavedHeroState } from '../../shared/save_types'; import { restoreH
 export type MonkSkillId = 'monk_heal_single' | 'monk_shield_single' | 'monk_buff_damage' | 'monk_heal_all' | 'monk_revive';
 export interface MonkSupportHandlers {
   shouldAutoCast: (skill: MonkSkillId, hasEnemies: boolean) => boolean;
-  executeSupportSkill: (params: { casterId: string; skill: MonkSkillId; power: number; buffPercent: number; buffDuration: number; reviveHpPercent: number }) => Array<{ heroId: string; x: number; y: number; label: string }>;
+  executeSupportSkill: (params: { casterId: string; skill: MonkSkillId; power: number; buffPercent: number; buffDuration: number; reviveHpPercent: number }) => Array<{ heroId: string; x: number; y: number; label: string; amount?: number }>;
 }
 
 const MONK_SKILLS: readonly MonkSkillId[] = ['monk_revive', 'monk_heal_single', 'monk_heal_all', 'monk_shield_single', 'monk_buff_damage'];

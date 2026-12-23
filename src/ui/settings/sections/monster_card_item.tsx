@@ -12,6 +12,7 @@ import {
 } from '../../../shared/runtime_config';
 import type { RegularEnemyKind } from '../../../shared/types';
 import { NumberInput, SelectInput, TextInput } from '../settings_inputs';
+import { MonsterSkillFields } from './monster_skill_fields';
 
 const ARMOR_OPTIONS = ARMOR_TYPES.map((value) => ({ value, label: ARMOR_LABELS[value] }));
 const DAMAGE_OPTIONS = DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_LABELS[value] }));
@@ -102,7 +103,10 @@ export function MonsterCardItem({
         {(typeof monster.attackRangeX === 'number' ||
           kind === 'monkey_thrower' ||
           kind === 'cat_shot' ||
-          kind === 'dragon_baby') && (
+          kind === 'dragon_baby' ||
+          kind === 'crossbow' ||
+          kind === 'mage_enemy' ||
+          kind === 'healer') && (
           <>
             <NumberInput label="Tầm bắn / ném" value={monster.attackRangeX ?? 460} min={40} onChange={(val) => onUpdateMonster(kind, { attackRangeX: val })} />
             <NumberInput label="Tốc độ đạn" value={monster.stoneSpeed ?? 430} min={60} onChange={(val) => onUpdateMonster(kind, { stoneSpeed: val })} />
@@ -124,6 +128,7 @@ export function MonsterCardItem({
           </>
         )}
       </div>
+      <MonsterSkillFields kind={kind} monster={monster} onUpdateMonster={onUpdateMonster} />
     </div>
   );
 }

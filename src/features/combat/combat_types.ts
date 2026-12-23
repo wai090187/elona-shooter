@@ -64,6 +64,9 @@ export interface EnemyProjectile {
   laneY: number;
   targetHeroId?: string;
   hitsWall?: boolean;
+  ignoresHeavyArmor?: boolean;
+  pierceAllHeroesToWall?: boolean;
+  hitHeroIds?: Set<string>;
   x: number;
   y: number;
   age: number;
@@ -71,6 +74,9 @@ export interface EnemyProjectile {
   damage: number;
   damageType: DamageType;
   rotation: number;
+  splashRadius?: number;
+  dotDps?: number;
+  dotDuration?: number;
 }
 
 export interface SpawnProjectilePayload {

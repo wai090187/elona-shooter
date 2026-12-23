@@ -71,6 +71,7 @@ export interface HeroStatsConfig {
   dropChancePercent?: number;
   moveSpeed?: number;
   meleeRange?: number;
+  moveRangePercent?: number;
   jumpVelocity?: number;
   gravity?: number;
   facing: number;

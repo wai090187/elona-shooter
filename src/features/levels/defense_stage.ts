@@ -56,7 +56,7 @@ export class DefenseStage {
   }
 
   private emitSpawn(kind: EnemyKind, x: number, y: number): void {
-    if (kind === 'slime_boss' || kind === 'ghost_blade') this.bus.emit('level:spawn_boss', { kind, x, y });
+    if (kind === 'slime_boss' || kind === 'ghost_blade' || kind === 'king_boss') this.bus.emit('level:spawn_boss', { kind, x, y });
     else this.bus.emit('level:spawn_enemy', { kind, x, y });
   }
 

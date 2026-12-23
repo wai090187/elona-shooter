@@ -10,16 +10,29 @@ import {
   syncHeroExpMultipliers,
 } from './squad_passives';
 import { ALL_SLOT_IDS, type HeroController } from './squad_slots';
+import { stepHeroBurnDots, type HeroBurnDot } from './squad_enemy_effects';
+import { applyHeroDamage } from './squad_defense_routing';
 
 export function stepSquadHeroes(
   heroes: ReadonlyMap<HeroSlotId, HeroController>,
   dt: number,
-  state: { reviveUiThrottle: number; expUiSyncDirty: boolean }
+  state: { reviveUiThrottle: number; expUiSyncDirty: boolean; stunTimers?: Map<string, number>; burnDots?: Map<string, HeroBurnDot> },
+  bus?: EventBus
 ): boolean {
   let anyReviving = false;
   let anyTransitioned = false;
+  if (bus && stepHeroBurnDots(bus, heroes, state.burnDots, dt, (h, dmg) => applyHeroDamage(bus, h, dmg, 'magic'))) {
+    anyTransitioned = true;
+  }
   for (const hero of heroes.values()) {
     const wasAlive = hero.isAlive();
+    const stunRem = state.stunTimers?.get(hero.id) ?? 0;
+    if (wasAlive && stunRem > 0) {
+      const next = stunRem - dt;
+      if (next <= 0) state.stunTimers?.delete(hero.id);
+      else state.stunTimers?.set(hero.id, next);
+      continue;
+    }
     hero.update(dt);
     const nowAlive = hero.isAlive();
     if (!nowAlive) anyReviving = true;

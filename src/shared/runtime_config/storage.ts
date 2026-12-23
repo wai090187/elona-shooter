@@ -44,7 +44,7 @@ export function getRuntimeDefaultConfig(): RuntimeGameConfig {
 }
 
 export function getRuntimeUnitStats(kind: EnemyKind): EnemyStats {
-  if (kind === 'slime_boss' || kind === 'ghost_blade') {
+  if (kind === 'slime_boss' || kind === 'ghost_blade' || kind === 'king_boss') {
     return runtimeConfig.bosses[kind];
   }
   return runtimeConfig.monsters[kind];

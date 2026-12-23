@@ -2,12 +2,8 @@ import { renderBossActor } from '../bosses/boss_renderer';
 import { renderMageGroundZones } from '../combat/mage_fx_renderer';
 import { renderCombatProjectiles } from '../combat/projectile_renderer';
 import { renderEnemyActor } from '../enemies/enemy_renderer';
-import { renderMercenaries, renderMercMudZones, renderMercProjectilesAndEffects } from '../mercenaries/mercenary_renderer';
-import {
-  renderHeroBuffEffects,
-  renderHeroUnderfootBuffEffects,
-  renderMonkSupportEffects,
-} from '../player/monk_renderer';
+import { renderMercenaries, renderMercMudZones, renderMercProjectilesAndEffects, renderMercRowGuides, renderMercenaryHudOverlays } from '../mercenaries/mercenary_renderer';
+import { renderHeroBuffEffects, renderHeroUnderfootBuffEffects, renderMonkSupportEffects } from '../player/monk_renderer';
 import type { PlayerSnapshot } from '../player/player';
 import type { HiredMercenarySnapshot } from '../../shared/mercenary_types';
 import { runtimeConfig } from '../../shared/runtime_config';
@@ -16,6 +12,7 @@ import { renderDeployedHero, type ArenaFrameInput } from './stage_hero_renderer'
 import {
   renderDefenseSlotGuides,
   renderDefenseStageBackground,
+  renderHeroHudOverlays,
   renderPopupsAndCrosshair,
 } from './stage_renderer';
 import levelStats from './stats.json';
@@ -60,6 +57,8 @@ export function renderArenaFrame({
     runtimeConfig.progression.showUnselectedHeroInfo
   );
 
+  const hiredMercs = mercenaries.getSnapshot().hired;
+  renderMercRowGuides(ctx, hiredMercs);
   renderHeroUnderfootBuffEffects(ctx, atlases.monk, allHeroSnaps);
 
   const towerSnap = squad.getTowerSnapshot();
@@ -87,7 +86,7 @@ export function renderArenaFrame({
 
   const drawList: DrawEntry[] = [
     ...squad.getGroundSnapshots().map((snap) => ({ kind: 'hero' as const, y: snap.y, snap })),
-    ...mercenaries.getSnapshot().hired.map((merc) => ({ kind: 'merc' as const, y: merc.y, merc })),
+    ...hiredMercs.map((merc) => ({ kind: 'merc' as const, y: merc.y, merc })),
     ...enemies.getEnemies().map((target) => ({ kind: 'target' as const, y: target.y, target })),
     ...bosses.getBosses().map((target) => ({ kind: 'target' as const, y: target.y, target })),
   ].sort((a, b) => a.y - b.y);
@@ -96,13 +95,15 @@ export function renderArenaFrame({
     if (entry.kind === 'hero') {
       renderDeployedHero(ctx, atlases, entry.snap, entry.snap.id === activeHeroId);
     } else if (entry.kind === 'merc') {
-      renderMercenaries(ctx, atlases.mercenary, [entry.merc]);
+      renderMercenaries(ctx, atlases.mercenary, [entry.merc], false);
     } else if (isBossKind(entry.target.kind)) {
       renderBossActor(ctx, atlases.boss, entry.target);
     } else {
       renderEnemyActor(ctx, atlases.enemy, entry.target);
     }
   }
+  renderHeroHudOverlays(ctx, activeHeroId, allHeroSnaps, runtimeConfig.progression.showUnselectedHeroInfo);
+  renderMercenaryHudOverlays(ctx, hiredMercs);
   renderCombatProjectiles(
     ctx,
     atlases.archer,

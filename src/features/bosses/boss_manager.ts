@@ -5,14 +5,17 @@ import { isBossKind, type BossKind, type TargetSnapshot } from '../../shared/typ
 import type { GroundBlocker } from '../squad/squad_manager';
 import { applyHitToBossActor, tickBossActor } from './boss_combat_bridge';
 import { createGhostBlade } from './ghost_blade/ghost_blade';
+import { createKingBoss } from './king_boss/king_boss';
 import { createSlimeBoss } from './slime_boss/slime_boss';
 
-export const BOSS_KINDS: readonly BossKind[] = ['slime_boss', 'ghost_blade'];
+export const BOSS_KINDS: readonly BossKind[] = ['slime_boss', 'ghost_blade', 'king_boss'];
 
 export { isBossKind };
 
 export function createBossActor(kind: BossKind, id: number, x: number, y: number): EnemyActor {
-  return kind === 'slime_boss' ? createSlimeBoss(id, x, y) : createGhostBlade(id, x, y);
+  if (kind === 'slime_boss') return createSlimeBoss(id, x, y);
+  if (kind === 'king_boss') return createKingBoss(id, x, y);
+  return createGhostBlade(id, x, y);
 }
 
 export class BossManager {

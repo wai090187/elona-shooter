@@ -37,7 +37,7 @@ export class MercenaryManager {
       bus.on('mercenary:dismiss', ({ mercId }) => { this.dismiss(mercId); }),
       bus.on('mercenary:set_position', ({ mercId, x, y }) => { this.setMercPosition(mercId, x, y); }),
       bus.on('level:target_attacked_player', (p) => { if (p.targetHeroId?.startsWith('merc_')) this.damageMerc(p.targetHeroId, p.damage, p.damageType ?? 'slash'); }),
-      bus.on('settings:updated', () => { this.applyStatBonus(); this.emitUpdated(); })
+      bus.on('settings:updated', () => { this.applyStatBonus(true); this.emitUpdated(); })
     );
     this.refreshOffers(0);
   }
@@ -54,12 +54,13 @@ export class MercenaryManager {
     if (this.shopMap > 0 || this.cheatMaxSlots) while (this.offers.length < this.shopSlotCount) this.offers.push(rollMercenaryOffer(`mo_${this.seq++}`, this.rollMinPercent, this.rollMaxPercent, this.rng, undefined, this.highestHeroLevel));
     this.applyStatBonus(); this.emitUpdated();
   }
-  private applyStatBonus(): void {
+  private applyStatBonus(syncCooldown = false): void {
     const mult = 1 + this.statBonusPercent / 100;
     for (const h of this.hired) {
       const cfg = runtimeConfig.mercenaries.units[h.kind]; const oldMax = h.maxHp;
       h.maxHp = Math.max(1, Math.round(h.baseMaxHp * mult)); h.damage = cfg.damage <= 0 ? 0 : Math.max(1, Math.round(h.baseDamage * mult));
       h.range = Math.max(40, Math.round(cfg.range)); h.dailySalaryCopper = Math.max(0, Math.round(cfg.dailySalaryCopper));
+      if (syncCooldown) { h.attackCooldown = Math.max(0.15, cfg.attackCooldown); h.attackTimer = Math.min(h.attackTimer, h.attackCooldown); }
       if (h.alive && h.maxHp > oldMax) h.hp += h.maxHp - oldMax;
       h.hp = Math.min(h.maxHp, h.hp);
     }
@@ -94,7 +95,7 @@ export class MercenaryManager {
   }
   setMercPosition(mercId: string, x: number, y: number): boolean {
     const h = this.hired.find((u) => u.id === mercId && u.alive); if (!h) return false;
-    const c = clampMercPosition(x, y); h.x = c.x; h.y = c.y; this.emitUpdated(); return true;
+    const c = clampMercPosition(x, y); const occ = this.hired.find((u) => u.id !== mercId && u.alive && u.x === c.x && u.y === c.y); if (occ) { occ.x = h.x; occ.y = h.y; } h.x = c.x; h.y = c.y; this.emitUpdated(); return true;
   }
   dismiss(mercId: string): void { this.hired = this.hired.filter((h) => h.id !== mercId); this.emitUpdated(); }
   private handleNewDay(mapNumber: number): void {

@@ -134,6 +134,13 @@ export function HeroBaseSection({ heroKey, hero, onUpdateHero }: HeroBaseSection
               min={36}
               onChange={(val) => onUpdateHero(heroKey, { meleeRange: val })}
             />
+            <NumberInput
+              label="Tầm di chuyển (% map)"
+              value={hero.moveRangePercent ?? (heroKey === 'paladin' ? 75 : 67)}
+              step={1}
+              min={20}
+              onChange={(val) => onUpdateHero(heroKey, { moveRangePercent: Math.max(20, Math.min(100, Math.round(val))) })}
+            />
           </>
         )}
       </div>

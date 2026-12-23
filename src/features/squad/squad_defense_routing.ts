@@ -3,6 +3,7 @@ import levelStats from '../levels/stats.json';
 import type { EventBus } from '../../shared/event_bus';
 import { runtimeConfig } from '../../shared/runtime_config';
 import type { DamageType, HeroSlotId } from '../../shared/types';
+import { applyBurnToHero, applyStunToHero, collectExtraLaneTargets, resolveArmorIgnoredDamage, type HeroBurnDot } from './squad_enemy_effects';
 import { findGroundLaneDefender, nearestGroundRowIndex } from './squad_lane_targeting';
 import { GROUND_SLOT_IDS, type HeroController } from './squad_slots';
 
@@ -59,21 +60,32 @@ export interface RouteEnemyAttackParams {
   heroes: ReadonlyMap<HeroSlotId, HeroController>;
   slotPositions: ReadonlyMap<HeroSlotId, { x: number; y: number }>;
   getHeroById: (heroId: string) => HeroController | undefined;
+  stunTimers?: Map<string, number>;
+  burnDots?: Map<string, HeroBurnDot>;
   castleHp: number; castleMaxHp: number; insuranceRank: number;
   defenderRank?: number; reflectRank?: number; wallDrPercent?: number; rng?: () => number;
-  payload: { attackerId?: number; damage: number; damageType?: DamageType; isFlying?: boolean; attackerY?: number; attackerX?: number; targetHeroId?: string; hitsWall?: boolean };
+  payload: { attackerId?: number; damage: number; damageType?: DamageType; isFlying?: boolean; attackerY?: number; attackerX?: number; targetHeroId?: string; hitsWall?: boolean; pierceHeroes?: number; splashRadius?: number; ignoresHeavyArmor?: boolean; isReflect?: boolean; stunDuration?: number; dotDps?: number; dotDuration?: number };
   onHeroDamaged: () => void;
   onCastleDamaged: (nextHp: number) => void;
 }
 
 export function routeEnemyAttack(params: RouteEnemyAttackParams): void {
-  const { bus, heroes, slotPositions, getHeroById, castleHp, castleMaxHp, insuranceRank, defenderRank, reflectRank, wallDrPercent, rng, payload, onHeroDamaged, onCastleDamaged } = params;
-  const { attackerId, damage, damageType = 'slash', isFlying, attackerY, targetHeroId, hitsWall } = payload;
+  const { bus, heroes, slotPositions, getHeroById, stunTimers, burnDots, castleHp, castleMaxHp, insuranceRank, defenderRank, reflectRank, wallDrPercent, rng, payload, onHeroDamaged, onCastleDamaged } = params;
+  const { attackerId, damage, damageType = 'slash', isFlying, attackerY, targetHeroId, hitsWall, pierceHeroes, splashRadius, ignoresHeavyArmor, isReflect, stunDuration, dotDps, dotDuration } = payload;
   if (castleHp <= 0 || damage <= 0) return;
 
   const wallX = levelStats.barricadeX - 8;
   const applyCastle = (x: number, y: number) => {
     onCastleDamaged(damageCastle({ bus, castleHp, castleMaxHp, insuranceRank, defenderRank, reflectRank, wallDrPercent, attackerId, rng, damage, x, y }));
+  };
+  const hitHeroGroup = (primary: HeroController) => {
+    const targets = [primary, ...collectExtraLaneTargets({ heroes, primary, pierceHeroes, splashRadius })];
+    for (const h of targets) {
+      applyHeroDamage(bus, h, resolveArmorIgnoredDamage(h, damage, damageType, ignoresHeavyArmor), damageType);
+      if (stunTimers && stunDuration) applyStunToHero(bus, h, stunTimers, stunDuration);
+      if (burnDots && dotDps && dotDuration) applyBurnToHero(bus, h, burnDots, dotDps, dotDuration);
+    }
+    onHeroDamaged();
   };
 
   if (hitsWall) {
@@ -84,15 +96,14 @@ export function routeEnemyAttack(params: RouteEnemyAttackParams): void {
   if (targetHeroId) {
     if (targetHeroId.startsWith('merc_')) return;
     const targetHero = getHeroById(targetHeroId);
-    if (targetHero && targetHero.isAlive()) { applyHeroDamage(bus, targetHero, damage, damageType); onHeroDamaged(); return; }
+    if (targetHero && targetHero.isAlive()) { hitHeroGroup(targetHero); return; }
+    if (isReflect) return;
   }
 
   if (isFlying) {
     const towerHero = heroes.get('tower');
-    if (towerHero && towerHero.isAlive()) {
-      applyHeroDamage(bus, towerHero, damage, damageType);
-      onHeroDamaged();
-    } else {
+    if (towerHero && towerHero.isAlive()) { hitHeroGroup(towerHero); }
+    else {
       const towerPos = slotPositions.get('tower') ?? { x: squadStats.slots.tower.x, y: squadStats.slots.tower.y };
       applyCastle(wallX, towerPos.y - 16);
     }
@@ -101,10 +112,8 @@ export function routeEnemyAttack(params: RouteEnemyAttackParams): void {
 
   const laneY = typeof attackerY === 'number' ? attackerY : squadStats.slots.ground_0.y;
   const defender = findGroundLaneDefender(heroes, laneY);
-  if (defender) {
-    applyHeroDamage(bus, defender, damage, damageType);
-    onHeroDamaged();
-  } else {
+  if (defender) hitHeroGroup(defender);
+  else {
     const rowY = (squadStats.slots as Record<HeroSlotId, { y: number }>)[GROUND_SLOT_IDS[nearestGroundRowIndex(laneY)]].y;
     applyCastle(wallX, rowY - 24);
   }

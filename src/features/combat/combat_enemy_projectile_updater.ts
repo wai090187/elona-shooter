@@ -22,6 +22,9 @@ export function createEnemyProjectile(
     laneY: payload.laneY ?? payload.targetY,
     targetHeroId: payload.targetHeroId,
     hitsWall: payload.hitsWall,
+    ignoresHeavyArmor: payload.ignoresHeavyArmor,
+    pierceAllHeroesToWall: payload.pierceAllHeroesToWall,
+    hitHeroIds: payload.pierceAllHeroesToWall ? new Set<string>() : undefined,
     x: payload.x,
     y: payload.y,
     age: 0,
@@ -29,6 +32,9 @@ export function createEnemyProjectile(
     damage: payload.damage,
     damageType: payload.damageType ?? 'crush',
     rotation: 0,
+    splashRadius: payload.splashRadius,
+    dotDps: payload.dotDps,
+    dotDuration: payload.dotDuration,
   };
 }
 
@@ -43,13 +49,28 @@ export function stepEnemyProjectiles(params: {
   const surviving: EnemyProjectile[] = [];
 
   for (const ep of enemyProjectiles) {
+    const prevX = ep.x;
     ep.age += dt;
     const t = Math.min(1, ep.age / ep.duration);
     ep.x = ep.startX + (ep.targetX - ep.startX) * t;
     const linearY = ep.startY + (ep.targetY - ep.startY) * t;
-    const arcPeak = ep.kind === 'pellet' ? 14 : ep.kind === 'fireball' ? 18 : 58;
+    const isBolt = ep.kind === 'bolt' || ep.kind === 'crossbow_skill_bolt' || ep.kind === 'mage_frost_bolt';
+    const arcPeak = isBolt ? 0 : ep.kind === 'pellet' ? 14 : ep.kind === 'fireball' || ep.kind === 'mage_fireball' ? 16 : 58;
     ep.y = linearY - 4 * arcPeak * t * (1 - t);
-    ep.rotation += dt * (ep.kind === 'pellet' ? 14 : ep.kind === 'fireball' ? 0 : 9);
+    ep.rotation += dt * (isBolt || ep.kind === 'fireball' || ep.kind === 'mage_fireball' ? 0 : ep.kind === 'pellet' ? 14 : 9);
+
+    if (ep.pierceAllHeroesToWall && ep.hitHeroIds) {
+      bus.emit('enemy:piercing_bolt_tick', {
+        attackerId: ep.attackerId,
+        prevX,
+        nextX: ep.x,
+        laneY: ep.laneY,
+        damage: ep.damage,
+        damageType: ep.damageType,
+        ignoresHeavyArmor: ep.ignoresHeavyArmor,
+        hitHeroIds: ep.hitHeroIds,
+      });
+    }
 
     if (t >= 1) {
       if (ep.kind === 'bomb') {
@@ -67,26 +88,13 @@ export function stepEnemyProjectiles(params: {
           x: ep.targetX,
           y: ep.targetY,
         });
-      } else if (ep.kind === 'fireball') {
-        pushEffect({
-          id: allocId(),
-          type: 'enemy_fireball_impact',
-          x: ep.targetX,
-          y: ep.targetY,
-          direction: 1,
-          age: 0,
-          lifetime: 0.34,
-        });
+      } else if (ep.kind === 'fireball' || ep.kind === 'mage_fireball') {
+        pushEffect({ id: allocId(), type: 'enemy_fireball_impact', x: ep.targetX, y: ep.targetY, direction: 1, age: 0, lifetime: 0.34 });
       }
       bus.emit('level:target_attacked_player', {
-        attackerId: ep.attackerId,
-        damage: ep.damage,
-        damageType: ep.damageType,
-        isFlying: false,
-        attackerY: ep.laneY,
-        attackerX: ep.targetX,
-        targetHeroId: ep.targetHeroId,
-        hitsWall: ep.hitsWall,
+        attackerId: ep.attackerId, damage: ep.damage, damageType: ep.damageType, isFlying: false,
+        attackerY: ep.laneY, attackerX: ep.targetX, targetHeroId: ep.targetHeroId, hitsWall: ep.hitsWall,
+        ignoresHeavyArmor: ep.ignoresHeavyArmor, splashRadius: ep.splashRadius, dotDps: ep.dotDps, dotDuration: ep.dotDuration,
       });
     } else {
       surviving.push(ep);

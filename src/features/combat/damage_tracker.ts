@@ -2,6 +2,7 @@ import type { EventBus } from '../../shared/event_bus';
 import type { HeroClass, HeroSlotId, HeroSummary, ProjectileKind } from '../../shared/types';
 import {
   applyDealtDamageToRecords,
+  applySupportToRecords,
   applyTakenDamageToRecords,
   formatRecordsReport,
   resetRecordsMap,
@@ -37,6 +38,9 @@ export class CombatDamageTracker {
       ),
       this.bus.on('combat:dot_tick', ({ attackerId, projectileType, damage }) =>
         this.recordDealt(attackerId, projectileType, damage, false)
+      ),
+      this.bus.on('monk:support_cast', ({ casterId, skill, targets }) =>
+        this.recordSupport(casterId, skill, targets)
       ),
       this.bus.on('hero:damaged', ({ heroId, heroClass, slotId, mitigatedDamage, shieldAbsorbed, hpDamage }) =>
         this.recordTaken(heroId, heroClass, slotId, mitigatedDamage, shieldAbsorbed, hpDamage)
@@ -90,6 +94,11 @@ export class CombatDamageTracker {
     this.lastHeroes = heroes;
     syncHeroRecordsMap(this.allRecords, heroes);
     syncHeroRecordsMap(this.getOrCreateMapRecords(this.currentMapNumber), heroes);
+  }
+
+  private recordSupport(casterId: string, skill: string, targets: ReadonlyArray<{ amount?: number }>): void {
+    applySupportToRecords(this.allRecords, casterId, skill, targets);
+    applySupportToRecords(this.getOrCreateMapRecords(this.currentMapNumber), casterId, skill, targets);
   }
 
   private recordDealt(

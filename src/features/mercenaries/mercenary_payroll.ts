@@ -32,6 +32,8 @@ export function processMercenaryNewDay(params: {
       h.animState = 'idle';
       h.frameIndex = 0;
       bus.emit('mercenary:notice', { text: `${h.name} hồi sinh!`, color: '#fde047', x: h.x, y: h.y - 68 });
+    } else if (h.alive && h.hp < h.maxHp) {
+      h.hp = h.maxHp;
     }
   }
 
@@ -77,7 +79,7 @@ export function toHiredMercSnapshot(h: MercUnit) {
 
 export function createMercUnitFromOffer(id: string, offer: MercenaryOffer, slotIndex: number, statBonusPercent: number): MercUnit {
   const base = runtimeConfig.mercenaries.units[offer.kind];
-  const pos = getMercSlotPosition(slotIndex);
+  const pos = getMercSlotPosition(slotIndex, offer.kind);
   const mult = 1 + statBonusPercent / 100;
   const maxHp = Math.max(1, Math.round(offer.maxHp * mult));
   const level = Math.max(1, Math.round(offer.level ?? 1));
